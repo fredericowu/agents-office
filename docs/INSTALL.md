@@ -2,10 +2,10 @@
 
 This guide takes a clean machine to a running office. Pick one path:
 
-- **Local**: the office runs on your machine, on `127.0.0.1`. Nothing leaves it. Start here.
-- **Cloud**: your sessions report to an office hub that someone runs for you (a hosted service or your own server).
+- **Self-hosted**: the hub runs on your machine, on `127.0.0.1`. Nothing leaves it. Start here.
+- **Cloud-hosted**: the hub is run by the service (or by someone for you), and your sessions report to it with a URL and a token.
 
-Either way you install the `agents-office` package and the Claude Code plugin, then run `/agents-office:office setup` once.
+Either way (step-by-step for each is in [Choose self-hosted or cloud-hosted](#choose-self-hosted-or-cloud-hosted)) you install the `agents-office` package and the Claude Code plugin, then run `/agents-office:office setup` once.
 The plugin itself installs nothing: its hooks and its command call two commands of the package, `agents-office-emit` and
 `agents-office-plugin`.
 
@@ -16,13 +16,62 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 - Python 3.11 or newer, and [`uv`](https://docs.astral.sh/uv/) or `pipx` to install the package.
 - Network access to PyPI (or GitHub) for the one package install. The plugin itself fetches nothing.
 
+## Choose self-hosted or cloud-hosted
+
+|  | Self-hosted | Cloud-hosted |
+|---|---|---|
+| Where the hub runs | Your machine, `127.0.0.1:9440` | The service, behind an `https://` URL |
+| What you need | The package with the `[local]` extra | The plain package, a hub URL, an ingest token, the hub public key |
+| Where events go | Never off your machine | Sealed, to that hub only |
+| Default privacy level | `labels` | `metadata` |
+
+### Self-hosted, step by step
+
+1. Install the package with the `[local]` extra (use the GitHub Release wheel line in step 1 below until PyPI exists):
+   `uv tool install "agents-office[local]"`.
+2. In Claude Code, install the plugin:
+   `/plugin marketplace add https://github.com/fredericowu/agents-office`, then
+   `/plugin install agents-office@agents-office`. Start a new session.
+3. Run `/agents-office:office setup`, choose **self-hosted**, and give the office name (default `AW's Office`).
+   Setup creates the keys, starts the hub on `127.0.0.1:9440` and prints `open    http://127.0.0.1:9440`.
+   From a terminal: `agents-office-plugin setup --mode self-hosted --name 'My Office'`.
+4. To start the server by hand instead (the hooks also restart it when it stops): `agents-office hub serve`.
+5. Open `http://127.0.0.1:9440` in a browser and use any Claude Code session; its figure appears.
+
+### Cloud-hosted, step by step
+
+1. Install the plain package: `uv tool install agents-office` (or the GitHub Release wheel without `[local]`, step 1 below).
+2. Install the plugin as in step 2 above and start a new session.
+3. Get three things from whoever runs the hub: its URL (`https://HUB.example.com`), an ingest token
+   (`awoi_<id>_<secret>`) and the hub public key (base64). Section 3 below shows how to fetch the key.
+4. Run `/agents-office:office setup`, choose **cloud-hosted**, then give the name, the URL and the public key.
+   From a terminal: `agents-office-plugin setup --mode cloud-hosted --name 'My Office' --cloud-url 'https://HUB.example.com' --hub-key '<base64 public key>'`.
+5. Set the token in a terminal: `claude plugin configure agents-office`, and fill `cloud_token` with `<your ingest token>`.
+   Never paste it into chat; it never goes into `config.json`.
+6. Open the hub's own address in a browser.
+
+### Switch between them
+
+Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
+line above. Name, privacy level and the other settings are kept. Going to cloud-hosted still needs the token (step 5);
+going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local]"`). Setup only changes where
+new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
+
+### Verify
+
+1. `/agents-office:office status` (or `agents-office-plugin status`) shows `mode local` for self-hosted or `mode cloud` for
+   cloud-hosted, the hub address, token and key presence, and spooled batches.
+2. `/agents-office:office doctor` (or `agents-office-plugin doctor`) prints one line per check; every line should say `ok`.
+   Self-hosted adds a hub-answers check and a sealed self-test; cloud-hosted needs the token.
+3. Open the office address in a browser and start or continue a Claude Code session: its figure appears.
+
 ## 1. Install the package
 
 In a terminal, once per machine:
 
 ```bash
-uv tool install "agents-office[local]"     # Local (self-hosted on this machine): the hub needs the [local] extra
-uv tool install agents-office              # Cloud only (a hosted office): no local hub, smaller install
+uv tool install "agents-office[local]"     # self-hosted, on this machine: the hub needs the [local] extra
+uv tool install agents-office              # cloud-hosted only: no self-hosted hub, smaller install
 ```
 
 `pipx install "agents-office[local]"` works the same way.
@@ -61,12 +110,12 @@ To try a checkout without installing: `claude --plugin-dir /path/to/agents-offic
 
 ## 3. Set up
 
-Run `/agents-office:office setup`. It asks two things: **Local or Cloud**, and the office name (default `AW's Office`, 1 to 40
+Run `/agents-office:office setup`. It asks two things: **self-hosted or cloud-hosted**, and the office name (default `AW's Office`, 1 to 40
 characters, no `<` or `>`).
 
-### Local (self-hosted on this machine)
+### Self-hosted (on this machine)
 
-Choose Local. Setup then:
+Choose self-hosted. Setup then:
 
 1. writes `~/.agents-office/config.json` (mode `0600`, no secrets) and a per-install salt,
 2. creates the hub's sealing key and the ingest token under `~/.agents-office/` (mode `0600`),
@@ -82,10 +131,10 @@ The hooks restart the hub if it stopped, so you do not need to keep a terminal o
 Setup can also run without the questions, from a terminal:
 
 ```bash
-agents-office-plugin setup --mode local --name 'My Office' [--port 9440] [--dj] [--privacy metadata] [--open]
+agents-office-plugin setup --mode self-hosted --name 'My Office' [--port 9440] [--dj] [--privacy metadata] [--open]
 ```
 
-### Cloud (a hub that runs elsewhere)
+### Cloud-hosted (a hub that runs elsewhere)
 
 You need three things from whoever runs the hub:
 
@@ -95,12 +144,12 @@ You need three things from whoever runs the hub:
 | Ingest token | `awoi_<id>_<secret>`, shown once when it was minted |
 | Hub public key | base64 text, 1216 bytes once decoded |
 
-If you run the hub yourself, the operator side is in the hub's own documentation. A hosted office hands out ingest tokens
+If you run the hub yourself, the operator side is in the hub's own documentation. A cloud-hosted office hands out ingest tokens
 through its owner or admin; the token binds your plugin to one workspace and never names it in requests.
 
-**Get the hub public key.** The simplest source is the hub operator. A hub built on the same engine as the hosted aw-office
+**Get the hub public key.** The simplest source is the hub operator. A hub built on the same engine as the cloud-hosted aw-office
 service (its `/ingest/v1/key` route, implemented in that service's `service/ingest.py`) serves it to anyone holding a valid
-token. This repository only contains the plugin and the local hub, so it cannot prove another hub does the same; if the call
+token. This repository only contains the plugin and the self-hosted hub, so it cannot prove another hub does the same; if the call
 below answers `404`, ask the operator for the key instead:
 
 ```bash
@@ -111,7 +160,7 @@ The reply is JSON: `key_id`, `public_key` (the base64 text setup asks for) and `
 `401` means the token is wrong, expired or revoked. Keep the token out of your shell history (read it from a file or a
 variable that is not echoed).
 
-**Run setup.** In Claude Code, `/agents-office:office setup`, choose Cloud, then give the name, the URL and the public key.
+**Run setup.** In Claude Code, `/agents-office:office setup`, choose cloud-hosted, then give the name, the URL and the public key.
 Setup validates the URL and key, writes them to `config.json`, and defaults the privacy level to `metadata`. It does not ask
 for the token.
 
@@ -130,14 +179,14 @@ Then run `/agents-office:office doctor` and expect every line `ok`. Open the hub
 
 | Command | Does |
 |---|---|
-| `setup` | Choose Local or Cloud (re-run any time to change mode, name or privacy). |
+| `setup` | Choose self-hosted or cloud-hosted (re-run any time to change mode, name or privacy). |
 | `status` | Mode, privacy, hub address, token and key presence, spooled batches. |
 | `pause` / `resume` | Stop or restart sending. Nothing is sent while paused. |
 | `doctor` | One line per check; exit status is non-zero if any fails. |
 | `clear` | End the sessions this machine still tracks (for a figure that is stuck). |
-| `key rotate` | Local only: retire the sealing key and mint a new one. |
+| `key rotate` | Self-hosted only: retire the sealing key and mint a new one. |
 
-## 5. The local server from a terminal
+## 5. The self-hosted server from a terminal
 
 The plugin starts the hub for you. To run or inspect it by hand, use the `agents-office` command the package installed
 (`agents-office hub serve`), or from a checkout:
@@ -159,14 +208,14 @@ the same one if you want sessions to reach it.
 
 ## 6. Keys and tokens
 
-**Local.** The sealing key and the ingest token are created on first start and never leave the machine.
+**Self-hosted.** The sealing key and the ingest token are created on first start and never leave the machine.
 
 - Rotate the sealing key: `/agents-office:office key rotate` (or `agents-office hub key rotate`). The old key still opens
   batches for 24 hours, so spooled and in-flight events are not lost.
 - Start from scratch: `agents-office hub clear --yes` deletes the keys and the token (stop the hub first, then run any command to restart it).
 - Neither command prints the token.
 
-**Cloud.** The hub holds the private key and rotates it itself; a rotated key stays accepted for a grace period. After a
+**Cloud-hosted.** The hub holds the private key and rotates it itself; a rotated key stays accepted for a grace period. After a
 rotation, get the new public key from the operator (or the `curl` above where the hub serves it; `key_id` changes) and run `/agents-office:office setup` again with it. To replace a
 token: ask the hub's owner to mint a new one and revoke the old, then `claude plugin configure agents-office`.
 
@@ -178,8 +227,8 @@ raw session id are never sent at any level.
 
 | Level | Project | Subagent type | MCP tool names | Default for |
 |---|---|---|---|---|
-| `labels` | folder name | real type | as is | Local |
-| `metadata` | salted hash | `subagent` | collapsed to `mcp` | Cloud |
+| `labels` | folder name | real type | as is | Self-hosted |
+| `metadata` | salted hash | `subagent` | collapsed to `mcp` | Cloud-hosted |
 
 Change it with `/agents-office:office setup --privacy metadata` (or `labels`), or the plugin's `privacy` option. To rename or
 hide projects, edit `~/.agents-office/config.json`:
@@ -192,7 +241,7 @@ Keep the rest of the file as setup wrote it.
 
 ## 8. The rooftop DJ (off by default)
 
-While the flag is off, no DJ route exists and the DJ script is never loaded. Turn it on with `setup --dj` (Local), or
+While the flag is off, no DJ route exists and the DJ script is never loaded. Turn it on with `setup --dj` (self-hosted), or
 `agents-office hub --dj serve`, or set `"dj": {"enabled": true}` in `config.json`. Turn it off by setting `enabled` to `false`
 there; setup has no off switch. Restart the hub after changing it (`pkill -f "agents_office hub"`, then run any command).
 
@@ -200,7 +249,7 @@ there; setup has no off switch. Restart the hub after changing it (`pkill -f "ag
 
 Run `/agents-office:office doctor` first. It checks, in order: Python version, package, crypto (X-Wing), whether
 `agents-office-emit` is on `PATH` (`hooks`), a leftover venv from an older plugin, `config.json`,
-its permissions (must be `0600`), the hub public key, the ingest token, and for Local the hub dependencies, whether the hub
+its permissions (must be `0600`), the hub public key, the ingest token, and for self-hosted the hub dependencies, whether the hub
 answers, a sealed self-test, then the spool and the paused flag. Each line says `ok` or `FAIL` with a hint.
 
 | Symptom | Likely cause and fix |
@@ -212,10 +261,10 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 | `ImportError: cannot import name 'mlkem'` during setup | A `PYTHONPATH` from another Python install is shadowing the package. Run Claude Code from a shell where `PYTHONPATH` is unset (`env -u PYTHONPATH claude`). |
 | `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local]"`. |
 | `hub ... does not answer` | The port is busy or the hub failed to start. Read `~/.agents-office/run/hub.log`; try `setup --port 9500`. |
-| `token missing` in Cloud | Run `claude plugin configure agents-office` and set `cloud_token`. |
-| `cloud mode needs --cloud-url https://...` | The URL must be `https://`. |
-| `cloud mode needs --hub-key` | The key must be the base64 `public_key` from `/ingest/v1/key` (1216 bytes decoded). |
-| Spool shows waiting batches | The hub was unreachable. They are sealed and sent when it answers. In Cloud, check the URL and token. |
+| `token missing` in cloud-hosted mode | Run `claude plugin configure agents-office` and set `cloud_token`. |
+| `cloud-hosted mode needs --cloud-url https://...` | The URL must be `https://`. |
+| `cloud-hosted mode needs --hub-key` | The key must be the base64 `public_key` from `/ingest/v1/key` (1216 bytes decoded). |
+| Spool shows waiting batches | The hub was unreachable. They are sealed and sent when it answers. When cloud-hosted, check the URL and token. |
 | A figure is stuck | `/agents-office:office clear`. |
 | Nothing appears | `status`: check it is not `PAUSED`, and that the mode is the one you meant. |
 
