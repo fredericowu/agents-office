@@ -23,7 +23,7 @@ What to run:
   1. Ask the user with AskUserQuestion: Local (the office runs on this machine, on 127.0.0.1) or Cloud (a hosted office: URL and token).
   2. Ask for the office name. Default: `AW's Office`. At most 40 characters, no `<` or `>`.
   3. Local: run `"${CLAUDE_PLUGIN_ROOT}/hooks/office" setup --mode local --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
-     Cloud: ask for the hub URL (https only) and the hub's public key (base64, from the hosted office's settings page), then run `"${CLAUDE_PLUGIN_ROOT}/hooks/office" setup --mode cloud --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
+     Cloud: ask for the hub URL (https only) and the hub's public key (base64; from the hub operator; see docs/INSTALL.md), then run `"${CLAUDE_PLUGIN_ROOT}/hooks/office" setup --mode cloud --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
   4. Add `--dj` only if the user asks for the rooftop DJ (off by default). Add `--privacy metadata` only if the user asks for hashed project names.
 - `status`, `pause`, `resume`, `doctor`, `clear`, `key rotate`: run `"${CLAUDE_PLUGIN_ROOT}/hooks/office" <the same words>`.
 - Anything else: show the list above and stop.

@@ -109,7 +109,7 @@ Non-interactive form: `hooks/office setup --mode local --name 'My Office' [--por
 Choose Cloud when an office hub already runs somewhere else. Setup asks for:
 
 1. the hub URL (`https://` only; plain `http` is refused so a token never crosses it), and
-2. the hub's public key (base64, from the hosted office's settings page).
+2. the hub's public key (base64; from the hub operator; see `docs/INSTALL.md`).
 
 Then set the ingest token with `claude plugin configure agents-office` (the `cloud_token` option). The token is kept in
 Claude's secure storage and is never typed into chat or written to the config file. Default privacy level: `metadata`.
@@ -203,7 +203,7 @@ pytest
 
 ## Install and release
 
-See `docs/INSTALL.md` (PyPI and Claude plugin) and `docs/RELEASING.md` (tag-driven release, owner checklist).
+See `docs/INSTALL.md` (the step-by-step install guide) and `docs/RELEASING.md` (tag-driven release, owner checklist).
 
 ## Layout
 
