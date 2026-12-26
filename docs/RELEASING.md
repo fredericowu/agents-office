@@ -1,0 +1,39 @@
+# Releasing
+
+A release is a tag `vX.Y.Z`. The workflow `.github/workflows/release.yml` then runs the tests, builds the sdist and
+wheel, publishes to TestPyPI as a dry run, and publishes to PyPI once the `pypi` environment is approved.
+Publishing uses PyPI Trusted Publishing (OIDC). No token or password is stored in the repository, in a secret or in
+the workflow. Nothing in the release workflow runs for pull requests.
+
+## One version
+
+`[project].version` in `pyproject.toml` is the single source. `.claude-plugin/plugin.json` must carry
+the same value, and the tag must be `v` plus that value. `python scripts/check_release.py [TAG]` checks all of it; it runs in
+the test suite, in `release-check.yml` on every pull request, and at the start of the release workflow.
+
+## Cutting a release
+
+1. Bump the version in `pyproject.toml` and in `plugin.json`. Open a pull request; `release-check` and the test matrix must pass.
+2. After merge: `git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`.
+3. The TestPyPI job runs. Check https://test.pypi.org/project/agents-office/.
+4. The PyPI job waits for the reviewer on the `pypi` environment. Approve it in the Actions run.
+5. Verify: `pip install agents-office==X.Y.Z` in a clean environment, and `/plugin marketplace update agents-office`.
+
+A version that reached PyPI can never be re-uploaded. Fix forward with a new version.
+
+## Owner-only checklist (done once, by the project owner, never by automation)
+
+- [ ] PyPI account with 2FA enabled (authenticator app or security key); recovery codes stored offline.
+- [ ] TestPyPI account with 2FA enabled (separate account from PyPI).
+- [ ] Project name `agents-office` is free on both indexes. Reserve it with a pending publisher (below); it is claimed by the first successful publish.
+- [ ] PyPI trusted publisher: pypi.org, Account settings, Publishing, "Add a new pending publisher". Project `agents-office`,
+      owner: the GitHub owner in this repository's URL, repository `agents-office`, workflow `release.yml`, environment `pypi`.
+- [ ] TestPyPI trusted publisher: same on test.pypi.org, environment `testpypi`.
+- [ ] GitHub repository, Settings, Environments: create `pypi` with a required reviewer (the owner) and a deployment
+      branch/tag rule of `v*`; create `testpypi` with a `v*` tag rule.
+- [ ] GitHub repository, Settings, Actions: leave "Send write tokens to workflows from fork pull requests" off.
+- [ ] Before the first tag: confirm the repository is public, or accept that the plugin marketplace install needs GitHub access to a private repo.
+- [ ] Optional, post launch: the Anthropic directory submission described in `docs/INSTALL.md`.
+
+Private repositories on a free GitHub plan do not support environment required reviewers. If the repository is still
+private on such a plan, make it public first (E18) or the `pypi` gate cannot be enforced.

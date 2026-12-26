@@ -582,7 +582,8 @@ def test_the_emit_launcher_is_silent_with_no_venv(tmp_path):
 def test_public_workflows_never_use_pull_request_target():
     wf = PLUGIN / ".github" / "workflows"
     for f in wf.glob("*.yml"):
-        assert "pull_request_target" not in f.read_text(), f
+        code = [ln for ln in f.read_text().splitlines() if not ln.lstrip().startswith("#")]
+        assert not any("pull_request_target" in ln for ln in code), f
 
 
 def test_the_emitter_never_imports_the_hub_or_fastapi():

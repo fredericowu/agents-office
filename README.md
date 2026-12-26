@@ -1,48 +1,209 @@
 # agents-office
 
-The engine behind a watch-only 3D office for AI agents at work: the hub and reducer that turn run
-events into a live scene, the world document and its validator, sealed push ingest
-(X-Wing hybrid KEM + ChaCha20-Poly1305), and the bundled browser frontend.
+A small, watch-only 3D office for your AI agents. Each Claude Code session is a figure in a four-floor tower: at a desk
+in the Lab while it works, on the Concierge floor when it is waiting for you, gone when it ends. You look; you cannot
+type into it, and nothing in it can act on your sessions.
 
-Status: private, pre-release. Licensed under Apache-2.0.
+![The office tower with six synthetic sessions: two blocked, four working or done](docs/img/tower.png)
+
+This repository holds the engine (hub, reducer, world document and validator, sealed ingest, the bundled browser
+frontend) and a Claude Code plugin that feeds it. Licensed under Apache-2.0. Status: pre-release.
+
+## Contents
+
+- [What you see](#what-you-see)
+- [Run the local office](#run-the-local-office)
+- [Install the Claude Code plugin](#install-the-claude-code-plugin)
+- [Privacy: what is sent](#privacy-what-is-sent)
+- [Encryption and the threat model](#encryption-and-the-threat-model)
+- [Security of the local server](#security-of-the-local-server)
+- [Screenshots](#screenshots)
+
+## What you see
+
+The default world has one building with four floors:
+
+| Floor | Name | What happens there |
+|---|---|---|
+| `RF` | Rooftop Lounge | The roof: pool, lounge, and the optional DJ booth. |
+| `LAB` | Lab | The office floor where sessions that are working sit at desks. |
+| `C` | Concierge | Sessions that are waiting on you go here. |
+| `L` | Lobby | The ground floor. |
+
+**BLOCKED and the Concierge.** When Claude asks you something (a permission prompt, or a question), that session is
+painted `BLOCKED` and its figure walks to the Concierge floor, where it waits until you answer. The header counts blocked
+sessions and the heat gauge rises. A rule in the world document does the placement (`Waiting sessions go to the
+Concierge`); it is data, not code.
+
+![Two blocked sessions waiting on the Concierge floor](docs/img/floor-concierge.png)
+
+![Sessions working at desks in the Lab, one finished, two subagents](docs/img/floor-lab.png)
+
+**Subagents** appear as figures of their own next to their parent, named by agent type at the default privacy level.
+
+**The rooftop DJ** (a booth and an "AGENTS FM" radio chip) is **off by default**. It is a flag: while it is off, no DJ
+route exists and the DJ script is never loaded. Turn it on with `--dj` (below).
+
+![The rooftop lounge](docs/img/floor-rooftop.png)
+
+Controls: `DIRECTOR` (auto camera), `FREE`, `FLY` and `WALK`; the floor rail on the left; `?` lists every key.
+
+## Run the local office
+
+You need Python 3.11 or newer.
 
 ```bash
-pip install -e ".[test]"
-pytest
+git clone https://github.com/fredericowu/agents-office
+cd agents-office
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[local]"
+
+agents-office hub serve
 ```
 
-## The Claude Code plugin
+It prints `serving AW's Office on http://127.0.0.1:9440`. Open that address in a browser. A new office is empty and says
+"waiting for activity" until a session reports in (next section, or the synthetic demo under [Screenshots](#screenshots)).
 
-This repository is also a Claude Code plugin marketplace with one plugin, `agents-office`. Its hooks send one small,
-sealed event per hook to an office hub, and the office shows each session working, waiting on you (BLOCKED, on the
-Concierge floor) and leaving.
+Options go before `serve`:
 
-Install (Claude Code 2.1.275 or later; macOS or Linux; Python 3.11+ on `PATH`):
+```bash
+agents-office hub --port 9500 --name "My Office" --dj serve
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--data-dir` | `$AGENTS_OFFICE_HOME`, else `~/.agents-office` | Where keys and the ingest token live. |
+| `--port` | `9440` | Loopback port. The host is always `127.0.0.1`. |
+| `--name` | `AW's Office` | The sign, header and tab title (1 to 40 characters). |
+| `--dj` | off | Turn the rooftop DJ on. |
+
+Other commands: `agents-office hub status [--json]` (running or not, which keys exist; it never prints the token),
+`hub key rotate` and `hub clear --yes`. On first start the hub creates its sealing key and an ingest token under the
+data directory (mode `0600`).
+
+## Install the Claude Code plugin
+
+The plugin's hooks send one small sealed event per hook to an office hub. Requirements: Claude Code 2.1.275 or later,
+macOS or Linux, Python 3.11+ on `PATH`.
 
 ```bash
 claude plugin marketplace add https://github.com/fredericowu/agents-office
 claude plugin install agents-office@agents-office
 ```
 
-Then, in a Claude Code session, run `/agents-office:office setup`. It asks Local or Cloud and the office name (default
-`AW's Office`), builds a venv under `~/.agents-office/venv` (with `uv` when it is installed, else `python3 -m venv`),
-creates the sealing key and the ingest token, starts the hub on `127.0.0.1:9440` and prints the address to open.
-To try a checkout without installing: `claude --plugin-dir /path/to/agents-office`.
+Then, in a Claude Code session, run `/agents-office:office setup`. It asks **Local or Cloud** and the office name.
+To try a checkout without installing: `claude --plugin-dir /path/to/agents-office`. While this repository is private,
+the machine needs GitHub access to it.
 
-`/agents-office:office` subcommands: none (print the address), `setup`, `status`, `pause`, `resume`, `doctor`,
-`clear` (end sessions whose figure is stuck), `key rotate`.
+### Local (self-hosted, on this machine)
 
-What is never sent, at any privacy level: prompts, tool input or output, errors, assistant text, the transcript path,
-the full working directory, notification text and the raw session id. `labels` (Local default) shows the project folder
-name and subagent types; `metadata` (Cloud default) hashes the project and collapses MCP tool names.
+Choose Local. Setup builds a venv under `~/.agents-office/venv` (with `uv` when installed, else `python3 -m venv`),
+creates the sealing key and the ingest token, starts the hub on `127.0.0.1:9440` and prints the address. Nothing leaves
+your machine. The next hook restarts the hub if it stopped. Default privacy level: `labels`.
+
+Non-interactive form: `hooks/office setup --mode local --name 'My Office' [--port 9440] [--dj] [--privacy metadata]`.
+
+### Cloud (a hosted office)
+
+Choose Cloud when an office hub already runs somewhere else. Setup asks for:
+
+1. the hub URL (`https://` only; plain `http` is refused so a token never crosses it), and
+2. the hub's public key (base64, from the hosted office's settings page).
+
+Then set the ingest token with `claude plugin configure agents-office` (the `cloud_token` option). The token is kept in
+Claude's secure storage and is never typed into chat or written to the config file. Default privacy level: `metadata`.
+
+### Everyday commands
+
+`/agents-office:office` with no argument prints the address; subcommands are `setup`, `status`, `pause`, `resume`,
+`doctor`, `clear` (end sessions whose figure is stuck) and `key rotate`.
 
 When the hub is down, events are kept in `~/.agents-office/spool/` (sealed: the hooks can write but not read it) and
-sent when it answers again; the next hook restarts a Local hub. Hooks never print, never fail a session, and the
-terminal ones (`Stop`, `SessionEnd`) return in well under 150 ms because a detached child does the sending.
+sent when it answers again. Hooks never print and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
+well under 150 ms because a detached child does the sending.
 
-Troubleshooting: `/agents-office:office doctor` names what is broken. The hub log is `~/.agents-office/run/hub.log`.
-On Debian or Ubuntu a failed venv build usually means `apt install python3-venv`. After changing the office name,
-stop the hub (`pkill -f "agents_office hub"`) and run any command again to restart it.
+Troubleshooting: `/agents-office:office doctor` names what is broken. The hub log is `~/.agents-office/run/hub.log`. On
+Debian or Ubuntu a failed venv build usually means `apt install python3-venv`. After changing the office name, stop the
+hub (`pkill -f "agents_office hub"`) and run any command again to restart it.
+
+## Privacy: what is sent
+
+Each event carries only: a kind (prompt, tool start, stop, and so on), a salted hash of the session id, a timestamp, a
+project label, the tool name, and for subagents their type.
+
+**Never sent, at any privacy level:** prompts, tool input or output, errors, assistant text, the transcript path, the full
+working directory, notification text, and the raw session id.
+
+| Level | Project | Subagent type | MCP tool names |
+|---|---|---|---|
+| `labels` (Local default) | folder name | real type | as is |
+| `metadata` (Cloud default) | salted hash | `subagent` | collapsed to `mcp` |
+
+You can also alias or exclude projects in `~/.agents-office/config.json`.
+
+## Encryption and the threat model
+
+Every batch of events is sealed before it leaves the hook: one X-Wing encapsulation (X25519 plus ML-KEM-768, a hybrid
+post-quantum KEM) per batch, then ChaCha20-Poly1305 over the payload, with the header as authenticated data. The
+hooks hold only the hub's **public** key. The format is in `agents_office/seal/envelope.py`; golden and X-Wing test
+vectors are in `tests/fixtures/`.
+
+What that buys you, and what it does not:
+
+- **Protects** events in transit to a Cloud hub (beyond TLS), and events waiting in the spool: a process or backup that
+  reads `~/.agents-office/spool/` sees ciphertext, because the hooks cannot decrypt what they wrote.
+- **Detects** tampering, reordering and replay of a batch.
+- **Does not protect against the hub's operator.** Whoever runs the hub holds the private key and sees the events. That
+  is why the events are privacy-minimal to begin with, and why the Cloud default hashes project names.
+- **Does not protect against a compromised machine.** Anything running as your user can read the ingest token and the
+  hub's key (a `0600` file, or the OS keychain where available), or watch the screen.
+- **Hides content you never send, not metadata you do.** The hub learns that a session exists, when it is active, in
+  which labelled project, and which tool it used.
+- There is no key escrow: a lost key means batches sealed to it are unreadable. A rotated key stays valid for 24 hours so
+  in-flight and spooled batches still open.
+
+## Security of the local server
+
+The local hub is built to be safe to leave running:
+
+- It binds `127.0.0.1` only; there is no host option.
+- A request whose `Host` header is not its own address gets `421` (DNS rebinding: a web page on another name cannot
+  read your office).
+- A write needs an `Origin` equal to the `Host`; the WebSocket upgrade too. The event endpoint is the opposite: a
+  request that carries an `Origin` is refused, so a browser never posts events.
+- There is no CORS: no `Access-Control-*` header is ever sent and `OPTIONS` is `405`.
+- Every response carries a strict Content-Security-Policy.
+- The route list is fixed; anything not on it does not exist.
+- Approvals are off: permission requests are dropped on ingest, so the page never shows a question it cannot answer.
+- Ingest needs the bearer token, and the batch must open under the hub's key.
+
+## Screenshots
+
+The images above come from the real local server, not a mock-up, fed by invented sessions (`orchard-api`,
+`compass-cli` and so on) in a throwaway data directory. Regenerate them:
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[local]" playwright pillow
+python -m playwright install chromium
+python scripts/screenshots.py          # writes docs/img/*.png
+```
+
+The script starts the hub on a free loopback port, replays synthetic hook payloads through the real emitter, captures
+the page, and re-saves each PNG with no metadata. The same recipe is a handy way to see the office without a Claude
+session.
+
+## Developing
+
+```bash
+pip install -e ".[test]"
+pytest
+```
+
+## Install and release
+
+See `docs/INSTALL.md` (PyPI and Claude plugin) and `docs/RELEASING.md` (tag-driven release, owner checklist).
 
 ## Layout
 
@@ -56,6 +217,12 @@ stop the hub (`pkill -f "agents_office hub"`) and run any command again to resta
 `.github/workflows/test.yml` runs the suite on four GitHub-hosted platforms: `ubuntu-24.04` (Linux x64),
 `ubuntu-24.04-arm` (Linux arm64), `macos-15` (macOS arm64) and `macos-15-intel` (macOS x64). Each leg asserts the
 platform it ran on and installs with `--only-binary=:all:`, so a missing wheel fails instead of compiling.
+
+`.github/workflows/security-scan.yml` (gitleaks and trufflehog over the history, plus the denylist in
+`.gitleaks.toml`) and `.github/workflows/commitlint.yml` (Conventional Commits) gate every pull request. Run the
+scan locally with `scripts/scan.sh`. See `CONTRIBUTING.md` and `docs/release-checklist.md`.
+`.github/workflows/code-review.yml` runs one automated review of each same-repository pull request and
+squash-merges it once CI is green. To report a vulnerability, see `SECURITY.md`.
 
 ## Source of truth
 

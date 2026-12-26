@@ -197,6 +197,18 @@ def test_streams_are_independent(store):
     assert rx.accept(one.seal(b"a")).seq == 0 and rx.accept(two.seal(b"b")).seq == 0
 
 
+def test_the_replay_ledger_keeps_only_the_most_recent_streams(store):
+    rx = seal.Receiver(store, max_streams=3)
+    pk = store.public_key()
+    sealers = [seal.Sealer(pk) for _ in range(5)]
+    blobs = [s.seal(b"x") for s in sealers]   # one batch per stream, as the plugin's emitter sends
+    for b in blobs:
+        rx.accept(b)
+    assert len(rx._floor) == 3 and len(rx._above) == 3   # bounded, not one entry per event for the hub's lifetime
+    assert set(rx._floor) == {s.stream_id for s in sealers[2:]}
+    assert all(rx.accept(b) is None for b in blobs[2:])   # the recent streams still refuse a re-send
+
+
 def test_receiver_refuses_a_batch_with_no_key_and_a_tampered_one(store, tmp_path):
     rx = seal.Receiver(store)
     foreign = seal.KeyStore(tmp_path / "other", use_keyring=False)

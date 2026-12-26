@@ -29,10 +29,10 @@ jobs:
           - {os: macos-15,         label: macos-arm64, system: Darwin, machine: arm64}
           - {os: macos-15-intel,   label: macos-x64,   system: Darwin, machine: x86_64}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Prove the platform this leg ran on
@@ -57,10 +57,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
       - name: Install Claude Code
@@ -71,3 +71,20 @@ jobs:
         run: |
           claude plugin validate --strict .
           claude plugin validate --strict .claude-plugin/marketplace.json
+
+  result:
+    # One stable check name, `test`, for the review/merge loop (code-review.yml `ci_check_name`) and for
+    # the required-checks list: green only when all four legs and the plugin validation passed.
+    name: test
+    needs: [test, plugin]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every leg passed
+        env:
+          LEGS: ${{ needs.test.result }}
+          PLUGIN: ${{ needs.plugin.result }}
+        run: |
+          echo "legs=$LEGS plugin=$PLUGIN"
+          test "$LEGS" = success && test "$PLUGIN" = success

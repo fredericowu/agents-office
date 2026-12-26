@@ -1,0 +1,6 @@
+# Every path needs the maintainer's review; workflow and release files are listed on their own so a
+# later, narrower rule above cannot drop them by accident.
+*                    @fredericowu
+/.github/            @fredericowu
+/scripts/            @fredericowu
+/.gitleaks.toml      @fredericowu

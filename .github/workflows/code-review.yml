@@ -1,0 +1,58 @@
+name: Code Review
+
+# Thin caller for the shared pull-request review and merge loop (code-review-reusable.yml in the
+# aw-shared-workflows repository). Pinned to an exact tag, never a branch: bump it deliberately.
+#
+# Triggers. `pull_request` runs this file's PR copy. `issue_comment` (an `/aw-review` comment) and
+# `workflow_run` always run the default branch's copy, so edits to those paths take effect only after
+# the change merges.
+#
+# Fork safety. Every job runs on a GitHub-hosted runner. A fork PR never reaches the reviewer or a
+# secret: GitHub does not pass secrets to `pull_request` runs from forks, the job below is skipped
+# when the head repository is not this repository, and the shared gate repeats that check on every
+# entry path (comment and workflow_run included) before it dispatches anything.
+#
+# ci_check_name is the `test` aggregate job in test.yml. workflow_run `workflows:` is that file's
+# `name:` ("Test"), not its filename: rename it and merges after a slow CI degrade to `/aw-review`.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, closed]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: ["Test"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# Serializes reviews of one PR. The workflow_run arm exists because that event has neither
+# pull_request.number nor issue.number.
+concurrency:
+  group: code-review-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    uses: fredericowu/aw-shared-workflows/.github/workflows/code-review-reusable.yml@v1.14.0
+    with:
+      ci_check_name: "test"
+      runs_on: '"ubuntu-latest"'
+    # The effective token is the intersection of this block and the shared file's own; a scope
+    # missing from either side is `none`. checks: read and actions: read are required on a private
+    # repository for the merge step's check read.
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+      checks: read
+      actions: read
+    # Passed by name (inherit does not cross an account boundary). Fork PRs receive none of them.
+    secrets:
+      AW_CODEREVIEW_V1_KEY: ${{ secrets.AW_CODEREVIEW_V1_KEY }}
+      AW_DEVTEAM_MERGE_TOKEN: ${{ secrets.AW_DEVTEAM_MERGE_TOKEN }}
+      AW_DEVTEAM_EVENT_SECRET: ${{ secrets.AW_DEVTEAM_EVENT_SECRET }}

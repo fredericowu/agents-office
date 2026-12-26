@@ -7,3 +7,6 @@ dist/
 build/
 *.egg-info/
 .venv/
+.scan-bin/
+.scan-out/
+node_modules/

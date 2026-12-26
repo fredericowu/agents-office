@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import os
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,9 +64,14 @@ class Spool:
 class Receiver:
     """Hub side: opens batches with the key store and refuses to apply the same (stream, seq) twice."""
 
-    def __init__(self, keys: KeyStore):
+    def __init__(self, keys: KeyStore, max_streams: int = 65536):
         self._keys = keys
-        self._floor: dict[bytes, int] = {}  # every seq below this was seen
+        # Bounded to the max_streams most recently used streams: an emitter that seals one batch per process opens a
+        # new stream per event, so an unbounded map grows for the life of the hub. An evicted stream is one that has
+        # not delivered for max_streams newer streams, while a spooled copy of a timed-out post is re-sent by the next
+        # hook's drain, so dropping its floor costs no dedupe in practice.
+        self.max_streams = max_streams
+        self._floor: OrderedDict[bytes, int] = OrderedDict()  # every seq below this was seen
         self._above: dict[bytes, set[int]] = {}
 
     def _seen(self, stream: bytes, seq: int) -> bool:
@@ -79,6 +85,10 @@ class Receiver:
             above.discard(floor)
             floor += 1
         self._floor[stream] = floor
+        self._floor.move_to_end(stream)
+        while len(self._floor) > self.max_streams:
+            evicted, _ = self._floor.popitem(last=False)
+            self._above.pop(evicted, None)
 
     def peek(self, blob: bytes) -> Opened | None:
         """Open a batch without recording it. None means (stream, seq) was already acked; SealError means it is

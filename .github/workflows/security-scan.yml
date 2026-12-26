@@ -1,0 +1,45 @@
+name: Security scan
+
+# gitleaks and trufflehog over the git history, plus this repository's denylist
+# (.gitleaks.toml). Runs with no secrets: a fork PR gets exactly the same job.
+# It never runs with the base repository's privileges.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: gitleaks + trufflehog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        # Pull requests scan their own commit range; push, schedule and manual runs scan everything.
+        run: scripts/scan.sh "$PR_BASE_SHA"
+      - name: Upload redacted reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-scan-reports
+          path: |
+            .scan-out/gitleaks.json
+            .scan-out/trufflehog-summary.txt
+          if-no-files-found: ignore
+          retention-days: 14
