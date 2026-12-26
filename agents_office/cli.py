@@ -92,8 +92,16 @@ def cmd_clear(cfg: local.LocalConfig, args, out) -> int:
     return 0
 
 
+def prepare(cfg: local.LocalConfig) -> None:
+    """Everything an emitter needs before the first event: the key, its public half where the emitter reads it, the token."""
+    store = local.key_store(cfg)
+    store.ensure()
+    store.export_public(cfg.data_dir / local.PUBLIC_KEY_FILE)
+    local.ingest_token(cfg)
+
+
 def cmd_serve(cfg: local.LocalConfig, args, out) -> int:  # pragma: no cover - blocks
-    local.key_store(cfg).ensure()
+    prepare(cfg)
     out(f"serving {cfg.name} on http://{local.HOST}:{cfg.port}")
     local.serve(cfg)
     return 0

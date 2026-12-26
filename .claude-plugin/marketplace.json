@@ -1,0 +1,16 @@
+{
+  "name": "agents-office",
+  "owner": {
+    "name": "agents-office contributors"
+  },
+  "metadata": {
+    "description": "The agents-office Claude Code plugin."
+  },
+  "plugins": [
+    {
+      "name": "agents-office",
+      "source": "./",
+      "description": "Watch your Claude Code sessions in a small 3D office, on your own machine or a hosted hub."
+    }
+  ]
+}

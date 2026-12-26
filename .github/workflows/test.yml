@@ -50,3 +50,24 @@ jobs:
           python -m pip install --only-binary=:all: -e ".[test]"
       - name: Tests (golden vectors, X-Wing vectors, duplicate and reordered batches)
         run: python -m pytest -q --cov=agents_office --cov-report=term
+
+  plugin:
+    # The Claude plugin's manifest, marketplace, hooks and command, checked by Claude Code's own validator.
+    name: claude plugin validate --strict
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        env:
+          CLAUDE_CODE_VERSION: "2.1.332"   # the version the plugin was validated with
+        run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - name: Validate the plugin and the marketplace
+        run: |
+          claude plugin validate --strict .
+          claude plugin validate --strict .claude-plugin/marketplace.json

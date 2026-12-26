@@ -1,0 +1,64 @@
+{
+  "name": "agents-office",
+  "version": "0.2.0",
+  "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal, sealed events to a hub on 127.0.0.1 (Local) or a hosted office (Cloud).",
+  "author": {
+    "name": "agents-office contributors"
+  },
+  "homepage": "https://github.com/fredericowu/agents-office",
+  "repository": "https://github.com/fredericowu/agents-office",
+  "license": "Apache-2.0",
+  "keywords": [
+    "office",
+    "visualization",
+    "hooks",
+    "sessions"
+  ],
+  "userConfig": {
+    "mode": {
+      "type": "string",
+      "title": "Mode",
+      "description": "local (hub on 127.0.0.1), cloud (hosted hub) or off. Setup writes the same choice to ~/.agents-office/config.json; a value here overrides it.",
+      "required": false
+    },
+    "office_name": {
+      "type": "string",
+      "title": "Office name",
+      "description": "Shown on the building sign, the header and the tab title. Default: AW's Office. Applied by /agents-office:office setup.",
+      "required": false
+    },
+    "cloud_url": {
+      "type": "string",
+      "title": "Cloud hub URL",
+      "description": "https:// address of a hosted office (Cloud mode only).",
+      "required": false
+    },
+    "cloud_token": {
+      "type": "string",
+      "title": "Cloud ingest token",
+      "description": "The ingest-only token of your hosted office (Cloud mode only). Kept in Claude's secure storage, never in the config file.",
+      "sensitive": true,
+      "required": false
+    },
+    "privacy": {
+      "type": "string",
+      "title": "Privacy level",
+      "description": "labels (project folder name, real subagent types; Local default) or metadata (hashed projects, MCP tools collapsed; Cloud default).",
+      "required": false
+    },
+    "approvals": {
+      "type": "boolean",
+      "title": "Answer prompts from the office",
+      "description": "Reserved: answering permission prompts from the office is not built yet. Leave off.",
+      "required": false,
+      "default": false
+    },
+    "dj_enabled": {
+      "type": "boolean",
+      "title": "Rooftop DJ",
+      "description": "Show the rooftop DJ booth (off by default). Applied by /agents-office:office setup --dj.",
+      "required": false,
+      "default": false
+    }
+  }
+}

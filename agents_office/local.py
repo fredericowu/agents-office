@@ -81,11 +81,33 @@ class LocalConfig:
         return frozenset({f"127.0.0.1:{self.port}", f"localhost:{self.port}", f"[::1]:{self.port}"})
 
 
+def _plugin_config(data: Path) -> dict:
+    """What the plugin's setup wrote to ``<data_dir>/config.json`` (office name, port, DJ flag); ``{}`` when there is none."""
+    try:
+        doc = json.loads((data / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(doc, dict):
+        return {}
+    out: dict[str, Any] = {}
+    office, loc, dj = (doc.get(k) if isinstance(doc.get(k), dict) else {} for k in ("office", "local", "dj"))
+    if isinstance(office.get("name"), str):
+        out["name"] = office["name"]
+    if isinstance(loc.get("port"), int) and not isinstance(loc.get("port"), bool):
+        out["port"] = loc["port"]
+    if isinstance(dj.get("enabled"), bool):
+        out["dj"] = dj["enabled"]
+    return out
+
+
 def config_from_env(env=None, **over: Any) -> LocalConfig:
+    """Arguments over the environment over the plugin's ``config.json`` over the defaults."""
     env = os.environ if env is None else env
     data = over.pop("data_dir", None) or env.get("AGENTS_OFFICE_HOME") or str(Path.home() / ".agents-office")
-    kw = {"port": int(env.get("AGENTS_OFFICE_PORT") or DEFAULT_PORT), "name": env.get("AGENTS_OFFICE_NAME") or DEFAULT_NAME,
-          "dj": env.get("AGENTS_OFFICE_DJ", "") in ("1", "true", "yes"),
+    file = _plugin_config(Path(data))
+    kw = {"port": int(env.get("AGENTS_OFFICE_PORT") or file.get("port") or DEFAULT_PORT),
+          "name": env.get("AGENTS_OFFICE_NAME") or file.get("name") or DEFAULT_NAME,
+          "dj": env.get("AGENTS_OFFICE_DJ", "") in ("1", "true", "yes") or file.get("dj") is True,
           "use_keyring": env.get("AGENTS_OFFICE_KEYRING", "1") not in ("0", "false", "no")}
     kw.update({k: v for k, v in over.items() if v is not None})
     return LocalConfig(Path(data), **kw)
