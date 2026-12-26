@@ -161,8 +161,9 @@ requests) each run `hooks/emit`, a short shell launcher that starts the emitter 
 0. It never prints and never blocks a session. `/agents-office:office` runs `hooks/office`, which builds that venv on
 first use, manages the local hub process and keeps the sealing key and ingest token under `~/.agents-office/`.
 
-**Fetches.** On first setup, `hooks/office` creates a venv under `~/.agents-office/venv` and installs this package and
-its dependencies (`cryptography`, `fastapi`, `uvicorn`, `keyring`) from PyPI, using `uv` when present, else `pip`.
+**Fetches.** On first setup, `hooks/office` creates a venv under `~/.agents-office/venv` and installs the plugin's own package
+from the plugin directory, plus its third-party dependencies (`cryptography`, `fastapi`, `uvicorn`, and `keyring` on
+macOS) from PyPI, using `uv` when present, else `pip`.
 That is the only network fetch the plugin makes. The hub's frontend is bundled in the package and loads no remote
 scripts.
 
