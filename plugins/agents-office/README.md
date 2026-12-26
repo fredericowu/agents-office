@@ -15,7 +15,7 @@ install yourself.
    uv tool install "agents-office[local]"
    ```
 
-   For a Cloud office only (no local hub), the plain package is enough: `uv tool install agents-office`.
+   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install agents-office`.
    Until the package is on PyPI, install the wheel from the GitHub Release:
    `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
 
@@ -27,17 +27,20 @@ install yourself.
    /plugin install agents-office@agents-office
    ```
 
-Then run `/agents-office:office setup` and pick **Local** or **Cloud**.
+Then run `/agents-office:office setup` and pick **self-hosted** or **cloud-hosted**.
 
 Until the package is installed, the hooks do nothing and `/agents-office:office` only prints the install line above.
 It never runs it for you.
 
-## Local or Cloud
+## Self-hosted or cloud-hosted
 
-- **Local**: the office runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
-- **Cloud**: your sessions report to an office hub someone runs for you. Setup asks for the hub's `https://` URL and
-  its public key; the ingest token is set with `claude plugin configure agents-office` (`cloud_token`) and is kept in
+- **Self-hosted**: the hub runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
+- **Cloud-hosted**: the hub is run by the service, and your sessions report to it. Setup asks for the hub's `https://` URL
+  and its public key; the ingest token is set with `claude plugin configure agents-office` (`cloud_token`) and is kept in
   Claude's secure storage. Default privacy level: `metadata`.
+
+Step-by-step setup for each, how to switch and how to verify:
+<https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md#choose-self-hosted-or-cloud-hosted>.
 
 ## Commands
 

@@ -5,16 +5,16 @@ The Claude plugin (``plugins/agents-office``) installs nothing: the user install
 on PATH.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
-    agents-office-plugin setup --mode local [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
-    agents-office-plugin setup --mode cloud --cloud-url https://... --hub-key <base64> [--name N]
+    agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
+    agents-office-plugin setup --mode cloud-hosted --cloud-url https://... --hub-key <base64> [--name N]
     agents-office-plugin status [--json]
     agents-office-plugin pause | resume
     agents-office-plugin doctor                    exits 1 when anything is broken, naming it
     agents-office-plugin clear                     end every session this machine still shows (stuck figures)
     agents-office-plugin key rotate
 
-Setup writes ``config.json`` (0600, no secrets), makes the salt, and in Local mode prepares the hub's key and ingest token, starts
-the hub on 127.0.0.1 and sends a sealed, empty self-test batch through the same path the hooks use. A Cloud token is never an
+Setup writes ``config.json`` (0600, no secrets), makes the salt, and in self-hosted (local) mode prepares the hub's key and ingest token, starts
+the hub on 127.0.0.1 and sends a sealed, empty self-test batch through the same path the hooks use. A cloud-hosted token is never an
 argument: it is the plugin's sensitive ``cloud_token`` option (``claude plugin configure``), which reaches the hooks only.
 
 Nothing here prints a token, a seed or a salt.
@@ -93,21 +93,21 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     cfg["paused"] = False
     if args.mode == "cloud":
         if not (args.cloud_url or "").startswith("https://"):
-            out("cloud mode needs --cloud-url https://... (plain http is refused)")
+            out("cloud-hosted mode needs --cloud-url https://... (plain http is refused)")
             return 2
         try:
             key = base64.b64decode(args.hub_key or "", validate=True)
         except (ValueError, TypeError):
             key = b""
         if len(key) != 1216:   # an X-Wing encapsulation key
-            out("cloud mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
+            out("cloud-hosted mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
             return 2
         cfg["cloud"] = {"url": args.cloud_url.rstrip("/"), "hub_key": base64.b64encode(key).decode()}
     emitter.save_config(root, cfg)
     emitter.salt(root)
     out(f"office  {cfg['office']['name']}   mode {cfg['mode']}   privacy {cfg['privacy']['level']}")
     if args.mode == "cloud":
-        out("cloud   set the token with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
+        out("cloud-hosted   set the token with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
         return 0
     from . import cli
     cli.prepare(_local_cfg(root))
@@ -280,7 +280,7 @@ def cmd_clear(root: Path, args, out) -> int:
 def cmd_key_rotate(root: Path, args, out) -> int:
     cfg = emitter.load_config(root)
     if cfg is None or cfg.get("mode") != "local":
-        out("key rotation is for a local office (a Cloud hub rotates its own key)")
+        out("key rotation is for a self-hosted office (a cloud-hosted hub rotates its own key)")
         return 1
     from . import cli
     return cli.cmd_rotate(_local_cfg(root), args, out)
@@ -293,7 +293,8 @@ def parser() -> argparse.ArgumentParser:
     o.add_argument("--open", action="store_true")
     o.set_defaults(fn=cmd_open)
     st = sub.add_parser("setup")
-    st.add_argument("--mode", choices=("local", "cloud"), default="local")
+    st.add_argument("--mode", choices=("local", "cloud", "self-hosted", "cloud-hosted"), default="local",
+                    help="self-hosted (alias: local) or cloud-hosted (alias: cloud)")
     st.add_argument("--name")
     st.add_argument("--privacy", choices=emitter.PRIVACY)
     st.add_argument("--port", type=int)
@@ -319,6 +320,8 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print, env:
     args = parser().parse_args(argv)
     if getattr(args, "fn", None) is None:
         args = parser().parse_args(["open", *([] if argv is None else argv)])
+    if args.cmd == "setup":   # user-facing names map onto the stored config values
+        args.mode = {"self-hosted": "local", "cloud-hosted": "cloud"}.get(args.mode, args.mode)
     if args.cmd == "setup" and args.port is not None and not 1 <= args.port <= 65535:
         out("--port must be 1-65535")
         return 2

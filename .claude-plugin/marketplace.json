@@ -10,7 +10,7 @@
     {
       "name": "agents-office",
       "source": "./plugins/agents-office",
-      "description": "Watch your Claude Code sessions in a small 3D office, on your own machine or a hosted hub."
+      "description": "Watch your Claude Code sessions in a small 3D office, self-hosted on your own machine or on a cloud-hosted hub."
     }
   ]
 }

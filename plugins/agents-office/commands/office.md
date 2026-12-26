@@ -17,7 +17,7 @@ agents-office: the agents-office package is not installed. Install it once, in a
 
     uv tool install "agents-office[local]"
 
-(or: pipx install "agents-office[local]"). For a Cloud office only: uv tool install agents-office
+(or: pipx install "agents-office[local]"). For a cloud-hosted office only: uv tool install agents-office
 Until agents-office is on PyPI, install it from the GitHub Release instead:
 
     uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
@@ -30,16 +30,16 @@ Never run that install command yourself, and never run pip, pipx or uv for the u
 Rules:
 
 - Run only `agents-office-plugin`, with the subcommand below. Show its output to the user as it is, without rewording numbers or paths.
-- Never ask for, print or pass a Cloud token. The token is set with `claude plugin configure agents-office` (the `cloud_token` option) and reaches the hooks only.
+- Never ask for, print or pass a cloud-hosted token. The token is set with `claude plugin configure agents-office` (the `cloud_token` option) and reaches the hooks only.
 
 What to run:
 
 - No arguments: `agents-office-plugin open`, then give the user the URL it prints. If it says setup has not run, offer `setup`.
 - `setup`:
-  1. Ask the user with AskUserQuestion: Local (the office runs on this machine, on 127.0.0.1) or Cloud (a hosted office: URL and token).
+  1. Ask the user with AskUserQuestion: self-hosted (the office runs on this machine, on 127.0.0.1) or cloud-hosted (the hub is run by the service: URL and token).
   2. Ask for the office name. Default: `AW's Office`. At most 40 characters, no `<` or `>`.
-  3. Local: run `agents-office-plugin setup --mode local --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
-     Cloud: ask for the hub URL (https only) and the hub's public key (base64, from the hub operator), then run `agents-office-plugin setup --mode cloud --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
+  3. Self-hosted: run `agents-office-plugin setup --mode self-hosted --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
+     Cloud-hosted: ask for the hub URL (https only) and the hub's public key (base64, from the hub operator), then run `agents-office-plugin setup --mode cloud-hosted --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
   4. Add `--dj` only if the user asks for the rooftop DJ (off by default). Add `--privacy metadata` only if the user asks for hashed project names.
 - `status`, `pause`, `resume`, `doctor`, `clear`, `key rotate`: run `agents-office-plugin <the same words>`.
 - Anything else: show the list above and stop.

@@ -19,14 +19,14 @@ frontend) and a Claude Code plugin that feeds it. Licensed under Apache-2.0.
 ## Contents
 
 - [What you see](#what-you-see)
-- [Run the local office](#run-the-local-office)
+- [Run the self-hosted office](#run-the-self-hosted-office)
 - [Install the Claude Code plugin](#install-the-claude-code-plugin)
 - [Use cases and reviewer quick-start](#use-cases-and-reviewer-quick-start)
 - [What the plugin runs, sends and fetches](#what-the-plugin-runs-sends-and-fetches)
 - [Privacy: what is sent](#privacy-what-is-sent)
 - [Support](#support)
 - [Encryption and the threat model](#encryption-and-the-threat-model)
-- [Security of the local server](#security-of-the-local-server)
+- [Security of the self-hosted server](#security-of-the-self-hosted-server)
 - [Screenshots](#screenshots)
 
 ## What you see
@@ -58,7 +58,7 @@ route exists and the DJ script is never loaded. Turn it on with `--dj` (below).
 
 Controls: `DIRECTOR` (auto camera), `FREE`, `FLY` and `WALK`; the floor rail on the left; `?` lists every key.
 
-## Run the local office
+## Run the self-hosted office
 
 You need Python 3.11 or newer.
 
@@ -103,8 +103,8 @@ Installing takes two steps, once per machine. The plugin installs nothing itself
 1. Install the package with `uv` (or `pipx`, same argument):
 
    ```bash
-   uv tool install "agents-office[local]"     # Local, self-hosted on this machine (the hub needs the [local] extra)
-   uv tool install agents-office              # Cloud only, a hosted office: no local hub, smaller install
+   uv tool install "agents-office[local]"     # self-hosted, on this machine (the hub needs the [local] extra)
+   uv tool install agents-office              # cloud-hosted only: no self-hosted hub, smaller install
    ```
 
    Until the package is on PyPI, install the wheel from the GitHub Release instead:
@@ -120,27 +120,46 @@ Installing takes two steps, once per machine. The plugin installs nothing itself
    claude plugin install agents-office@agents-office
    ```
 
-Then, in a new Claude Code session, run `/agents-office:office setup`. It asks **Local or Cloud** and the office name.
+Then, in a new Claude Code session, run `/agents-office:office setup`. It asks **self-hosted or cloud-hosted** and the office name.
 Until the package is installed the hooks do nothing, and the command prints the install line and runs nothing.
 To try a checkout without installing the plugin: `claude --plugin-dir /path/to/agents-office/plugins/agents-office`.
 
-### Local (self-hosted, on this machine)
+### Choose self-hosted or cloud-hosted
 
-Choose Local. Setup creates the sealing key and the ingest token, starts the hub on `127.0.0.1:9440` and prints the
-address. Nothing leaves your machine. The next hook restarts the hub if it stopped. Default privacy level: `labels`.
+- **Self-hosted**: the hub runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
+- **Cloud-hosted**: the hub is run by the service; your sessions report to it with an `https://` URL and a token. Default
+  privacy level: `metadata`.
 
-Non-interactive form, from a terminal: `agents-office-plugin setup --mode local --name 'My Office' [--port 9440] [--dj]
-[--privacy metadata]`.
+**Self-hosted, step by step**
 
-### Cloud (a hosted office)
+1. `uv tool install "agents-office[local]"` (the GitHub Release line above until PyPI exists).
+2. `claude plugin marketplace add https://github.com/fredericowu/agents-office`, then
+   `claude plugin install agents-office@agents-office`. Start a new Claude Code session.
+3. Run `/agents-office:office setup`, choose **self-hosted** and give the office name (default `AW's Office`). Setup creates
+   the sealing key and the ingest token, starts the hub and prints `open    http://127.0.0.1:9440`. From a terminal:
+   `agents-office-plugin setup --mode self-hosted --name 'My Office' [--port 9440] [--dj] [--privacy metadata]`.
+4. To run the server by hand: `agents-office hub serve`. The next hook restarts the hub if it stopped.
+5. Open `http://127.0.0.1:9440` in a browser.
 
-Choose Cloud when an office hub already runs somewhere else. Setup asks for:
+**Cloud-hosted, step by step**
 
-1. the hub URL (`https://` only; plain `http` is refused so a token never crosses it), and
-2. the hub's public key (base64; from the hub operator; see `docs/INSTALL.md`).
+1. `uv tool install agents-office` (no `[local]` extra needed).
+2. Install the plugin as above and start a new session.
+3. Get the hub URL, an ingest token and the hub's public key (base64) from whoever runs the hub; see `docs/INSTALL.md`.
+   Plain `http` is refused so a token never crosses it.
+4. Run `/agents-office:office setup`, choose **cloud-hosted**, then give the name, URL and public key. From a terminal:
+   `agents-office-plugin setup --mode cloud-hosted --name 'My Office' --cloud-url 'https://HUB.example.com' --hub-key '<base64 public key>'`.
+5. In a terminal run `claude plugin configure agents-office` and fill `cloud_token` with `<your ingest token>`. The token
+   is kept in Claude's secure storage and is never typed into chat or written to the config file.
+6. Open the hub's own address in a browser.
 
-Then set the ingest token with `claude plugin configure agents-office` (the `cloud_token` option). The token is kept in
-Claude's secure storage and is never typed into chat or written to the config file. Default privacy level: `metadata`.
+**Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
+Cloud-hosted needs the token (step 5); self-hosted needs the `[local]` extra
+(`uv tool install --force "agents-office[local]"`). History is not moved between hubs.
+
+**Verify.** `/agents-office:office status` shows the mode (`local` for self-hosted, `cloud` for cloud-hosted), the hub
+address and token and key presence. `/agents-office:office doctor` prints one line per check and every line should say
+`ok`. Then open the office address and start a session: its figure appears.
 
 ### Everyday commands
 
@@ -165,12 +184,12 @@ Typical uses:
    floor and the header counts it, so you notice a permission prompt without tabbing through terminals.
 2. **Leave long jobs running on a second screen.** Working sessions sit at desks in the Lab and go quiet when they stop.
 3. **Watch subagents fan out.** Subagents appear next to their parent, named by type at the `labels` level.
-4. **Share a team view.** Point several machines at one hosted office (Cloud mode); only sealed, metadata-level events
+4. **Share a team view.** Point several machines at one cloud-hosted office; only sealed, metadata-level events
    leave each machine.
 5. **Check what is shared.** Switch to `privacy: metadata` to hash project names before anything is sent.
 
 Reviewer quick-start (no account, no Claude session needed): the synthetic demo office replays invented sessions
-(`orchard-api`, `compass-cli` and so on) through the real emitter into a throwaway local hub.
+(`orchard-api`, `compass-cli` and so on) through the real emitter into a throwaway self-hosted hub.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -179,7 +198,7 @@ python -m playwright install chromium
 python scripts/screenshots.py          # writes docs/img/*.png from the demo office
 ```
 
-To look at it in a browser instead, run `agents-office hub serve` (see [Run the local office](#run-the-local-office)),
+To look at it in a browser instead, run `agents-office hub serve` (see [Run the self-hosted office](#run-the-self-hosted-office)),
 open `http://127.0.0.1:9440` and feed it the same synthetic payloads with `python -m agents_office.emitter <Hook>`.
 
 ## What the plugin runs, sends and fetches
@@ -187,7 +206,7 @@ open `http://127.0.0.1:9440` and feed it the same synthetic payloads with `pytho
 **Runs.** Twelve hook events (session start and end, prompts, tool use, subagents, notifications and permission
 requests) each run `hooks/emit`, a short shell shim that calls `agents-office-emit` when it is on `PATH` and otherwise
 does nothing. It always exits 0, never prints and never blocks a session. `/agents-office:office` runs
-`agents-office-plugin`, which manages the local hub process and keeps the sealing key and ingest token under
+`agents-office-plugin`, which manages the self-hosted hub process and keeps the sealing key and ingest token under
 `~/.agents-office/`.
 
 **Fetches.** Nothing. The plugin folder (`plugins/agents-office/`) downloads and installs no code; you install the
@@ -195,7 +214,7 @@ does nothing. It always exits 0, never prints and never blocks a session. `/agen
 remote scripts.
 
 **Sends.** Only the sealed, privacy-minimal events described in [Privacy: what is sent](#privacy-what-is-sent), and only
-to the hub you configured: `127.0.0.1` in Local mode, your `https://` Cloud URL in Cloud mode. No analytics, no
+to the hub you configured: `127.0.0.1` when self-hosted, your `https://` URL when cloud-hosted. No analytics, no
 tracking, no other destination. See `PRIVACY.md`.
 
 ## Privacy: what is sent
@@ -208,8 +227,8 @@ working directory, notification text, and the raw session id.
 
 | Level | Project | Subagent type | MCP tool names |
 |---|---|---|---|
-| `labels` (Local default) | folder name | real type | as is |
-| `metadata` (Cloud default) | salted hash | `subagent` | collapsed to `mcp` |
+| `labels` (self-hosted default) | folder name | real type | as is |
+| `metadata` (cloud-hosted default) | salted hash | `subagent` | collapsed to `mcp` |
 
 You can also alias or exclude projects in `~/.agents-office/config.json`.
 
@@ -224,11 +243,11 @@ vectors are in `tests/fixtures/`.
 
 What that buys you, and what it does not:
 
-- **Protects** events in transit to a Cloud hub (beyond TLS), and events waiting in the spool: a process or backup that
+- **Protects** events in transit to a cloud-hosted hub (beyond TLS), and events waiting in the spool: a process or backup that
   reads `~/.agents-office/spool/` sees ciphertext, because the hooks cannot decrypt what they wrote.
 - **Detects** tampering, reordering and replay of a batch.
 - **Does not protect against the hub's operator.** Whoever runs the hub holds the private key and sees the events. That
-  is why the events are privacy-minimal to begin with, and why the Cloud default hashes project names.
+  is why the events are privacy-minimal to begin with, and why the cloud-hosted default hashes project names.
 - **Does not protect against a compromised machine.** Anything running as your user can read the ingest token and the
   hub's key (a `0600` file, or the OS keychain where available), or watch the screen.
 - **Hides content you never send, not metadata you do.** The hub learns that a session exists, when it is active, in
@@ -236,9 +255,9 @@ What that buys you, and what it does not:
 - There is no key escrow: a lost key means batches sealed to it are unreadable. A rotated key stays valid for 24 hours so
   in-flight and spooled batches still open.
 
-## Security of the local server
+## Security of the self-hosted server
 
-The local hub is built to be safe to leave running:
+The self-hosted hub is built to be safe to leave running:
 
 - It binds `127.0.0.1` only; there is no host option.
 - A request whose `Host` header is not its own address gets `421` (DNS rebinding: a web page on another name cannot

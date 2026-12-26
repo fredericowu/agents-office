@@ -1,7 +1,7 @@
 {
   "name": "agents-office",
   "version": "0.2.2",
-  "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal, sealed events to a hub on 127.0.0.1 (Local) or a hosted office (Cloud).",
+  "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal, sealed events to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
   "author": {
     "name": "agents-office contributors"
   },
@@ -18,7 +18,7 @@
     "mode": {
       "type": "string",
       "title": "Mode",
-      "description": "local (hub on 127.0.0.1), cloud (hosted hub) or off. Setup writes the same choice to ~/.agents-office/config.json; a value here overrides it.",
+      "description": "local (self-hosted: hub on 127.0.0.1), cloud (cloud-hosted: hub run by the service) or off. Setup writes the same choice to ~/.agents-office/config.json; a value here overrides it.",
       "required": false
     },
     "office_name": {
@@ -29,21 +29,21 @@
     },
     "cloud_url": {
       "type": "string",
-      "title": "Cloud hub URL",
-      "description": "https:// address of a hosted office (Cloud mode only).",
+      "title": "Cloud-hosted hub URL",
+      "description": "https:// address of a cloud-hosted office (cloud-hosted mode only).",
       "required": false
     },
     "cloud_token": {
       "type": "string",
-      "title": "Cloud ingest token",
-      "description": "The ingest-only token of your hosted office (Cloud mode only). Kept in Claude's secure storage, never in the config file.",
+      "title": "Cloud-hosted ingest token",
+      "description": "The ingest-only token of your cloud-hosted office (cloud-hosted mode only). Kept in Claude's secure storage, never in the config file.",
       "sensitive": true,
       "required": false
     },
     "privacy": {
       "type": "string",
       "title": "Privacy level",
-      "description": "labels (project folder name, real subagent types; Local default) or metadata (hashed projects, MCP tools collapsed; Cloud default).",
+      "description": "labels (project folder name, real subagent types; self-hosted default) or metadata (hashed projects, MCP tools collapsed; cloud-hosted default).",
       "required": false
     },
     "dj_enabled": {
