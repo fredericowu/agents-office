@@ -1,34 +1,61 @@
 name: Release
 
-# Tag-driven. A tag vX.Y.Z runs the tests, builds the sdist and wheel, publishes to TestPyPI as a dry run,
-# then to PyPI. Publishing uses PyPI Trusted Publishing (OIDC): no token or password is stored anywhere.
+# Tag-driven. A tag vX.Y.Z runs the tests, builds the sdist and wheel, and attaches both, with SHA256SUMS, to the
+# GitHub Release for that tag. That path needs nothing outside this repository.
+# PyPI is a separate, opt-in path: the TestPyPI dry run and the PyPI publish run only when the repository variable
+# PYPI_PUBLISH is 'true'. Otherwise both jobs are skipped and the release still succeeds. Publishing uses PyPI Trusted
+# Publishing (OIDC): no token or password is stored anywhere.
+# workflow_dispatch re-runs the GitHub Release path for an existing tag (dry_run builds and lists, uploads nothing).
 # Never pull_request_target: nothing here runs for a pull request, so a fork can reach none of it.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, like v0.2.2"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and list the files, create or upload nothing"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Test and build
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
+      - name: Resolve the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then tag="$INPUT_TAG"; else tag="${GITHUB_REF#refs/tags/}"; fi
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag must look like vX.Y.Z"; exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Version is single-sourced and matches the tag
-        run: python scripts/check_release.py "$GITHUB_REF"
+        run: python scripts/check_release.py "${{ steps.tag.outputs.tag }}"
       - name: Install
         run: |
           python -m pip install --upgrade pip build twine
@@ -36,19 +63,81 @@ jobs:
       - name: Tests
         run: python -m pytest -q
       - name: Build sdist and wheel
-        run: python -m build
+        run: |
+          # Wheel file timestamps from the tagged commit, so a rebuild of the same tag is reproducible where the backend allows.
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" python -m build
       - name: Check distribution metadata
         run: python -m twine check --strict dist/*
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum -- * > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
           if-no-files-found: error
 
+  github-release:
+    name: Attach to the GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # create the release and upload its assets; the only write grant in this job
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.build.outputs.tag }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - name: Verify the checksums
+        working-directory: dist
+        run: sha256sum --check --strict SHA256SUMS
+      - name: Create the release and attach the files
+        working-directory: dist
+        run: |
+          version="${TAG#v}"
+          ls -l
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: would attach these files to release $TAG"; exit 0
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            {
+              echo "agents-office $version."
+              echo
+              echo "Install the package from this release (Local mode):"
+              echo
+              echo '```bash'
+              echo "uv tool install \"agents-office[local] @ https://github.com/$GH_REPO/releases/download/$TAG/agents_office-$version-py3-none-any.whl\""
+              echo '```'
+              echo
+              echo "Check the files against SHA256SUMS: \`sha256sum --check SHA256SUMS\`."
+            } > ../notes.md
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file ../notes.md
+          fi
+          # A file already on the release is never replaced: a pinned hash must keep matching what it pinned.
+          have="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for f in *; do
+            if printf '%s\n' "$have" | grep -Fxq -- "$f"; then
+              echo "kept: $f is already attached"
+            else
+              gh release upload "$TAG" -- "$f"
+            fi
+          done
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
   publish-testpypi:
     name: Publish to TestPyPI (dry run)
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # Opt-in: set the repository variable PYPI_PUBLISH to 'true' once both trusted publishers are registered.
+    if: github.event_name == 'push' && vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -61,6 +150,8 @@ jobs:
         with:
           name: dist
           path: dist/
+      - name: Keep only the distributions
+        run: rm dist/SHA256SUMS
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
@@ -68,7 +159,7 @@ jobs:
   publish-pypi:
     name: Publish to PyPI
     needs: publish-testpypi
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The 'pypi' environment carries the required reviewer: the job pauses until the owner approves.
@@ -82,4 +173,6 @@ jobs:
         with:
           name: dist
           path: dist/
+      - name: Keep only the distributions
+        run: rm dist/SHA256SUMS
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

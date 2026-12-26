@@ -1,7 +1,12 @@
 # Releasing
 
 A release is a tag `vX.Y.Z`. The workflow `.github/workflows/release.yml` then runs the tests, builds the sdist and
-wheel, publishes to TestPyPI as a dry run, and publishes to PyPI once the `pypi` environment is approved.
+wheel, and attaches both, with a `SHA256SUMS` file, to the GitHub Release for that tag. That path needs nothing
+outside this repository.
+
+PyPI is a separate, opt-in path. The TestPyPI dry run and the PyPI publish run only when the repository variable
+`PYPI_PUBLISH` is `true` (Settings, Secrets and variables, Actions, Variables). While it is unset, both jobs are
+skipped and the release still succeeds. Set it once both trusted publishers below are registered.
 Publishing uses PyPI Trusted Publishing (OIDC). No token or password is stored in the repository, in a secret or in
 the workflow. Nothing in the release workflow runs for pull requests.
 
@@ -15,9 +20,19 @@ the test suite, in `release-check.yml` on every pull request, and at the start o
 
 1. Bump the version in `pyproject.toml` and in `plugins/agents-office/.claude-plugin/plugin.json`. Open a pull request; `release-check` and the test matrix must pass.
 2. After merge: `git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`.
-3. The TestPyPI job runs. Check https://test.pypi.org/project/agents-office/.
-4. The PyPI job waits for the reviewer on the `pypi` environment. Approve it in the Actions run.
-5. Verify: `pip install agents-office==X.Y.Z` in a clean environment, and `/plugin marketplace update agents-office`.
+3. The `Attach to the GitHub Release` job creates the release and uploads the wheel, the sdist and `SHA256SUMS`.
+4. With `PYPI_PUBLISH` set: the TestPyPI job runs (check https://test.pypi.org/project/agents-office/), then the PyPI
+   job waits for the reviewer on the `pypi` environment. Approve it in the Actions run.
+5. Verify: install the release wheel (or `pip install agents-office==X.Y.Z` once on PyPI) in a clean environment,
+   and `/plugin marketplace update agents-office`.
+6. While the package is not on PyPI, the install line in `README.md`, `docs/INSTALL.md`,
+   `plugins/agents-office/README.md` and `plugins/agents-office/commands/office.md` names the release wheel by version.
+   Update it to the new version in the bump pull request.
+
+To redo the GitHub Release step for a tag that already exists (a failed run, or a tag pushed before this path
+existed), run the workflow by hand: Actions, Release, "Run workflow", with the tag. `dry_run` (on by default) builds
+and lists the files without uploading. A file already attached to a release is never replaced, so a hash someone
+pinned keeps matching; to re-publish a file, delete it from the release first.
 
 A version that reached PyPI can never be re-uploaded. Fix forward with a new version.
 

@@ -16,6 +16,8 @@ install yourself.
    ```
 
    For a Cloud office only (no local hub), the plain package is enough: `uv tool install agents-office`.
+   Until the package is on PyPI, install the wheel from the GitHub Release:
+   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
 
 2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
    Code session:
