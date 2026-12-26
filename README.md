@@ -4,6 +4,11 @@ A small, watch-only 3D office for your AI agents. Each Claude Code session is a 
 in the Lab while it works, on the Concierge floor when it is waiting for you, gone when it ends. You look; you cannot
 type into it, and nothing in it can act on your sessions.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/tower.png">
+  <img src="docs/img/demo.gif" alt="A 16-second loop of the synthetic demo office: invented sessions start work at their desks, one is blocked waiting for a human and is then answered, a subagent joins, and one session finishes" width="640">
+</picture>
+
 ![The office tower with six synthetic sessions: two blocked, four working or done](docs/img/tower.png)
 
 This repository holds the engine (hub, reducer, world document and validator, sealed ingest, the bundled browser
@@ -185,9 +190,10 @@ The images above come from the real local server, not a mock-up, fed by invented
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[local]" playwright pillow
+pip install -e ".[local]" playwright pillow opencv-python-headless
 python -m playwright install chromium
 python scripts/screenshots.py          # writes docs/img/*.png
+python scripts/record_demo.py          # writes docs/img/demo.gif and demo.webm (needs an ffmpeg on PATH or FFMPEG=...)
 ```
 
 The script starts the hub on a free loopback port, replays synthetic hook payloads through the real emitter, captures
