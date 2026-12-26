@@ -1,5 +1,5 @@
-// Telemetry beat: every 5 s, and at once (at most once per second) when something worth logging changes, the tab reports its
-// PlayerState to `api/presence`. Identity sessions only; a scoped key or an outage just stops it quietly. The client id is made per tab,
+// Presence beat: every 5 s, and at once (at most once per second) when something worth logging changes, the tab reports its
+// PlayerState to this office's own `api/presence` (same origin, never a third party; the local hub accepts it and records nothing). Identity sessions only; a scoped key or an outage just stops it quietly. The client id is made per tab,
 // kept in sessionStorage and also sent as `cid` on the stream and poll URLs, so the server can tell tabs apart. Imported best-effort.
 import { playerState } from './player.js';
 import { CID_KEY, clientId } from './cid.js';
