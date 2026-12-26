@@ -1,13 +1,17 @@
-"""``/agents-office:office``: the plugin's command, run by the ``office`` launcher from the plugin venv.
+"""``/agents-office:office``: the plugin's command, the ``agents-office-plugin`` console script of this package.
 
-    python -m agents_office.plugin [open]                         print the office URL (``--open``: also open a browser)
-    python -m agents_office.plugin setup --mode local [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
-    python -m agents_office.plugin setup --mode cloud --cloud-url https://... --hub-key <base64> [--name N]
-    python -m agents_office.plugin status [--json]
-    python -m agents_office.plugin pause | resume
-    python -m agents_office.plugin doctor                         exits 1 when anything is broken, naming it
-    python -m agents_office.plugin clear                          end every session this machine still shows (stuck figures)
-    python -m agents_office.plugin key rotate
+The Claude plugin (``plugins/agents-office``) installs nothing: the user installs this package once
+(``uv tool install "agents-office[local]"``), and the plugin calls ``agents-office-plugin`` and ``agents-office-emit``
+on PATH.
+
+    agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
+    agents-office-plugin setup --mode local [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
+    agents-office-plugin setup --mode cloud --cloud-url https://... --hub-key <base64> [--name N]
+    agents-office-plugin status [--json]
+    agents-office-plugin pause | resume
+    agents-office-plugin doctor                    exits 1 when anything is broken, naming it
+    agents-office-plugin clear                     end every session this machine still shows (stuck figures)
+    agents-office-plugin key rotate
 
 Setup writes ``config.json`` (0600, no secrets), makes the salt, and in Local mode prepares the hub's key and ingest token, starts
 the hub on 127.0.0.1 and sends a sealed, empty self-test batch through the same path the hooks use. A Cloud token is never an
@@ -22,6 +26,7 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.error
@@ -47,7 +52,7 @@ def _url(cfg: dict) -> str:
 
 
 def _local_cfg(root: Path):
-    from . import local   # the hub side: FastAPI is in the venv, never imported by the emitter
+    from . import local   # the hub side: FastAPI comes with the [local] extra, never imported by the emitter
     return local.config_from_env({}, data_dir=str(root))
 
 
@@ -205,6 +210,12 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         checks.append(("crypto", True, "X-Wing available"))
     except Exception as exc:  # noqa: BLE001
         checks.append(("crypto", False, f"cannot seal: {type(exc).__name__}"))
+    emit = shutil.which("agents-office-emit")
+    checks.append(("hooks", emit is not None, emit or "agents-office-emit is not on PATH, so the hooks send nothing: "
+                   "add the uv/pipx bin folder (usually ~/.local/bin) to PATH"))
+    old_venv = root / "venv"
+    if old_venv.is_dir():
+        checks.append(("old venv", True, f"{old_venv} is left from an older plugin and no longer used; you can delete it"))
     cfg = emitter.load_config(root)
     checks.append(("config", cfg is not None, str(root / "config.json") if cfg else "missing: run setup"))
     if cfg is None:
@@ -225,7 +236,7 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
             import uvicorn  # noqa: F401
             checks.append(("hub deps", True, "fastapi, uvicorn"))
         except ImportError:
-            checks.append(("hub deps", False, "fastapi/uvicorn missing: re-run setup to rebuild the venv"))
+            checks.append(("hub deps", False, "fastapi/uvicorn missing: uv tool install --force \"agents-office[local]\""))
         body = _status_body(s.port)
         checks.append(("hub", body is not None, f"127.0.0.1:{s.port} {'answers' if body is not None else 'does not answer'}"))
         if body is not None and s.public_key is not None and s.token:

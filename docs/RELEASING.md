@@ -7,13 +7,13 @@ the workflow. Nothing in the release workflow runs for pull requests.
 
 ## One version
 
-`[project].version` in `pyproject.toml` is the single source. `.claude-plugin/plugin.json` must carry
+`[project].version` in `pyproject.toml` is the single source. `plugins/agents-office/.claude-plugin/plugin.json` must carry
 the same value, and the tag must be `v` plus that value. `python scripts/check_release.py [TAG]` checks all of it; it runs in
 the test suite, in `release-check.yml` on every pull request, and at the start of the release workflow.
 
 ## Cutting a release
 
-1. Bump the version in `pyproject.toml` and in `plugin.json`. Open a pull request; `release-check` and the test matrix must pass.
+1. Bump the version in `pyproject.toml` and in `plugins/agents-office/.claude-plugin/plugin.json`. Open a pull request; `release-check` and the test matrix must pass.
 2. After merge: `git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`.
 3. The TestPyPI job runs. Check https://test.pypi.org/project/agents-office/.
 4. The PyPI job waits for the reviewer on the `pypi` environment. Approve it in the Actions run.

@@ -40,4 +40,5 @@ jobs:
       - name: Validate the marketplace and plugin
         run: |
           npm install --global @anthropic-ai/claude-code
-          claude plugin validate .
+          claude plugin validate plugins/agents-office
+          claude plugin validate .claude-plugin/marketplace.json

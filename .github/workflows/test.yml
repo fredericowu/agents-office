@@ -69,7 +69,7 @@ jobs:
         run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
       - name: Validate the plugin and the marketplace
         run: |
-          claude plugin validate --strict .
+          claude plugin validate --strict plugins/agents-office
           claude plugin validate --strict .claude-plugin/marketplace.json
 
   result:

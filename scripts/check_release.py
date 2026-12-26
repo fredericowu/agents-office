@@ -1,7 +1,8 @@
 """Release consistency check: one version everywhere, and it matches the tag.
 
 Single source of truth is ``[project].version`` in pyproject.toml. The Claude plugin manifest
-must carry the same version, and the marketplace entry must not pin a different one.
+(plugins/agents-office/.claude-plugin/plugin.json) must carry the same version, and the marketplace
+entry must point at that folder and not pin a different version.
 
 Usage: python scripts/check_release.py [TAG]   (TAG like v0.1.2 or refs/tags/v0.1.2)
 Exit code 0 when consistent, 1 otherwise.
@@ -16,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = "agents-office"
+PLUGIN_DIR = Path("plugins") / PLUGIN
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -25,7 +27,7 @@ def problems(root: Path = ROOT, tag: str | None = None) -> list[str]:
     if not SEMVER.match(version):
         out.append(f"pyproject version {version!r} is not X.Y.Z (PyPI release versions only)")
 
-    manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
+    manifest = json.loads((root / PLUGIN_DIR / ".claude-plugin" / "plugin.json").read_text())
     if manifest.get("version") != version:
         out.append(f"plugin.json version {manifest.get('version')!r} != pyproject {version!r}")
 
@@ -35,6 +37,8 @@ def problems(root: Path = ROOT, tag: str | None = None) -> list[str]:
         out.append(f"marketplace.json must list {PLUGIN!r} exactly once, found {len(entries)}")
     elif "version" in entries[0] and entries[0]["version"] != version:
         out.append(f"marketplace entry version {entries[0]['version']!r} != pyproject {version!r}")
+    if len(entries) == 1 and entries[0].get("source") != f"./{PLUGIN_DIR.as_posix()}":
+        out.append(f"marketplace entry source {entries[0].get('source')!r} != './{PLUGIN_DIR.as_posix()}'")
 
     if tag is not None:
         want = tag.removeprefix("refs/tags/")

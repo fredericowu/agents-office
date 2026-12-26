@@ -93,23 +93,39 @@ data directory (mode `0600`).
 ## Install the Claude Code plugin
 
 The plugin's hooks send one small sealed event per hook to an office hub. Requirements: Claude Code 2.1.275 or later,
-macOS or Linux, Python 3.11+ on `PATH`.
+macOS or Linux, Python 3.11+.
 
-```bash
-claude plugin marketplace add https://github.com/fredericowu/agents-office
-claude plugin install agents-office@agents-office
-```
+Installing takes two steps, once per machine. The plugin installs nothing itself: it calls two commands of the
+`agents-office` package, `agents-office-emit` (the hooks) and `agents-office-plugin` (the slash command).
 
-Then, in a Claude Code session, run `/agents-office:office setup`. It asks **Local or Cloud** and the office name.
-To try a checkout without installing: `claude --plugin-dir /path/to/agents-office`.
+1. Install the package with `uv` (or `pipx`, same argument):
+
+   ```bash
+   uv tool install "agents-office[local]"     # Local, self-hosted on this machine (the hub needs the [local] extra)
+   uv tool install agents-office              # Cloud only, a hosted office: no local hub, smaller install
+   ```
+
+   Before the first PyPI release, install from GitHub instead:
+   `uv tool install "agents-office[local] @ git+https://github.com/fredericowu/agents-office"`.
+
+2. Install the plugin:
+
+   ```bash
+   claude plugin marketplace add https://github.com/fredericowu/agents-office
+   claude plugin install agents-office@agents-office
+   ```
+
+Then, in a new Claude Code session, run `/agents-office:office setup`. It asks **Local or Cloud** and the office name.
+Until the package is installed the hooks do nothing, and the command prints the install line and runs nothing.
+To try a checkout without installing the plugin: `claude --plugin-dir /path/to/agents-office/plugins/agents-office`.
 
 ### Local (self-hosted, on this machine)
 
-Choose Local. Setup builds a venv under `~/.agents-office/venv` (with `uv` when installed, else `python3 -m venv`),
-creates the sealing key and the ingest token, starts the hub on `127.0.0.1:9440` and prints the address. Nothing leaves
-your machine. The next hook restarts the hub if it stopped. Default privacy level: `labels`.
+Choose Local. Setup creates the sealing key and the ingest token, starts the hub on `127.0.0.1:9440` and prints the
+address. Nothing leaves your machine. The next hook restarts the hub if it stopped. Default privacy level: `labels`.
 
-Non-interactive form: `hooks/office setup --mode local --name 'My Office' [--port 9440] [--dj] [--privacy metadata]`.
+Non-interactive form, from a terminal: `agents-office-plugin setup --mode local --name 'My Office' [--port 9440] [--dj]
+[--privacy metadata]`.
 
 ### Cloud (a hosted office)
 
@@ -130,9 +146,11 @@ When the hub is down, events are kept in `~/.agents-office/spool/` (sealed: the 
 sent when it answers again. Hooks never print and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
 well under 150 ms because a detached child does the sending.
 
-Troubleshooting: `/agents-office:office doctor` names what is broken. The hub log is `~/.agents-office/run/hub.log`. On
-Debian or Ubuntu a failed venv build usually means `apt install python3-venv`. After changing the office name, stop the
-hub (`pkill -f "agents_office hub"`) and run any command again to restart it.
+Troubleshooting: `/agents-office:office doctor` names what is broken, including an `agents-office-emit` that is not on
+the `PATH` Claude Code sees (add the `uv`/`pipx` bin folder, usually `~/.local/bin`). The hub log is
+`~/.agents-office/run/hub.log`. Upgrade with `uv tool upgrade agents-office`. An older plugin left a venv in
+`~/.agents-office/venv`; it is no longer used and can be deleted. After changing the office name, stop the hub
+(`pkill -f "agents_office hub"`) and run any command again to restart it.
 
 ## Use cases and reviewer quick-start
 
@@ -162,15 +180,14 @@ open `http://127.0.0.1:9440` and feed it the same synthetic payloads with `pytho
 ## What the plugin runs, sends and fetches
 
 **Runs.** Twelve hook events (session start and end, prompts, tool use, subagents, notifications and permission
-requests) each run `hooks/emit`, a short shell launcher that starts the emitter from the plugin venv and always exits
-0. It never prints and never blocks a session. `/agents-office:office` runs `hooks/office`, which builds that venv on
-first use, manages the local hub process and keeps the sealing key and ingest token under `~/.agents-office/`.
+requests) each run `hooks/emit`, a short shell shim that calls `agents-office-emit` when it is on `PATH` and otherwise
+does nothing. It always exits 0, never prints and never blocks a session. `/agents-office:office` runs
+`agents-office-plugin`, which manages the local hub process and keeps the sealing key and ingest token under
+`~/.agents-office/`.
 
-**Fetches.** On first setup, `hooks/office` creates a venv under `~/.agents-office/venv` and installs the plugin's own package
-from the plugin directory, plus its third-party dependencies (`cryptography`, `fastapi`, `uvicorn`, and `keyring` on
-macOS) from PyPI, using `uv` when present, else `pip`.
-That is the only network fetch the plugin makes. The hub's frontend is bundled in the package and loads no remote
-scripts.
+**Fetches.** Nothing. The plugin folder (`plugins/agents-office/`) downloads and installs no code; you install the
+`agents-office` package yourself, once, with `uv` or `pipx`. The hub's frontend is bundled in the package and loads no
+remote scripts.
 
 **Sends.** Only the sealed, privacy-minimal events described in [Privacy: what is sent](#privacy-what-is-sent), and only
 to the hub you configured: `127.0.0.1` in Local mode, your `https://` Cloud URL in Cloud mode. No analytics, no
@@ -259,6 +276,8 @@ See `docs/INSTALL.md` (the step-by-step install guide) and `docs/RELEASING.md` (
 
 ## Layout
 
+- `plugins/agents-office/` is the Claude Code plugin: manifest, hooks, the `hooks/emit` shim, the command, its
+  listing README, licence and icon. `.claude-plugin/marketplace.json` at the root points at it.
 - `agents_office/` is the package. Modules are imported by path (`agents_office.hub`, `.world`,
   `.static`, `.scope`, `.seal`); the package root re-exports nothing, so importing `seal` never pulls in the hub.
 - `agents_office/testing/` is the contract suite a consumer runs against its own `Source`, ingest auth and seed.
