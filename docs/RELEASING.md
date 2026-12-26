@@ -27,7 +27,7 @@ the test suite, in `release-check.yml` on every pull request, and at the start o
    and `/plugin marketplace update agents-office`.
 6. While the package is not on PyPI, the install line in `README.md`, `docs/INSTALL.md`,
    `plugins/agents-office/README.md` and `plugins/agents-office/commands/office.md` names the release wheel by version.
-   Update it to the new version in the bump pull request.
+   Update it to the new version in the bump pull request; `check_release.py` fails while one still names another version.
 
 To redo the GitHub Release step for a tag that already exists (a failed run, or a tag pushed before this path
 existed), run the workflow by hand: Actions, Release, "Run workflow", with the tag. `dry_run` (on by default) builds

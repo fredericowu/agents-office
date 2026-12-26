@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = "agents-office"
 PLUGIN_DIR = Path("plugins") / PLUGIN
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+# Until the package is on PyPI these files name the release wheel by version; drop this when PyPI is the install path.
+INSTALL_DOCS = ("README.md", "docs/INSTALL.md", "plugins/agents-office/README.md", "plugins/agents-office/commands/office.md")
+WHEEL_URL = re.compile(r"releases/download/v(\d+\.\d+\.\d+)/agents_office-(\d+\.\d+\.\d+)-")
 
 
 def problems(root: Path = ROOT, tag: str | None = None) -> list[str]:
@@ -39,6 +42,13 @@ def problems(root: Path = ROOT, tag: str | None = None) -> list[str]:
         out.append(f"marketplace entry version {entries[0]['version']!r} != pyproject {version!r}")
     if len(entries) == 1 and entries[0].get("source") != f"./{PLUGIN_DIR.as_posix()}":
         out.append(f"marketplace entry source {entries[0].get('source')!r} != './{PLUGIN_DIR.as_posix()}'")
+
+    for rel in INSTALL_DOCS:
+        doc = root / rel
+        if doc.is_file():
+            for m in WHEEL_URL.finditer(doc.read_text()):
+                if m.groups() != (version, version):
+                    out.append(f"{rel}: release wheel URL names v{m[1]}/{m[2]} != pyproject {version!r}")
 
     if tag is not None:
         want = tag.removeprefix("refs/tags/")
