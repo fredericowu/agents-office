@@ -6,8 +6,10 @@ type into it, and nothing in it can act on your sessions.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/tower.png">
-  <img src="docs/img/demo.gif" alt="A 16-second loop of the synthetic demo office: invented sessions start work at their desks, one is blocked waiting for a human and is then answered, a subagent joins, and one session finishes" width="640">
+  <img src="docs/img/demo.gif" alt="A 16-second loop of the synthetic demo office: invented sessions start work at their desks, one is blocked waiting for a human and is then answered, a subagent joins, and one session finishes" width="800">
 </picture>
+
+Sharper than the GIF: the [1080p MP4](docs/img/demo.mp4) (H.264, 16 seconds, 5 MB) or the [WebM](docs/img/demo.webm) (VP9, 2 MB).
 
 ![The office tower with six synthetic sessions: two blocked, four working or done](docs/img/tower.png)
 
@@ -256,10 +258,10 @@ The images above come from the real local server, not a mock-up, fed by invented
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[local]" playwright pillow opencv-python-headless
+pip install -e ".[local]" playwright pillow
 python -m playwright install chromium
 python scripts/screenshots.py          # writes docs/img/*.png
-python scripts/record_demo.py          # writes docs/img/demo.gif and demo.webm (needs an ffmpeg on PATH or FFMPEG=...)
+python scripts/record_demo.py          # writes docs/img/demo.mp4, demo.webm, demo.gif and demo-poster.png (needs an ffmpeg with libx264 and libvpx-vp9 on PATH or FFMPEG=...)
 ```
 
 The script starts the hub on a free loopback port, replays synthetic hook payloads through the real emitter, captures
