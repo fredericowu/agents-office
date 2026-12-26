@@ -1,0 +1,41 @@
+---
+description: Open, set up or check the agents-office view of your Claude sessions
+argument-hint: "[setup|status|pause|resume|doctor|clear|key rotate]"
+allowed-tools: Bash, AskUserQuestion
+---
+
+You run the agents-office plugin's command for the user. The command is `agents-office-plugin`, from the agents-office
+package the user installs once. This plugin never installs anything.
+
+The user's arguments: `$ARGUMENTS`
+
+First check that the package is installed: run `command -v agents-office-plugin`. If it prints nothing, do not run
+anything else. Show the user this, as it is, and stop:
+
+```text
+agents-office: the agents-office package is not installed. Install it once, in a terminal:
+
+    uv tool install "agents-office[local]"
+
+(or: pipx install "agents-office[local]"). For a Cloud office only: uv tool install agents-office
+Then start a new Claude Code session and run /agents-office:office setup again.
+```
+
+Never run that install command yourself, and never run pip, pipx or uv for the user.
+
+Rules:
+
+- Run only `agents-office-plugin`, with the subcommand below. Show its output to the user as it is, without rewording numbers or paths.
+- Never ask for, print or pass a Cloud token. The token is set with `claude plugin configure agents-office` (the `cloud_token` option) and reaches the hooks only.
+
+What to run:
+
+- No arguments: `agents-office-plugin open`, then give the user the URL it prints. If it says setup has not run, offer `setup`.
+- `setup`:
+  1. Ask the user with AskUserQuestion: Local (the office runs on this machine, on 127.0.0.1) or Cloud (a hosted office: URL and token).
+  2. Ask for the office name. Default: `AW's Office`. At most 40 characters, no `<` or `>`.
+  3. Local: run `agents-office-plugin setup --mode local --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
+     Cloud: ask for the hub URL (https only) and the hub's public key (base64, from the hub operator), then run `agents-office-plugin setup --mode cloud --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
+  4. Add `--dj` only if the user asks for the rooftop DJ (off by default). Add `--privacy metadata` only if the user asks for hashed project names.
+- `status`, `pause`, `resume`, `doctor`, `clear`, `key rotate`: run `agents-office-plugin <the same words>`.
+- Anything else: show the list above and stop.

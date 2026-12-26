@@ -1,0 +1,63 @@
+# agents-office
+
+Watch your Claude Code sessions work, wait and leave in a small 3D office. Each session is a figure in a four-floor
+tower: at a desk in the Lab while it works, on the Concierge floor when it is waiting for you, gone when it ends. The
+office is watch-only: you look, you cannot type into it, and nothing in it can act on your sessions.
+
+## Install
+
+Two steps, once per machine. The plugin itself installs nothing; it calls the `agents-office` package, which you
+install yourself.
+
+1. Install the package (Python 3.11 or newer). Use `uv`, or `pipx` with the same argument:
+
+   ```bash
+   uv tool install "agents-office[local]"
+   ```
+
+   For a Cloud office only (no local hub), the plain package is enough: `uv tool install agents-office`.
+
+2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
+   Code session:
+
+   ```text
+   /plugin marketplace add https://github.com/fredericowu/agents-office
+   /plugin install agents-office@agents-office
+   ```
+
+Then run `/agents-office:office setup` and pick **Local** or **Cloud**.
+
+Until the package is installed, the hooks do nothing and `/agents-office:office` only prints the install line above.
+It never runs it for you.
+
+## Local or Cloud
+
+- **Local**: the office runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
+- **Cloud**: your sessions report to an office hub someone runs for you. Setup asks for the hub's `https://` URL and
+  its public key; the ingest token is set with `claude plugin configure agents-office` (`cloud_token`) and is kept in
+  Claude's secure storage. Default privacy level: `metadata`.
+
+## Commands
+
+`/agents-office:office` prints the office address. Subcommands: `setup`, `status`, `pause`, `resume`, `doctor`,
+`clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including an
+`agents-office-emit` that is not on the `PATH` your hooks see.
+
+## What this plugin runs, sends and fetches
+
+- **Runs.** Twelve hook events each run `hooks/emit`, a few lines of shell that call `agents-office-emit` when it is on
+  `PATH` and otherwise do nothing. It never prints and always exits 0, so it never blocks or alters a session. The
+  command runs `agents-office-plugin`.
+- **Fetches.** Nothing. The plugin downloads and installs no code.
+- **Sends.** One small sealed event per hook, only to the hub you configured. Each event carries a kind, a salted hash
+  of the session id, a timestamp, a project label, the tool name, and for subagents their type. Prompts, tool input or
+  output, errors, assistant text, the transcript path, the full working directory, notification text and the raw
+  session id are never sent. No analytics, no tracking.
+
+Every batch is sealed with X-Wing (X25519 plus ML-KEM-768) and ChaCha20-Poly1305 before it leaves the hook; the hooks
+hold only the hub's public key.
+
+## More
+
+Full guide, privacy policy and source: <https://github.com/fredericowu/agents-office>. Questions and bugs:
+<https://github.com/fredericowu/agents-office/issues>. Licensed under Apache-2.0 (see `LICENSE`).

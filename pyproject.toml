@@ -19,12 +19,15 @@ web = ["fastapi"]
 re2 = ["google-re2"]
 # Private-key custody in the OS keyring (agents_office.seal.keys); a key file works without it.
 keyring = ["keyring"]
-# The local office the Claude plugin runs (hub + HTTP server); the plugin venv installs this.
+# The local office the Claude plugin runs (hub + HTTP server): uv tool install "agents-office[local]".
 local = ["fastapi", "uvicorn", "keyring; sys_platform == 'darwin'"]
 test = ["pytest>=8", "pytest-cov>=5.0", "fastapi", "httpx", "uvicorn", "google-re2"]
 
 [project.scripts]
 agents-office = "agents_office.cli:main"
+# The Claude plugin calls these two by name (plugins/agents-office). They import only the emitter side, never FastAPI.
+agents-office-emit = "agents_office.emitter:main"
+agents-office-plugin = "agents_office.plugin:main"
 
 [tool.setuptools.packages.find]
 include = ["agents_office*"]

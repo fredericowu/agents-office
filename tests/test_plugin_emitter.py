@@ -8,11 +8,13 @@ transcript watcher reports an Esc; the manifest's hooks and launchers. ``claude 
 import base64
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
 import threading
 import time
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -21,8 +23,10 @@ from agents_office import emitter, local, plugin
 from agents_office.seal import KeyStore, Receiver
 
 ROOT = Path(__file__).resolve().parent.parent
-# The plugin files live at the root of the agents-office repo, and under export/agents-office/ in the repo that exports it.
-PLUGIN = ROOT if (ROOT / ".claude-plugin" / "plugin.json").is_file() else ROOT / "export" / "agents-office"
+# The agents-office repo is this root, or export/agents-office/ in the repo that exports it. The plugin is its own folder.
+REPO = ROOT if (ROOT / ".claude-plugin" / "marketplace.json").is_file() else ROOT / "export" / "agents-office"
+PLUGIN = REPO / "plugins" / "agents-office"
+INSTALL_LINE = 'uv tool install "agents-office[local]"'
 
 CANARIES = ("PROMPT-CANARY", "INPUT-CANARY", "OUTPUT-CANARY", "ERROR-CANARY", "ASSISTANT-CANARY", "NOTE-CANARY",
             "TRANSCRIPT-CANARY", "SECRETDIR-CANARY", "SESSION-CANARY", "AGENTID-CANARY", "TOOLUSE-CANARY", "ANSWER-CANARY")
@@ -285,6 +289,7 @@ def test_setup_status_doctor_against_a_real_hub(home, monkeypatch):
     port = emitter.load_config(home)["local"]["port"]
     out = []
     monkeypatch.setattr(emitter, "ensure_hub", lambda s: False)
+    monkeypatch.setattr(plugin.shutil, "which", lambda name: f"/x/bin/{name}")   # the console script is on PATH
     with _Hub(home, port):
         assert plugin.main(["setup", "--mode", "local", "--name", "My <b>Office</b>", "--port", str(port)], out=out.append) == 0
         assert any("refused" in line for line in out) and any("self-test batch: ok" in line for line in out)
@@ -556,10 +561,10 @@ def test_manifest_hooks_and_launchers():
     assert set(pj["userConfig"]) == {"mode", "office_name", "cloud_url", "cloud_token", "privacy", "dj_enabled"}
     assert pj["userConfig"]["cloud_token"]["sensitive"] is True
     assert sum(1 for v in pj["userConfig"].values() if v.get("sensitive")) == 1
-    pyver = next(line for line in (PLUGIN / "pyproject.toml").read_text().splitlines() if line.startswith("version"))
+    pyver = next(line for line in (REPO / "pyproject.toml").read_text().splitlines() if line.startswith("version"))
     assert pyver == f'version = "{pj["version"]}"'
-    mk = json.loads((PLUGIN / ".claude-plugin" / "marketplace.json").read_text())
-    assert mk["plugins"][0]["name"] == "agents-office" and mk["plugins"][0]["source"] == "./"
+    mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
+    assert mk["plugins"][0]["name"] == "agents-office" and mk["plugins"][0]["source"] == "./plugins/agents-office"
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
     assert set(hooks) == set(emitter.KIND_OF)
     for event, entries in hooks.items():
@@ -567,20 +572,97 @@ def test_manifest_hooks_and_launchers():
         assert h["command"] == "${CLAUDE_PLUGIN_ROOT}/hooks/emit" and h["args"] == [event]
         assert h.get("async", False) is (event not in emitter.TERMINAL), event
         assert h["timeout"] <= (5 if event == "SessionStart" else 10)
-    for name in ("emit", "office"):
-        f = PLUGIN / "hooks" / name
-        assert os.access(f, os.X_OK) and f.read_text().startswith("#!/bin/sh\n")
+    assert sorted(p.name for p in (PLUGIN / "hooks").iterdir()) == ["emit", "hooks.json"]
+    f = PLUGIN / "hooks" / "emit"
+    assert os.access(f, os.X_OK) and f.read_text().startswith("#!/bin/sh\n")
+    assert not (REPO / "hooks").exists() and not (REPO / ".claude-plugin" / "plugin.json").exists()
+    for name in ("README.md", "LICENSE", ".claude-plugin/icon.png", "commands/office.md"):
+        assert (PLUGIN / name).is_file(), name
     assert (PLUGIN / "commands" / "office.md").read_text().startswith("---\ndescription:")
 
 
-def test_the_emit_launcher_is_silent_with_no_venv(tmp_path):
-    r = subprocess.run([str(PLUGIN / "hooks" / "emit"), "Stop"], input=b"{}", capture_output=True, timeout=10,
-                       env={"HOME": str(tmp_path), "PATH": os.environ.get("PATH", "")})
+def test_the_plugin_installs_nothing():
+    """The directory refuses plugin code that installs packages: no install command, no venv, no home-dir paths."""
+    bad = re.compile(r"pip install|uv pip|uv venv|-m venv|pipx install|AGENTS_OFFICE_HOME|\$HOME|\.agents-office/venv")
+    for f in PLUGIN.rglob("*"):
+        if f.is_file() and f.suffix != ".png":
+            for n, line in enumerate(f.read_text().splitlines(), 1):
+                # the command and the README may SHOW the install line to the user, quoted, never run it
+                if f.name in ("office.md", "README.md") and "install" in line and "$HOME" not in line:
+                    continue
+                assert not bad.search(line), f"{f.relative_to(PLUGIN)}:{n}: {line}"
+    emit = (PLUGIN / "hooks" / "emit").read_text()
+    assert "agents-office-emit" in emit and "install" not in emit.split("\n", 4)[-1]
+
+
+def test_the_command_prints_the_install_line_and_never_runs_it():
+    cmd = (PLUGIN / "commands" / "office.md").read_text()
+    assert "command -v agents-office-plugin" in cmd and INSTALL_LINE in cmd
+    assert "Never run that install command yourself" in cmd
+    assert "hooks/office" not in cmd and "venv" not in cmd
+    for listing in (PLUGIN / "README.md", REPO / "README.md", REPO / "docs" / "INSTALL.md"):
+        assert INSTALL_LINE in listing.read_text(), listing
+
+
+def test_console_scripts_the_plugin_calls():
+    scripts = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["scripts"]
+    assert scripts["agents-office-emit"] == "agents_office.emitter:main"
+    assert scripts["agents-office-plugin"] == "agents_office.plugin:main"
+
+
+def _shim(tmp_path, with_emitter: bool):
+    """Run the real hooks/emit with a PATH that has (or lacks) a fake agents-office-emit recording its argv and stdin."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    log = tmp_path / "called"
+    if with_emitter:
+        fake = bindir / "agents-office-emit"
+        fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" > "{log}"\ncat >> "{log}"\necho noisy\necho noisy >&2\nexit 3\n')
+        fake.chmod(0o755)
+    r = subprocess.run([str(PLUGIN / "hooks" / "emit"), "Stop"], input=b'{"hook_event_name": "Stop"}', capture_output=True,
+                       timeout=10, env={"HOME": str(tmp_path), "PATH": f"{bindir}:/usr/bin:/bin"})
+    return r, (log.read_text() if log.exists() else None)
+
+
+def test_the_emit_shim_is_silent_without_the_package(tmp_path):
+    r, called = _shim(tmp_path, with_emitter=False)
+    assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"" and called is None
+    assert not (tmp_path / ".agents-office").exists()   # built nothing
+
+
+def test_the_emit_shim_runs_the_console_script_and_hides_its_output(tmp_path):
+    r, called = _shim(tmp_path, with_emitter=True)
     assert r.returncode == 0 and r.stdout == b"" and r.stderr == b""
+    assert called == 'Stop\n{"hook_event_name": "Stop"}'
+
+
+def test_the_emitter_takes_the_hook_name_from_the_payload(home, monkeypatch):
+    import io
+    seen = []
+    monkeypatch.setattr(emitter, "run", lambda hook, doc, *a, **k: seen.append((hook, doc.get("session_id"))))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload(hook_event_name="UserPromptSubmit"))))
+    assert emitter.main([]) == 0
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload())))   # no name: nothing runs
+    assert emitter.main([]) == 0
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload(hook_event_name=7))))
+    assert emitter.main([]) == 0
+    assert seen == [("UserPromptSubmit", "SESSION-CANARY-0001")]
+
+
+def test_doctor_reports_the_hook_command_and_an_old_venv(home, monkeypatch):
+    monkeypatch.setattr(plugin.shutil, "which", lambda name: None)
+    (home / "venv").mkdir()
+    checks = {name: (ok, detail) for name, ok, detail in plugin.doctor(home)}
+    assert checks["hooks"][0] is False and "PATH" in checks["hooks"][1]
+    assert checks["old venv"][0] is True and "no longer used" in checks["old venv"][1]
+    monkeypatch.setattr(plugin.shutil, "which", lambda name: "/x/bin/" + name)
+    (home / "venv").rmdir()
+    checks = {name: (ok, detail) for name, ok, detail in plugin.doctor(home)}
+    assert checks["hooks"] == (True, "/x/bin/agents-office-emit") and "old venv" not in checks
 
 
 def test_public_workflows_never_use_pull_request_target():
-    wf = PLUGIN / ".github" / "workflows"
+    wf = REPO / ".github" / "workflows"
     for f in wf.glob("*.yml"):
         code = [ln for ln in f.read_text().splitlines() if not ln.lstrip().startswith("#")]
         assert not any("pull_request_target" in ln for ln in code), f

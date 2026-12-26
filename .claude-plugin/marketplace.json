@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "agents-office",
-      "source": "./",
+      "source": "./plugins/agents-office",
       "description": "Watch your Claude Code sessions in a small 3D office, on your own machine or a hosted hub."
     }
   ]

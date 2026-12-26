@@ -655,6 +655,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if len(argv) == 1:
             run(argv[0], read_payload(sys.stdin))
+        elif not argv:   # the hook name from the payload itself (every hook event carries hook_event_name)
+            doc = read_payload(sys.stdin)
+            hook = doc.get("hook_event_name")
+            if isinstance(hook, str) and hook:
+                run(hook, doc)
     except Exception:  # noqa: BLE001 - a hook never fails the session and never prints
         pass
     return 0
