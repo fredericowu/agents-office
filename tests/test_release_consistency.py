@@ -42,3 +42,16 @@ def test_marketplace_source_must_be_the_plugin_folder(tmp_path):
     data["plugins"][0]["source"] = "./"
     market.write_text(json.dumps(data))
     assert any("source" in p for p in check_release.problems(root=tmp_path))
+
+
+def test_release_wheel_url_drift_is_caught(tmp_path):
+    rels = ("pyproject.toml", ".claude-plugin/marketplace.json", "plugins/agents-office/.claude-plugin/plugin.json",
+            "plugins/agents-office/commands/office.md")
+    for rel in rels:
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / rel, dst)
+    assert check_release.problems(root=tmp_path) == []
+    cmd = tmp_path / "plugins/agents-office/commands/office.md"
+    cmd.write_text(cmd.read_text() + "\n    releases/download/v0.0.1/agents_office-0.0.1-py3-none-any.whl\n")
+    assert any("office.md" in p and "wheel URL" in p for p in check_release.problems(root=tmp_path))
