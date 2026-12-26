@@ -22,3 +22,7 @@ Only the latest released version receives security fixes.
 - Every pull request is scanned for secrets (gitleaks and trufflehog, see `CONTRIBUTING.md`).
 - Releases publish through PyPI Trusted Publishing (OIDC) from a protected environment: no publishing
   token is stored in the repository.
+
+## Support
+
+For anything that is not a security problem, open an issue at https://github.com/fredericowu/agents-office/issues.

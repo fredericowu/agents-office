@@ -4,9 +4,9 @@
 // scoped key or the broadcast STATIC list does not serve would otherwise fail the whole module graph (wardrobe.js did that
 // on 2026-12-10). The pure helpers below touch no DOM at import time so node can test them.
 //
-// Data: GET `api/dj` (this Office's own server, which reads this workspace's own DJ over core loopback) and, only after an
-// explicit Listen tap, this workspace's own DJ stream at /api/apps/dj/live.m3u8 with the viewer's own cookie. Nothing here
-// names a station, workspace or tenant. Every string from the station is rendered with textContent / canvas text only.
+// Data: GET `api/dj` (this Office's own server) and, only after an explicit Listen tap, the station stream served by the same
+// origin (the `api/dj/live.m3u8` proxy below), with the viewer's own session. Nothing here names a station or an
+// operator. Every string from the station is rendered with textContent / canvas text only.
 
 const POLL_MS = 5000, OFFLINE_STOP_MS = 20000, STALL_MS = 12000, LABEL = 'AGENTS FM';
 const MAX_TEXT = 60;

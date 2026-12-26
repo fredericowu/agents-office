@@ -7,14 +7,17 @@ type into it, and nothing in it can act on your sessions.
 ![The office tower with six synthetic sessions: two blocked, four working or done](docs/img/tower.png)
 
 This repository holds the engine (hub, reducer, world document and validator, sealed ingest, the bundled browser
-frontend) and a Claude Code plugin that feeds it. Licensed under Apache-2.0. Status: pre-release.
+frontend) and a Claude Code plugin that feeds it. Licensed under Apache-2.0.
 
 ## Contents
 
 - [What you see](#what-you-see)
 - [Run the local office](#run-the-local-office)
 - [Install the Claude Code plugin](#install-the-claude-code-plugin)
+- [Use cases and reviewer quick-start](#use-cases-and-reviewer-quick-start)
+- [What the plugin runs, sends and fetches](#what-the-plugin-runs-sends-and-fetches)
 - [Privacy: what is sent](#privacy-what-is-sent)
+- [Support](#support)
 - [Encryption and the threat model](#encryption-and-the-threat-model)
 - [Security of the local server](#security-of-the-local-server)
 - [Screenshots](#screenshots)
@@ -93,8 +96,7 @@ claude plugin install agents-office@agents-office
 ```
 
 Then, in a Claude Code session, run `/agents-office:office setup`. It asks **Local or Cloud** and the office name.
-To try a checkout without installing: `claude --plugin-dir /path/to/agents-office`. While this repository is private,
-the machine needs GitHub access to it.
+To try a checkout without installing: `claude --plugin-dir /path/to/agents-office`.
 
 ### Local (self-hosted, on this machine)
 
@@ -127,6 +129,47 @@ Troubleshooting: `/agents-office:office doctor` names what is broken. The hub lo
 Debian or Ubuntu a failed venv build usually means `apt install python3-venv`. After changing the office name, stop the
 hub (`pkill -f "agents_office hub"`) and run any command again to restart it.
 
+## Use cases and reviewer quick-start
+
+Typical uses:
+
+1. **Run several sessions and see who needs you.** Each session is a figure; a blocked one walks to the Concierge
+   floor and the header counts it, so you notice a permission prompt without tabbing through terminals.
+2. **Leave long jobs running on a second screen.** Working sessions sit at desks in the Lab and go quiet when they stop.
+3. **Watch subagents fan out.** Subagents appear next to their parent, named by type at the `labels` level.
+4. **Share a team view.** Point several machines at one hosted office (Cloud mode); only sealed, metadata-level events
+   leave each machine.
+5. **Check what is shared.** Switch to `privacy: metadata` to hash project names before anything is sent.
+
+Reviewer quick-start (no account, no Claude session needed): the synthetic demo office replays invented sessions
+(`orchard-api`, `compass-cli` and so on) through the real emitter into a throwaway local hub.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[local]" playwright pillow
+python -m playwright install chromium
+python scripts/screenshots.py          # writes docs/img/*.png from the demo office
+```
+
+To look at it in a browser instead, run `agents-office hub serve` (see [Run the local office](#run-the-local-office)),
+open `http://127.0.0.1:9440` and feed it the same synthetic payloads with `python -m agents_office.emitter <Hook>`.
+
+## What the plugin runs, sends and fetches
+
+**Runs.** Twelve hook events (session start and end, prompts, tool use, subagents, notifications and permission
+requests) each run `hooks/emit`, a short shell launcher that starts the emitter from the plugin venv and always exits
+0. It never prints and never blocks a session. `/agents-office:office` runs `hooks/office`, which builds that venv on
+first use, manages the local hub process and keeps the sealing key and ingest token under `~/.agents-office/`.
+
+**Fetches.** On first setup, `hooks/office` creates a venv under `~/.agents-office/venv` and installs this package and
+its dependencies (`cryptography`, `fastapi`, `uvicorn`, `keyring`) from PyPI, using `uv` when present, else `pip`.
+That is the only network fetch the plugin makes. The hub's frontend is bundled in the package and loads no remote
+scripts.
+
+**Sends.** Only the sealed, privacy-minimal events described in [Privacy: what is sent](#privacy-what-is-sent), and only
+to the hub you configured: `127.0.0.1` in Local mode, your `https://` Cloud URL in Cloud mode. No analytics, no
+tracking, no other destination. See `PRIVACY.md`.
+
 ## Privacy: what is sent
 
 Each event carries only: a kind (prompt, tool start, stop, and so on), a salted hash of the session id, a timestamp, a
@@ -141,6 +184,8 @@ working directory, notification text, and the raw session id.
 | `metadata` (Cloud default) | salted hash | `subagent` | collapsed to `mcp` |
 
 You can also alias or exclude projects in `~/.agents-office/config.json`.
+
+Full policy: [`PRIVACY.md`](PRIVACY.md).
 
 ## Encryption and the threat model
 
@@ -224,7 +269,7 @@ scan locally with `scripts/scan.sh`. See `CONTRIBUTING.md` and `docs/release-che
 `.github/workflows/code-review.yml` runs one automated review of each same-repository pull request and
 squash-merges it once CI is green. To report a vulnerability, see `SECURITY.md`.
 
-## Source of truth
+## Support
 
-This repository is produced from the application that embeds it; the application vendors it back by tag.
-Change it through that flow rather than editing a vendored copy.
+Questions, bugs and feature requests: [GitHub Issues](https://github.com/fredericowu/agents-office/issues). For a
+security problem use private vulnerability reporting instead (see `SECURITY.md`).

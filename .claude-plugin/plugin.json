@@ -46,13 +46,6 @@
       "description": "labels (project folder name, real subagent types; Local default) or metadata (hashed projects, MCP tools collapsed; Cloud default).",
       "required": false
     },
-    "approvals": {
-      "type": "boolean",
-      "title": "Answer prompts from the office",
-      "description": "Reserved: answering permission prompts from the office is not built yet. Leave off.",
-      "required": false,
-      "default": false
-    },
     "dj_enabled": {
       "type": "boolean",
       "title": "Rooftop DJ",

@@ -553,7 +553,7 @@ def test_session_end_removes_the_session_state(home, monkeypatch):
 def test_manifest_hooks_and_launchers():
     pj = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
     assert pj["name"] == "agents-office"
-    assert set(pj["userConfig"]) == {"mode", "office_name", "cloud_url", "cloud_token", "privacy", "approvals", "dj_enabled"}
+    assert set(pj["userConfig"]) == {"mode", "office_name", "cloud_url", "cloud_token", "privacy", "dj_enabled"}
     assert pj["userConfig"]["cloud_token"]["sensitive"] is True
     assert sum(1 for v in pj["userConfig"].values() if v.get("sensitive")) == 1
     pyver = next(line for line in (PLUGIN / "pyproject.toml").read_text().splitlines() if line.startswith("version"))
