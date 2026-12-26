@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Record the looping demo clip (docs/img/demo.gif, docs/img/demo.mp4) from a local office fed by synthetic sessions.
+"""Record the looping demo clip (docs/img/demo.gif, docs/img/demo.webm) from a local office fed by synthetic sessions.
 
-    .venv/bin/python scripts/record_demo.py            # needs playwright, pillow and an ffmpeg on PATH (or FFMPEG=/path)
+    .venv/bin/python scripts/record_demo.py            # needs playwright, pillow, opencv-python-headless and an ffmpeg on PATH (or FFMPEG=/path)
 
 Same rules as screenshots.py: throwaway data directory, loopback port, invented project names, no prompts or paths.
 The GIF is re-saved from raw pixels, so it carries no text chunks or comments.

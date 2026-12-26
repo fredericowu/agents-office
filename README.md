@@ -190,7 +190,7 @@ The images above come from the real local server, not a mock-up, fed by invented
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[local]" playwright pillow
+pip install -e ".[local]" playwright pillow opencv-python-headless
 python -m playwright install chromium
 python scripts/screenshots.py          # writes docs/img/*.png
 python scripts/record_demo.py          # writes docs/img/demo.gif and demo.webm (needs an ffmpeg on PATH or FFMPEG=...)
