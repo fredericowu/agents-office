@@ -3,7 +3,7 @@
 
     .venv/bin/python scripts/record_demo.py            # needs playwright and an ffmpeg with libx264 + libvpx-vp9 on PATH (or FFMPEG=/path)
 
-Frames are screenshots at device scale factor 1.5 (1920x1200), not Playwright's low-bitrate video, so the clip stays sharp.
+Frames are screenshots at device scale factor 1.5 (1920x1200), not Playwright's low-bitrate video, so the clip stays sharp. The page's animation clock is stepped by hand (1/FPS s per frame), so every one of the 30 fps frames is a distinct paint.
 
 Same rules as screenshots.py: throwaway data directory, loopback port, invented project names, no prompts or paths.
 Every output is encoded with -map_metadata -1, so none carries tags, comments or timestamps.
@@ -11,7 +11,6 @@ Every output is encoded with -map_metadata -1, so none carries tags, comments or
 
 from __future__ import annotations
 
-import base64
 import os
 import shutil
 import subprocess
@@ -24,12 +23,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import screenshots as S  # noqa: E402
 
 OUT = S.ROOT / "docs" / "img"
-FPS = 15
+FPS = 30
 SECONDS = 16
 VIEW = {"width": 1280, "height": 800}   # CSS px; device scale factor 1.5 gives 1920x1200 frames
 MP4_SIZE = "1728:1080"
-GIF_WIDTH = 960
+GIF_WIDTH = 720
+GIF_FPS = 15   # the GIF is the no-video fallback; 30 fps would be ~3x the size budget, the MP4 and WebM carry the full rate
 GIF_MAX = 10_000_000   # bytes
+
+
+# A software-rendered page paints only a few frames a second in real time, so a live screencast repeats each one many times over.
+# Instead the page's requestAnimationFrame and clock are replaced by a manual one: each output frame advances the animation by exactly 1/FPS s, then is screenshotted.
+CLOCK_JS = """() => {
+  let v = performance.now() + 1000, q = [];
+  performance.now = () => v;
+  window.requestAnimationFrame = (cb) => (q.push(cb), q.length);
+  window.__stepClock = (ms) => { v += ms; const run = q; q = []; run.forEach((cb) => cb(v)); };
+}"""
 
 
 def script(env: dict, t: float, state: dict) -> None:
@@ -59,8 +69,8 @@ def encode(ff: str, frames: Path, out: Path) -> None:
                     "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(out / "demo.mp4")], check=True)
     subprocess.run([*base, "-vf", rng, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30",
                     "-pix_fmt", "yuv420p", "-an", str(out / "demo.webm")], check=True)
-    for dither in ("sierra2", "bayer:bayer_scale=5"):   # error diffusion looks best; ordered dither if it busts the budget
-        gif_vf = (f"scale={GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
+    for dither in ("bayer:bayer_scale=5", "bayer:bayer_scale=3"):   # ordered dither: error diffusion on moving frames costs ~2x the bytes
+        gif_vf = (f"fps={GIF_FPS},scale={GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
                   f"[b][p]paletteuse=dither={dither}:diff_mode=rectangle")
         subprocess.run([*base, "-vf", gif_vf, "-loop", "0", str(out / "demo.gif")], check=True)
         if (out / "demo.gif").stat().st_size <= GIF_MAX:
@@ -101,40 +111,23 @@ def main() -> int:
                 page = browser.new_context(viewport=VIEW, device_scale_factor=1.5).new_page()
                 page.goto(f"http://127.0.0.1:{port}/")
                 page.wait_for_timeout(8000)
-                cdp = page.context.new_cdp_session(page)
-                got: list[tuple[float, bytes]] = []   # (wall time, jpeg): a screencast delivers frames as they paint
-
-                def on_frame(ev: dict) -> None:
-                    got.append((time.time(), base64.b64decode(ev["data"])))
-                    try:
-                        cdp.send("Page.screencastFrameAck", {"sessionId": ev["sessionId"]})
-                    except Exception:   # a late frame after the screencast stopped
-                        pass
-
-                cdp.on("Page.screencastFrame", on_frame)
-                cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 95, "maxWidth": 1920, "maxHeight": 1200})
-                start, state, lab = time.time(), {}, False
-                while (t := time.time() - start) < SECONDS:
+                page.evaluate(CLOCK_JS)   # from here the page's animation clock only moves when we step it
+                page.wait_for_timeout(300)
+                n, state, lab = SECONDS * FPS, {}, False
+                for i in range(n):
+                    t = i / FPS
                     script(env, t, state)
                     if t > 7 and not lab:
                         page.click('#floors .fl[data-lvl="2"]')   # the Lab: desks, one finished, subagents
                         lab = True
-                    page.wait_for_timeout(50)
-                cdp.send("Page.stopScreencast")
-                # resample to a fixed rate: each output slot shows the newest frame painted at or before it
-                n, j = SECONDS * FPS, 0
-                for i in range(n):
-                    at = start + i / FPS
-                    while j + 1 < len(got) and got[j + 1][0] <= at:
-                        j += 1
-                    (frames / f"f{i + 1:05d}.jpg").write_bytes(got[j][1])
-                shots = len(got)
+                    page.evaluate(f"window.__stepClock({1000 / FPS})")
+                    (frames / f"f{i + 1:05d}.jpg").write_bytes(page.screenshot(type="jpeg", quality=95))
                 browser.close()
             encode(ffmpeg, frames, OUT)
         finally:
             hub.terminate()
             hub.wait(timeout=10)
-    print(f"{n} frames at {FPS} fps ({shots} distinct captures);", ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("demo*"))))
+    print(f"{n} frames at {FPS} fps (one painted frame per output frame);", ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("demo*"))))
     return 0
 
 
