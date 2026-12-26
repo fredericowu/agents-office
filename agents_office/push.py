@@ -19,9 +19,29 @@ Order and duplicates:
   transient part: a tool event older than one already fed for its run is not replayed.
 
 How a session maps onto the reducer: a turn (``prompt`` to ``stop``) is one run of the session's agent; a subagent is a run of
-its own (its own session key) handed off from the turn; a ``permission`` event is a pending question of the turn, closed by the
-next event of the session. A hub that starts mid-turn (a restart, an evicted state) opens the run on the first activity event,
-so the figure is back on the next event.
+its own (its own session key) handed off from the turn. A hub that starts mid-turn (a restart, an evicted state) opens the run on
+the first activity event, so the figure is back on the next event.
+
+Waits (BLOCKED). Claude asks its human (a permission prompt, or an AskUserQuestion, which goes through the same hook) right
+after the ``tool_start`` of the tool it asks about: the ``permission`` event names no tool use, so it is bound to the newest
+open tool of its scope (the main turn, or one subagent). A bound wait ends the current run segment, so the reducer, which
+paints BLOCKED only for a session with no active run, shows the figure waiting; when the session goes on, a new segment of the
+same turn starts. A ``notification`` of type ``permission_prompt`` or ``elicitation_dialog`` is the late fallback (about 6 s
+after, only while the prompt is open); ``idle_prompt`` never starts a wait (no BLOCKED after a finished turn).
+
+A wait clears on, and only on:
+
+- the end of the tool use it waits on, or a new tool start, in its own scope ("Yes" or an answer); the turn goes on in a new
+  segment. A parallel tool of the same scope finishing does not clear it;
+- ``wait_end`` for its tool use (Esc or "No": no hook fires, so the emitter's transcript watcher reports the refused tool use,
+  see ``transcript.py``); the turn is over;
+- a turn or session event (``prompt``, ``stop``, ``stop_fail``, ``session_end``);
+- ``WAIT_TTL_S`` (24 h) with no event: the session is dropped.
+
+Events of another scope never clear it: a subagent's tool calls do not unblock its parent. How each wait closed is kept, so
+the source names it in ``answered`` or ``dismissed`` and a capped list elsewhere never reads it as displaced. A ``permission``
+with no open tool to bind to (an emitter that missed the ``tool_start``) stays what it was before waits: a pending question of
+the running turn, closed by the next event of the session.
 
 Pure engine: standard library only.
 """
@@ -47,6 +67,7 @@ MAX_SESSIONS = 256               # per scope; the least recently active beyond i
 MAX_EVENTS_PER_SESSION = 2048    # past it the oldest events are folded into the session's base and dropped
 SESSION_TTL_S = 6 * 3600         # a session with no event for this long is forgotten (the reducer's own retention, HOME_AFTER_S)
 TURN_STALE_S = 1800              # an open turn with no event for this long ended without a Stop (the CLI died): it is closed
+WAIT_TTL_S = 24 * 3600           # a session waiting on its human with no event for this long is dropped (the reducer's STALE_AFTER_S)
 MAX_RUNS_PER_SESSION = 32        # finished runs of a session kept for the reducer (the newest)
 FUTURE_SKEW_S = 60               # an event time further ahead of the hub clock than this is taken as the hub clock
 DEFAULT_AGENT = "claude"
@@ -65,7 +86,12 @@ KINDS = frozenset({
     "stop",            # Stop: the turn finished
     "stop_fail",       # StopFailure
     "session_end",     # SessionEnd
+    "wait_end",        # not a hook: the transcript watcher saw the open tool use refused (Esc or "No" fire no hook)
 })
+NOTE_WAITS = frozenset({"permission_prompt", "elicitation_dialog"})   # Notification types that mean "waiting on the human"
+NOTE_TYPES = NOTE_WAITS | {"idle_prompt"}
+MAX_OPEN_TOOLS = 64              # per scope; the oldest open tool use beyond it is forgotten
+MAX_CLOSED = 64                  # closed waits remembered per session (how each closed)
 ACTIVITY = frozenset({"tool_start", "tool_end", "tool_fail", "permission", "subagent_start", "subagent_stop"})
 _CLOSERS = frozenset({"tool_start", "tool_end", "tool_fail", "prompt", "stop", "stop_fail", "session_end"})
 
@@ -107,6 +133,8 @@ def normalize(raw: Any, now: float) -> dict | None:
         "tool_use": _h("tool", raw["tool_use"]) if isinstance(raw.get("tool_use"), str) and raw["tool_use"] else "",
         "subagent": _h("sub", raw["subagent"]) if isinstance(raw.get("subagent"), str) and raw["subagent"] else "",
         "agent_type": sanitize.ident(raw.get("agent_type")),
+        # A fixed set, never the notification's text.
+        "note": raw.get("notification_type") if kind == "notification" and raw.get("notification_type") in NOTE_TYPES else "",
     }
     # Deterministic id: the same event, posted twice or from the spool, has the same id. The time is not part of it.
     ev["id"] = _h(ev["session"], str(seq), kind, ev["tool_use"], ev["subagent"], ev["tool"], n=24)
@@ -117,7 +145,8 @@ def normalize(raw: Any, now: float) -> dict | None:
 
 
 def _new_base() -> dict:
-    return {"runs": OrderedDict(), "cur": "", "children": {}, "perm": None, "turn": 0}
+    return {"runs": OrderedDict(), "cur": "", "children": {}, "perm": None, "turn": 0,
+            "wait": None, "open": {}, "closed": {}}
 
 
 def _row(run_id: str, agent: str, session: str, t: float, initiator: str, parent: str = "") -> dict:
@@ -131,10 +160,43 @@ def _end(fold: dict, run_id: str, status: str, t: float) -> None:
         r["status"], r["ended"] = status, max(t, r["started"])
 
 
-def _end_children(fold: dict, t: float) -> None:
+def _end_children(fold: dict, t: float, status: str = "success") -> None:
     for sub, rid in list(fold["children"].items()):
-        _end(fold, rid, "success", t)
+        _end(fold, rid, status, t)
         del fold["children"][sub]
+
+
+def _closed(fold: dict, qid: str, how: str) -> None:
+    fold["closed"][qid] = how
+    while len(fold["closed"]) > MAX_CLOSED:
+        del fold["closed"][next(iter(fold["closed"]))]
+
+
+def _bind(fold: dict, scope: str, tool: str) -> str:
+    """The tool use a wait of ``scope`` is about: its newest open tool (of the same tool name when the event names one)."""
+    open_ = list(fold["open"].get(scope, {}).items())
+    for tu, name in reversed(open_):
+        if not tool or name == tool:
+            return tu
+    return ""
+
+
+def _wait_clear(w: dict, ev: dict) -> str:
+    """How ``ev`` closes the open wait ``w``: "answered", "dismissed" or "" (it does not)."""
+    kind = ev["kind"]
+    if kind in ("prompt", "session_end"):
+        return "dismissed"   # a new prompt instead of an answer: the prompt was refused with Esc
+    if kind in ("stop", "stop_fail"):
+        return "answered"
+    if kind == "wait_end":
+        return "dismissed" if ev["tool_use"] and ev["tool_use"] == w["tool_use"] else ""
+    if ev["subagent"] != w["scope"]:
+        return ""   # another scope (a subagent of a waiting turn, or the turn of a waiting subagent): never clears it
+    if kind == "tool_start":
+        return "answered"   # a new tool of the same scope: the session went on, so the human answered
+    if kind in ("tool_end", "tool_fail") and ev["tool_use"] and ev["tool_use"] == w["tool_use"]:
+        return "answered"   # the tool it waited on ran; a parallel tool of the same scope finishing is not an answer
+    return ""   # another scope (a subagent of a waiting turn, or the turn of a waiting subagent): never clears it
 
 
 def _open_turn(fold: dict, sid: str, agent: str, ev: dict, initiator: str) -> str:
@@ -152,17 +214,56 @@ def _fold(base: dict, sid: str, agent: str, events: list[dict], tools: dict | No
         kind, t = ev["kind"], ev["t"]
         cur = f["cur"] if f["cur"] and f["runs"].get(f["cur"], {}).get("status") == "running" else ""
         if kind in _CLOSERS or kind == "permission":
+            if f["perm"] is not None:
+                _closed(f, f["perm"]["id"], "answered")
             f["perm"] = None   # the next thing the session does answers (or abandons) the prompt
+        w = f["wait"]
+        how = _wait_clear(w, ev) if w is not None else ""
+        if how:
+            f["wait"] = None
+            _closed(f, w["id"], how)
+            if kind == "wait_end":   # Esc or "No": Claude drops the turn and waits for a new prompt
+                _end_children(f, t, "cancelled")
+                f["open"], f["cur"] = {}, ""
+                continue
+            if how == "answered" and kind in ("tool_start", "tool_end", "tool_fail") and w["resume"]:
+                cur = _open_turn(f, sid, agent, ev, "human")   # the human answered: the turn goes on in a new segment
+        if kind in ("permission", "notification"):
+            waits = kind == "permission" or ev["note"] in NOTE_WAITS
+            tu = _bind(f, ev["subagent"], ev["tool"]) if waits else ""
+            if f["wait"] is not None and waits:
+                continue   # the same prompt again (the late Notification): one wait
+            if tu:
+                rid = cur or f["children"].get(ev["subagent"], "") or next(reversed(f["runs"]), "")
+                if cur:
+                    _end(f, cur, "success", t)   # the segment ends: a session with no active run is painted BLOCKED
+                    f["cur"] = ""
+                f["wait"] = {"id": push_id("q." + ev["id"]), "scope": ev["subagent"], "tool_use": tu, "run": rid, "t": t,
+                             "resume": bool(cur)}
+                continue
+            if kind == "notification":
+                continue
+        if kind == "wait_end":
+            continue   # nothing waits on that tool use (already answered): ignored
         if kind == "prompt":
             if cur:
                 _end_children(f, t)
                 _end(f, cur, "success", t)   # a new prompt without a Stop: the previous turn is over
+            f["open"] = {}
             _open_turn(f, sid, agent, ev, "human")
             continue
-        if kind in ACTIVITY and not cur and not (kind == "subagent_stop"):
+        if kind in ACTIVITY and not cur and not (kind == "subagent_stop") and f["wait"] is None:
             cur = _open_turn(f, sid, agent, ev, "other")   # a hub that came up mid-turn: the next event brings the figure back
         if cur:
             f["runs"][cur]["last"] = t
+        if kind in ("tool_start", "tool_end", "tool_fail") and ev["tool_use"]:
+            open_ = f["open"].setdefault(ev["subagent"], {})
+            if kind == "tool_start":
+                open_[ev["tool_use"]] = ev["tool"]
+                while len(open_) > MAX_OPEN_TOOLS:
+                    del open_[next(iter(open_))]
+            else:
+                open_.pop(ev["tool_use"], None)
         if kind in ("tool_start", "tool_end", "tool_fail"):
             target = f["children"].get(ev["subagent"], cur) if ev["subagent"] else cur
             if target and tools is not None:
@@ -184,11 +285,12 @@ def _fold(base: dict, sid: str, agent: str, events: list[dict], tools: dict | No
             rid = f["children"].pop(ev["subagent"], "") if ev["subagent"] else ""
             if rid:
                 _end(f, rid, "success", t)
+                f["open"].pop(ev["subagent"], None)
         elif kind in ("stop", "stop_fail", "session_end"):
             _end_children(f, t)
             if cur:
                 _end(f, cur, "error" if kind == "stop_fail" else ("cancelled" if kind == "session_end" else "success"), t)
-            f["cur"] = ""
+            f["cur"], f["open"] = "", {}
     return f
 
 
@@ -317,15 +419,16 @@ class PushState:
                 self.sessions[sid].refold()
             changed = bool(touched)
             for s in list(self.sessions.values()):
-                if now - s.last_rx >= SESSION_TTL_S:
+                waiting = self._waiting(s)
+                if now - s.last_rx >= (WAIT_TTL_S if waiting else SESSION_TTL_S):
                     self._drop(s)
                     changed = True
-                elif not s.stale and now - s.last_rx >= TURN_STALE_S and self._open(s):
+                elif not waiting and not s.stale and now - s.last_rx >= TURN_STALE_S and self._open(s):
                     s.stale = True
                     s.refold()
                     changed = True
             while len(self.sessions) > self.max_sessions:
-                victim = next((s for s in self.sessions.values() if not self._open(s)), None)
+                victim = next((s for s in self.sessions.values() if not self._open(s) and not self._waiting(s)), None)
                 self._drop(victim or next(iter(self.sessions.values())))
                 changed = True
             if changed:
@@ -336,6 +439,11 @@ class PushState:
     @staticmethod
     def _open(s: PushSession) -> bool:
         return s.fold is not None and any(r["status"] == "running" for r in s.fold["runs"].values())
+
+    @staticmethod
+    def _waiting(s: PushSession) -> bool:
+        """The session waits on its human: no turn timeout, and it is kept ``WAIT_TTL_S``."""
+        return s.fold is not None and s.fold.get("wait") is not None
 
     def _drop(self, s: PushSession) -> None:
         self.sessions.pop(s.sid, None)   # its runs leave the view: the PushSource closes the open ones
@@ -351,12 +459,14 @@ class PushState:
     # ---------------------------------------------------------------- what the reducer is fed
 
     def view(self) -> dict:
-        """``{agents, runs, tools, questions}`` in the reducer's shapes, from every session's fold."""
+        """``{agents, runs, tools, questions, closed}`` in the reducer's shapes, from every session's fold. ``closed``: question
+        id -> "answered" or "dismissed", for the waits that closed."""
         with self._lock:
             agents: dict[str, str] = {}
             runs: list[dict] = []
             tools: dict[str, list[dict]] = {}
             questions: list[dict] = []
+            closed: dict[str, str] = {}
             for s in self.sessions.values():   # every session in the map was folded when its first event was applied
                 agents.setdefault(s.agent, s.name or s.agent[len(PUSH_PREFIX):])
                 for r in s.fold["runs"].values():
@@ -364,14 +474,15 @@ class PushState:
                     runs.append(_run_row(r))
                 for rid, evs in s.tools.items():
                     tools[rid] = list(evs)
-                p = s.fold["perm"]
-                if p is not None:
-                    questions.append({"id": p["id"], "agent": s.agent, "session_id": s.sid, "run_id": p["run"],
-                                      "workspace": "", "kind": "ask", "stalled": False, "status": "pending",
-                                      "created_at": _iso(p["t"])})
+                for p in (s.fold["perm"], s.fold.get("wait")):
+                    if p is not None:
+                        questions.append({"id": p["id"], "agent": s.agent, "session_id": s.sid, "run_id": p["run"],
+                                          "workspace": "", "kind": "ask", "stalled": False, "status": "pending",
+                                          "created_at": _iso(p["t"])})
+                closed.update(s.fold.get("closed") or {})
             roster = [{"slug": slug, "name": sanitize.name(name) or slug, "group": "", "color": ""}
                       for slug, name in sorted(agents.items())]
-            return {"agents": roster, "runs": runs, "tools": tools, "questions": questions}
+            return {"agents": roster, "runs": runs, "tools": tools, "questions": questions, "closed": closed}
 
 
 def _run_row(r: dict) -> dict:
@@ -426,6 +537,7 @@ class PushSource:
         self._tool_hw: dict[str, int] = {}   # run id -> seq of the newest tool event fed
         self._open: dict[str, dict] = {}     # run id -> the row last fed while it was running
         self._seen: set[str] = set()         # run ids of the last view fed
+        self._qids: set[str] = set()         # question ids of the last view fed
 
     def configured(self) -> bool:
         return True
@@ -436,6 +548,7 @@ class PushSource:
         self._tool_hw.clear()
         self._open.clear()
         self._seen = set()
+        self._qids = set()
 
     def tail_counts(self) -> tuple[int, int]:
         """Every open push run reports its tools: all tailed, none untailed."""
@@ -488,7 +601,13 @@ class PushSource:
         self._seen = ids
         for rid in [r for r in self._tool_hw if r not in ids]:
             del self._tool_hw[rid]
-        port.apply_questions(view["questions"], True)
+        # A question that left is named: answered, else dismissed (Esc, "No", a dropped session). Another source's capped
+        # list makes the merge incomplete, and the reducer would read an unnamed row as displaced, not closed.
+        qids = {q["id"] for q in view["questions"]}
+        gone = self._qids - qids
+        answered = frozenset(q for q in gone if view["closed"].get(q) == "answered")
+        port.apply_questions(view["questions"], True, dismissed=frozenset(gone - answered), answered=answered)
+        self._qids = qids
         self._fed = self.store.version
         return True
 

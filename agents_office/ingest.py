@@ -3,8 +3,11 @@
 ``build_ingest_router(push_for, auth, keys, limits)`` returns a FastAPI router with the one route. The host supplies three
 seams and keeps everything about identity and key custody to itself:
 
-- ``auth`` (``IngestAuthenticator``) maps the bearer token to an identity, or ``None`` for a token it does not know;
-- ``keys`` (``KeyProvider``) gives the ``seal.Receiver`` that opens that identity's sealed batches (``None``: it has no key);
+- ``auth`` (``IngestAuthenticator``) maps the bearer token to an identity, or ``None`` for a token it does not know. The
+  identity is an ``IngestPrincipal`` (tenant, workspace, install, token id); the router only ever passes it back to the host;
+- ``keys`` (``KeyProvider``) gives the ``seal.Receiver`` that opens that identity's sealed batches (``None``: it has no key).
+  ``KeyProvider.seed_for(principal, key_id)`` is where the private material comes from; ``PrincipalKeys`` builds the one
+  ``Receiver`` per principal on top of it, so a host implements ``seed_for`` only;
 - ``push_for(identity)`` gives the ``PushTarget`` of that identity's scope: its ``PushState`` and the ``wake`` of the hub that
   draws it. The identity alone decides the scope, so a token can only ever add events to its own scope's sessions.
 
@@ -21,6 +24,8 @@ import asyncio
 import inspect
 import json
 import logging
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Protocol, runtime_checkable
 
@@ -36,6 +41,18 @@ PATH = "/ingest/v1/events"
 SEALED_TYPES = frozenset({"application/octet-stream", "application/x-agents-office-sealed"})
 
 
+@dataclass(frozen=True)
+class IngestPrincipal:
+    """Who posts: the scope its events belong to, the install that sent them, and the id of the token it used. ``token_id``
+    names the bearer token's record, never the token itself, and is unrelated to the seal's ``key_id`` (the 8-byte id of the
+    encryption key a batch is sealed to)."""
+
+    tenant: str
+    workspace: str
+    install: str
+    token_id: str
+
+
 @runtime_checkable
 class IngestAuthenticator(Protocol):
     """``authenticate(token)`` -> the identity the token belongs to, or ``None``. May be async."""
@@ -45,10 +62,51 @@ class IngestAuthenticator(Protocol):
 
 @runtime_checkable
 class KeyProvider(Protocol):
-    """``receiver_for(identity)`` -> the ``seal.Receiver`` for that identity's batches, or ``None``. The same receiver must be
-    returned for the same identity: it remembers which (stream, seq) were applied."""
+    """``seed_for(principal, key_id)`` -> the 32-byte seed that opens batches this principal sealed to ``key_id`` (the
+    envelope's 8-byte key id), or ``None`` when it has no such key (unknown, or retired past its grace).
+
+    ``receiver_for(identity)`` -> the ``seal.Receiver`` for that identity's batches, or ``None``; the router calls it. The same
+    receiver must be returned for the same identity: it remembers which (stream, seq) were applied. ``PrincipalKeys`` gives it
+    from ``seed_for``."""
+
+    def seed_for(self, principal: IngestPrincipal, key_id: bytes) -> bytes | None: ...
 
     def receiver_for(self, identity: Any) -> Receiver | None: ...
+
+
+class _PrincipalSeeds:
+    """The key store a ``Receiver`` reads (``seed_for(key_id)``), bound to one principal."""
+
+    def __init__(self, keys: "PrincipalKeys", principal: Any):
+        self._keys, self._principal = keys, principal
+
+    def seed_for(self, key_id: bytes) -> bytes | None:
+        return self._keys.seed_for(self._principal, key_id)
+
+
+class PrincipalKeys:
+    """A ``KeyProvider`` over ``seed_for``: one ``Receiver`` per principal, kept (its replay floor is in memory), bounded to the
+    ``max_principals`` most recently used. Give it a ``seed_for(principal, key_id)`` callable, or subclass and override
+    ``seed_for``. A hosted service with one keypair passes ``lambda principal, key_id: store.seed_for(key_id)``."""
+
+    def __init__(self, seed_for: Callable[[Any, bytes], bytes | None] | None = None, max_principals: int = 4096):
+        self._seed_for = seed_for
+        self.max_principals = max_principals
+        self._receivers: OrderedDict[Any, Receiver] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def seed_for(self, principal: IngestPrincipal, key_id: bytes) -> bytes | None:
+        return self._seed_for(principal, key_id) if self._seed_for is not None else None
+
+    def receiver_for(self, identity: Any) -> Receiver | None:
+        with self._lock:
+            r = self._receivers.get(identity)
+            if r is None:
+                r = self._receivers[identity] = Receiver(_PrincipalSeeds(self, identity))
+                while len(self._receivers) > self.max_principals:
+                    self._receivers.popitem(last=False)
+            self._receivers.move_to_end(identity)
+            return r
 
 
 @dataclass(frozen=True)

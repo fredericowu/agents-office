@@ -1,0 +1,416 @@
+{
+ "_doc": "Claude Code 2.1.332 hook timelines of the K1 spike runs s2, s3 and s6 (pty-driven interactive sessions, permission mode default), as emitter events. Times are seconds from each run's start, from the recorded driver logs; the hook order and the 6 s Notification delay are the ones the spike observed. The raw hook payloads were not kept, so session ids, tool use ids and names are stand-ins. s2: Yes after 15 s, then Esc and /exit. s3: Esc after 2 s (no transcript: cleared by the next prompt), then an AskUserQuestion answered after 10 s. s6: Esc after 8 s, reported by the transcript watcher as wait_end. Fields the emitter must drop (tool_input, tool_response, message, prompt) are left in as a canary.",
+ "canary": [
+  "Which color do you prefer?",
+  "Red-answer-7c1e",
+  "touch f2.txt",
+  "Claude needs your permission"
+ ],
+ "runs": {
+  "s2": [
+   {
+    "at": 0.0,
+    "event": {
+     "kind": "session_start",
+     "session": "s2",
+     "seq": 0,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 3.3,
+    "event": {
+     "kind": "prompt",
+     "session": "s2",
+     "seq": 1,
+     "agent": "proj",
+     "name": "Probe Project",
+     "prompt": "Run the bash command: touch f2.txt"
+    }
+   },
+   {
+    "at": 4.6,
+    "event": {
+     "kind": "tool_start",
+     "session": "s2",
+     "seq": 2,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_use": "toolu_s2_a"
+    }
+   },
+   {
+    "at": 4.7,
+    "event": {
+     "kind": "permission",
+     "session": "s2",
+     "seq": 3,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_input": {
+      "command": "touch f2.txt"
+     }
+    }
+   },
+   {
+    "at": 10.7,
+    "event": {
+     "kind": "notification",
+     "session": "s2",
+     "seq": 4,
+     "agent": "proj",
+     "name": "Probe Project",
+     "notification_type": "permission_prompt",
+     "message": "Claude needs your permission"
+    }
+   },
+   {
+    "at": 19.8,
+    "event": {
+     "kind": "tool_end",
+     "session": "s2",
+     "seq": 5,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_use": "toolu_s2_a",
+     "tool_response": {
+      "stdout": ""
+     }
+    }
+   },
+   {
+    "at": 21.0,
+    "event": {
+     "kind": "stop",
+     "session": "s2",
+     "seq": 6,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 21.9,
+    "event": {
+     "kind": "subagent_stop",
+     "session": "s2",
+     "seq": 7,
+     "agent": "proj",
+     "name": "Probe Project",
+     "agent_type": ""
+    }
+   },
+   {
+    "at": 35.4,
+    "event": {
+     "kind": "prompt",
+     "session": "s2",
+     "seq": 8,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 36.7,
+    "event": {
+     "kind": "tool_start",
+     "session": "s2",
+     "seq": 9,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_use": "toolu_s2_b"
+    }
+   },
+   {
+    "at": 36.8,
+    "event": {
+     "kind": "permission",
+     "session": "s2",
+     "seq": 10,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash"
+    }
+   },
+   {
+    "at": 47.2,
+    "event": {
+     "kind": "session_end",
+     "session": "s2",
+     "seq": 11,
+     "agent": "proj",
+     "name": "Probe Project",
+     "reason": "prompt_input_exit"
+    }
+   }
+  ],
+  "s3": [
+   {
+    "at": 0.0,
+    "event": {
+     "kind": "session_start",
+     "session": "s3",
+     "seq": 0,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 3.5,
+    "event": {
+     "kind": "prompt",
+     "session": "s3",
+     "seq": 1,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 4.8,
+    "event": {
+     "kind": "tool_start",
+     "session": "s3",
+     "seq": 2,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_use": "toolu_s3_a"
+    }
+   },
+   {
+    "at": 4.9,
+    "event": {
+     "kind": "permission",
+     "session": "s3",
+     "seq": 3,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash"
+    }
+   },
+   {
+    "at": 19.0,
+    "event": {
+     "kind": "prompt",
+     "session": "s3",
+     "seq": 4,
+     "agent": "proj",
+     "name": "Probe Project",
+     "prompt": "Use the AskUserQuestion tool to ask me which color I prefer"
+    }
+   },
+   {
+    "at": 20.2,
+    "event": {
+     "kind": "tool_start",
+     "session": "s3",
+     "seq": 5,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "AskUserQuestion",
+     "tool_use": "toolu_s3_b",
+     "tool_input": {
+      "questions": [
+       {
+        "question": "Which color do you prefer?",
+        "options": [
+         {
+          "label": "Red"
+         },
+         {
+          "label": "Blue"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "at": 20.3,
+    "event": {
+     "kind": "permission",
+     "session": "s3",
+     "seq": 6,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "AskUserQuestion",
+     "tool_input": {
+      "questions": [
+       {
+        "question": "Which color do you prefer?",
+        "options": [
+         {
+          "label": "Red"
+         },
+         {
+          "label": "Blue"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "at": 26.3,
+    "event": {
+     "kind": "notification",
+     "session": "s3",
+     "seq": 7,
+     "agent": "proj",
+     "name": "Probe Project",
+     "notification_type": "permission_prompt",
+     "message": "Claude needs your permission"
+    }
+   },
+   {
+    "at": 30.3,
+    "event": {
+     "kind": "tool_end",
+     "session": "s3",
+     "seq": 8,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "AskUserQuestion",
+     "tool_use": "toolu_s3_b",
+     "tool_input": {
+      "questions": [
+       {
+        "question": "Which color do you prefer?",
+        "options": [
+         {
+          "label": "Red"
+         },
+         {
+          "label": "Blue"
+         }
+        ]
+       }
+      ]
+     },
+     "tool_response": {
+      "answers": {
+       "Which color do you prefer?": "Red-answer-7c1e"
+      }
+     }
+    }
+   },
+   {
+    "at": 31.0,
+    "event": {
+     "kind": "stop",
+     "session": "s3",
+     "seq": 9,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 31.9,
+    "event": {
+     "kind": "subagent_stop",
+     "session": "s3",
+     "seq": 10,
+     "agent": "proj",
+     "name": "Probe Project",
+     "agent_type": ""
+    }
+   },
+   {
+    "at": 46.0,
+    "event": {
+     "kind": "session_end",
+     "session": "s3",
+     "seq": 11,
+     "agent": "proj",
+     "name": "Probe Project",
+     "reason": "prompt_input_exit"
+    }
+   }
+  ],
+  "s6": [
+   {
+    "at": 0.0,
+    "event": {
+     "kind": "session_start",
+     "session": "s6",
+     "seq": 0,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 3.3,
+    "event": {
+     "kind": "prompt",
+     "session": "s6",
+     "seq": 1,
+     "agent": "proj",
+     "name": "Probe Project"
+    }
+   },
+   {
+    "at": 4.7,
+    "event": {
+     "kind": "tool_start",
+     "session": "s6",
+     "seq": 2,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash",
+     "tool_use": "toolu_s6_a"
+    }
+   },
+   {
+    "at": 4.8,
+    "event": {
+     "kind": "permission",
+     "session": "s6",
+     "seq": 3,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool": "Bash"
+    }
+   },
+   {
+    "at": 10.8,
+    "event": {
+     "kind": "notification",
+     "session": "s6",
+     "seq": 4,
+     "agent": "proj",
+     "name": "Probe Project",
+     "notification_type": "permission_prompt",
+     "message": "Claude needs your permission"
+    }
+   },
+   {
+    "at": 12.9,
+    "event": {
+     "kind": "wait_end",
+     "session": "s6",
+     "seq": 5,
+     "agent": "proj",
+     "name": "Probe Project",
+     "tool_use": "toolu_s6_a"
+    }
+   },
+   {
+    "at": 19.9,
+    "event": {
+     "kind": "session_end",
+     "session": "s6",
+     "seq": 6,
+     "agent": "proj",
+     "name": "Probe Project",
+     "reason": "prompt_input_exit"
+    }
+   }
+  ]
+ }
+}
