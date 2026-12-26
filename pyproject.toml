@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agents-office"
+version = "0.1.0"
+description = "A watch-only 3D office for AI agents at work: the engine (hub, reducer, world, sealed push ingest) and its bundled frontend."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = ["cryptography>=47,<49"]
+
+[project.optional-dependencies]
+# The HTTP ingest route (agents_office.ingest) and the contract suite's test client.
+web = ["fastapi"]
+# Linear-time regexes for world rules; the engine falls back to ``re`` without it.
+re2 = ["google-re2"]
+# Private-key custody in the OS keyring (agents_office.seal.keys); a key file works without it.
+keyring = ["keyring"]
+test = ["pytest>=8", "pytest-cov>=5.0", "fastapi", "httpx", "google-re2"]
+
+[tool.setuptools.packages.find]
+include = ["agents_office*"]
+
+[tool.setuptools.package-data]
+agents_office = ["frontend/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["agents_office"]
+omit = ["*/__pycache__/*"]
+
+[project.urls]
+Repository = "https://github.com/fredericowu/agents-office"

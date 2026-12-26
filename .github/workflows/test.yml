@@ -1,0 +1,52 @@
+name: Test
+
+# Four GitHub-hosted legs. No secrets, no self-hosted runner: a fork PR can read nothing here.
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04,     label: linux-x64,   system: Linux,  machine: x86_64}
+          - {os: ubuntu-24.04-arm, label: linux-arm64, system: Linux,  machine: aarch64}
+          - {os: macos-15,         label: macos-arm64, system: Darwin, machine: arm64}
+          - {os: macos-15-intel,   label: macos-x64,   system: Darwin, machine: x86_64}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prove the platform this leg ran on
+        run: |
+          python - <<'PY'
+          import platform, sys
+          want = ("${{ matrix.system }}", "${{ matrix.machine }}")
+          got = (platform.system(), platform.machine())
+          print("runner:", "${{ matrix.os }}", "->", got, sys.version)
+          assert got == want, f"leg claims {want} but ran on {got}"
+          PY
+      - name: Install (binary wheels only)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -e ".[test]"
+      - name: Tests (golden vectors, X-Wing vectors, duplicate and reordered batches)
+        run: python -m pytest -q --cov=agents_office --cov-report=term

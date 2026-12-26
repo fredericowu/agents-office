@@ -1,0 +1,163 @@
+[
+  {
+    "id": "event-01",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Mira",
+    "text": "Mira clocks in"
+  },
+  {
+    "id": "event-02",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Theo",
+    "text": "Theo opens the studio"
+  },
+  {
+    "id": "event-03",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Jules",
+    "text": "Jules boots a workstation"
+  },
+  {
+    "id": "event-04",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Nia",
+    "text": "Nia opens the test lab"
+  },
+  {
+    "id": "event-05",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Sol",
+    "text": "Sol checks the server room"
+  },
+  {
+    "id": "event-06",
+    "t_ms": 0,
+    "type": "agent_spawn",
+    "agent": "Bea",
+    "text": "Bea opens the library"
+  },
+  {
+    "id": "event-07",
+    "t_ms": 1600,
+    "type": "task_assigned",
+    "agent": "Mira",
+    "task": "Release brief",
+    "text": "Draft the morning release brief"
+  },
+  {
+    "id": "event-08",
+    "t_ms": 3100,
+    "type": "thinking",
+    "agent": "Theo",
+    "task": "Release layout",
+    "text": "Sketching the release layout"
+  },
+  {
+    "id": "event-09",
+    "t_ms": 4400,
+    "type": "agent_call",
+    "agent": "Mira",
+    "target": "Theo",
+    "task": "Release layout",
+    "text": "Bring the brief to the design studio"
+  },
+  {
+    "id": "event-10",
+    "t_ms": 6300,
+    "type": "tool_call",
+    "agent": "Sol",
+    "task": "Sync health",
+    "tool": "Log viewer",
+    "text": "Inspect the sync queue"
+  },
+  {
+    "id": "event-11",
+    "t_ms": 8300,
+    "type": "error",
+    "agent": "Sol",
+    "task": "Sync health",
+    "text": "The queue stopped sending heartbeats"
+  },
+  {
+    "id": "event-12",
+    "t_ms": 9700,
+    "type": "tool_call",
+    "agent": "Jules",
+    "task": "Release build",
+    "tool": "Build runner",
+    "text": "Compile the release candidate"
+  },
+  {
+    "id": "event-13",
+    "t_ms": 11500,
+    "type": "agent_reply",
+    "agent": "Theo",
+    "target": "Mira",
+    "task": "Release layout",
+    "text": "Send the reviewed layout upstairs"
+  },
+  {
+    "id": "event-14",
+    "t_ms": 13200,
+    "type": "blocked",
+    "agent": "Nia",
+    "task": "Smoke test",
+    "text": "Waiting for the release candidate"
+  },
+  {
+    "id": "event-15",
+    "t_ms": 15100,
+    "type": "tool_result",
+    "agent": "Jules",
+    "task": "Release build",
+    "tool": "Build runner",
+    "text": "Release candidate is ready"
+  },
+  {
+    "id": "event-16",
+    "t_ms": 17000,
+    "type": "agent_call",
+    "agent": "Jules",
+    "target": "Nia",
+    "task": "Smoke test",
+    "text": "Deliver the candidate to the test lab"
+  },
+  {
+    "id": "event-17",
+    "t_ms": 20500,
+    "type": "tool_result",
+    "agent": "Sol",
+    "task": "Sync health",
+    "tool": "Log viewer",
+    "text": "Heartbeat restored after worker restart"
+  },
+  {
+    "id": "event-18",
+    "t_ms": 22500,
+    "type": "task_done",
+    "agent": "Nia",
+    "task": "Smoke test",
+    "text": "Smoke test passed"
+  },
+  {
+    "id": "event-19",
+    "t_ms": 24400,
+    "type": "task_done",
+    "agent": "Bea",
+    "task": "Release notes",
+    "text": "Publish the release notes"
+  },
+  {
+    "id": "event-20",
+    "t_ms": 26900,
+    "type": "agent_idle",
+    "agent": "Mira",
+    "task": "Release brief",
+    "text": "Coffee break in the lounge"
+  }
+]

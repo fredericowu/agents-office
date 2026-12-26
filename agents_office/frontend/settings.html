@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The AW Office: access</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 16px 20px 40px; background: #120a2a; color: #e8e2f5; font: 14px/1.45 system-ui, sans-serif; }
+    h1 { font-size: 18px; margin: 0 0 10px; } h2 { font-size: 15px; margin: 22px 0 8px; color: #8fd3ff; }
+    .card { background: #1b1040; border: 1px solid #3a2a70; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+    .card.default { border-color: #5a47a8; } .card.reveal { border-color: #ff9f1c; } .card.key { }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+    .checks { display: grid; gap: 4px; margin: 8px 0; } .checks label { display: block; }
+    .missing { color: #ffb020; } .muted { color: #9d93bd; margin: 4px 0; } code { color: #b9a8ff; }
+    .flag { color: #ff9fd0; font-weight: 600; margin: 4px 0; }
+    .exp.soon { color: #ffb020; font-weight: 600; } .exp.expired { color: #ff3b5c; font-weight: 600; } .exp.never { color: #9d93bd; }
+    .note.ok { color: #3ddc84; } .note.err, .err { color: #ff6b81; } .notice { color: #cdd8e6; }
+    input[type=text], select { background: #0c0620; color: inherit; border: 1px solid #4a3a8a; border-radius: 5px; padding: 5px 8px; font: inherit; }
+    input.token { width: min(520px, 90%); font-family: ui-monospace, monospace; }
+    button { background: #4a3a8a; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; cursor: pointer; font: inherit; }
+    button.danger { background: #8a2a45; } button:disabled { opacity: .45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

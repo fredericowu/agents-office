@@ -1,0 +1,70 @@
+{
+  "Mira": {
+    "color": "#ff4fa3",
+    "hair": "#2b1a12",
+    "skin": "#c98d6a",
+    "role": "Lead",
+    "home": {
+      "i": 7,
+      "x": -6,
+      "z": 4.5
+    },
+    "shades": true
+  },
+  "Theo": {
+    "color": "#ff9f1c",
+    "hair": "#5a3a1a",
+    "skin": "#f1c6a0",
+    "role": "Design",
+    "home": {
+      "i": 2,
+      "x": 12,
+      "z": 4.5
+    }
+  },
+  "Jules": {
+    "color": "#22d3ee",
+    "hair": "#141414",
+    "skin": "#8d5a3b",
+    "role": "Build",
+    "home": {
+      "i": 3,
+      "x": -5,
+      "z": 6.5
+    }
+  },
+  "Nia": {
+    "color": "#7cff6b",
+    "hair": "#3b2416",
+    "skin": "#6b4430",
+    "role": "QA",
+    "home": {
+      "i": 4,
+      "x": 12,
+      "z": 4.5
+    }
+  },
+  "Sol": {
+    "color": "#b48bff",
+    "hair": "#d9d9d9",
+    "skin": "#e8b894",
+    "role": "Infra",
+    "home": {
+      "i": 0,
+      "x": 14,
+      "z": 4.5
+    },
+    "shades": true
+  },
+  "Bea": {
+    "color": "#ffe14d",
+    "hair": "#c0392b",
+    "skin": "#f3d1b5",
+    "role": "Docs",
+    "home": {
+      "i": 5,
+      "x": -8,
+      "z": 4.5
+    }
+  }
+}

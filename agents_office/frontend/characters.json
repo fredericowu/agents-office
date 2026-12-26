@@ -1,0 +1,237 @@
+{
+  "version": 2,
+  "default_base": "classic",
+  "bases": [
+    {"id": "classic", "label": "Classic"},
+    {"id": "sturdy", "label": "Sturdy"},
+    {"id": "slim", "label": "Slim"},
+    {"id": "bot", "label": "Bot"}
+  ],
+  "colors": {
+    "shirt": [
+      {"id": "pink", "label": "Pink", "hex": "#ff4fa3"},
+      {"id": "orange", "label": "Orange", "hex": "#ff9f1c"},
+      {"id": "cyan", "label": "Cyan", "hex": "#22d3ee"},
+      {"id": "lime", "label": "Lime", "hex": "#7cff6b"},
+      {"id": "violet", "label": "Violet", "hex": "#b48bff"},
+      {"id": "lemon", "label": "Lemon", "hex": "#ffe14d"},
+      {"id": "coral", "label": "Coral", "hex": "#ff6b6b"},
+      {"id": "teal", "label": "Teal", "hex": "#2ee6d6"},
+      {"id": "white", "label": "White", "hex": "#f8f8f8"},
+      {"id": "blue", "label": "Blue", "hex": "#5b8cff"},
+      {"id": "amber", "label": "Amber", "hex": "#ff7a3d"},
+      {"id": "orchid", "label": "Orchid", "hex": "#e879f9"}
+    ],
+    "skin": [
+      {"id": "fair", "label": "Fair", "hex": "#f3d1b5"},
+      {"id": "light", "label": "Light", "hex": "#e8b894"},
+      {"id": "tan", "label": "Tan", "hex": "#c98d6a"},
+      {"id": "brown", "label": "Brown", "hex": "#8d5a3b"},
+      {"id": "deep", "label": "Deep", "hex": "#6b4430"},
+      {"id": "peach", "label": "Peach", "hex": "#f1c6a0"}
+    ],
+    "hair": [
+      {"id": "black", "label": "Black", "hex": "#141414"},
+      {"id": "brown", "label": "Brown", "hex": "#3b2416"},
+      {"id": "chestnut", "label": "Chestnut", "hex": "#5a3a1a"},
+      {"id": "red", "label": "Red", "hex": "#c0392b"},
+      {"id": "silver", "label": "Silver", "hex": "#d9d9d9"},
+      {"id": "blond", "label": "Blond", "hex": "#e6b450"},
+      {"id": "espresso", "label": "Espresso", "hex": "#2b1a12"}
+    ],
+    "bottom": [
+      {"id": "navy", "label": "Navy", "hex": "#2b2d52"},
+      {"id": "charcoal", "label": "Charcoal", "hex": "#3a3d46"},
+      {"id": "black", "label": "Black", "hex": "#1c1c22"},
+      {"id": "denim", "label": "Denim", "hex": "#3b6ea5"},
+      {"id": "khaki", "label": "Khaki", "hex": "#b59b6a"},
+      {"id": "olive", "label": "Olive", "hex": "#5b6b3a"},
+      {"id": "maroon", "label": "Maroon", "hex": "#7a2b3a"},
+      {"id": "cream", "label": "Cream", "hex": "#e8dcc0"}
+    ],
+    "shoes": [
+      {"id": "white", "label": "White", "hex": "#f8f8f8"},
+      {"id": "black", "label": "Black", "hex": "#1c1c22"},
+      {"id": "red", "label": "Red", "hex": "#c0392b"},
+      {"id": "tan", "label": "Tan", "hex": "#a8794a"},
+      {"id": "blue", "label": "Blue", "hex": "#3b6bff"},
+      {"id": "green", "label": "Green", "hex": "#2f8f5b"}
+    ],
+    "hat": [
+      {"id": "navy", "label": "Navy", "hex": "#2d3a8c"},
+      {"id": "red", "label": "Red", "hex": "#c0392b"},
+      {"id": "black", "label": "Black", "hex": "#1c1c22"},
+      {"id": "mustard", "label": "Mustard", "hex": "#e0a82e"},
+      {"id": "forest", "label": "Forest", "hex": "#2f6b4a"},
+      {"id": "pink", "label": "Pink", "hex": "#ff6fae"},
+      {"id": "grey", "label": "Grey", "hex": "#7b8190"}
+    ],
+    "glasses": [
+      {"id": "black", "label": "Black", "hex": "#111111"},
+      {"id": "tortoise", "label": "Tortoise", "hex": "#6b3f1d"},
+      {"id": "red", "label": "Red", "hex": "#c0392b"},
+      {"id": "blue", "label": "Blue", "hex": "#3b6bff"},
+      {"id": "gold", "label": "Gold", "hex": "#d4a72c"},
+      {"id": "white", "label": "White", "hex": "#f0f0f0"}
+    ]
+ },
+  "color_defaults": {"bottom": "navy", "shoes": "white", "hat": "navy", "glasses": "black"},
+  "slots": [
+    {
+      "id": "hair",
+      "label": "Hair",
+      "optional": true,
+      "color": "hair",
+      "legacy": "short",
+      "variants": [
+        {"id": "short", "label": "Short"},
+        {"id": "long", "label": "Long"},
+        {"id": "bun", "label": "Bun"}
+      ]
+   },
+    {
+      "id": "glasses",
+      "label": "Glasses",
+      "optional": true,
+      "color": "glasses",
+      "legacy": "none",
+      "variants": [
+        {"id": "classic", "label": "Classic"},
+        {"id": "round", "label": "Round"},
+        {"id": "shades", "label": "Shades"}
+      ]
+   },
+    {
+      "id": "top",
+      "label": "Top",
+      "optional": false,
+      "color": "shirt",
+      "legacy": "shirt",
+      "variants": [
+        {"id": "shirt", "label": "Shirt"},
+        {"id": "tee", "label": "T-shirt"},
+        {"id": "hoodie", "label": "Hoodie"}
+      ]
+   },
+    {
+      "id": "bottom",
+      "label": "Bottom",
+      "optional": false,
+      "color": "bottom",
+      "legacy": "pants",
+      "variants": [
+        {"id": "pants", "label": "Pants"},
+        {"id": "shorts", "label": "Shorts"},
+        {"id": "skirt", "label": "Skirt"}
+      ]
+   },
+    {
+      "id": "shoes",
+      "label": "Shoes",
+      "optional": false,
+      "color": "shoes",
+      "legacy": "sneakers",
+      "variants": [
+        {"id": "sneakers", "label": "Sneakers"},
+        {"id": "boots", "label": "Boots"},
+        {"id": "loafers", "label": "Loafers"}
+      ]
+   },
+    {
+      "id": "hat",
+      "label": "Hat",
+      "optional": true,
+      "color": "hat",
+      "legacy": "none",
+      "variants": [
+        {"id": "cap", "label": "Cap"},
+        {"id": "beanie", "label": "Beanie"}
+      ]
+   }
+  ],
+  "roles": [
+    {
+      "id": "architect",
+      "match": ["architect"],
+      "outfit": {
+        "parts": {"hair": "long", "glasses": "classic", "top": "shirt", "bottom": "pants", "shoes": "loafers", "hat": "none"},
+        "colors": {"bottom": "khaki", "shoes": "tan", "glasses": "tortoise"}
+     }
+   },
+    {
+      "id": "product-owner",
+      "match": ["product", "owner", "po"],
+      "outfit": {
+        "parts": {"hair": "short", "glasses": "none", "top": "tee", "bottom": "skirt", "shoes": "boots", "hat": "none"},
+        "colors": {"bottom": "maroon", "shoes": "black"}
+     }
+   },
+    {
+      "id": "manager",
+      "match": ["manager", "pm", "project", "lead"],
+      "outfit": {
+        "parts": {"hair": "short", "glasses": "shades", "top": "shirt", "bottom": "pants", "shoes": "loafers", "hat": "none"},
+        "colors": {"bottom": "black", "shoes": "black"}
+     }
+   },
+    {
+      "id": "reviewer",
+      "match": ["reviewer", "review"],
+      "outfit": {
+        "parts": {"hair": "bun", "glasses": "round", "top": "hoodie", "bottom": "shorts", "shoes": "sneakers", "hat": "beanie"},
+        "colors": {"bottom": "olive", "hat": "mustard", "glasses": "gold"}
+     }
+   },
+    {
+      "id": "qa",
+      "match": ["qa", "tester", "test"],
+      "outfit": {
+        "parts": {"hair": "bun", "glasses": "round", "top": "tee", "bottom": "pants", "shoes": "sneakers", "hat": "none"},
+        "colors": {"bottom": "denim", "shoes": "white", "glasses": "red"}
+     }
+   },
+    {
+      "id": "researcher",
+      "match": ["researcher", "research", "phd", "explorer", "scout"],
+      "outfit": {
+        "parts": {"hair": "long", "glasses": "round", "top": "shirt", "bottom": "skirt", "shoes": "boots", "hat": "none"},
+        "colors": {"bottom": "navy", "shoes": "tan", "glasses": "black"}
+     }
+   },
+    {
+      "id": "coder",
+      "match": ["coder", "code", "dev", "developer", "engineer", "builder", "debugger"],
+      "outfit": {
+        "parts": {"hair": "short", "glasses": "classic", "top": "hoodie", "bottom": "pants", "shoes": "sneakers", "hat": "none"},
+        "colors": {"bottom": "charcoal", "shoes": "white"}
+     }
+   },
+    {
+      "id": "assistant",
+      "match": ["assistant", "telegram", "watch", "call", "whatsapp", "glasses-agent"],
+      "outfit": {
+        "parts": {"hair": "short", "glasses": "none", "top": "tee", "bottom": "shorts", "shoes": "sneakers", "hat": "cap"},
+        "colors": {"bottom": "denim", "hat": "red", "shoes": "white"}
+     }
+   },
+    {
+      "id": "agent",
+      "match": [],
+      "outfit": {
+        "parts": {"hair": "short", "glasses": "none", "top": "shirt", "bottom": "pants", "shoes": "sneakers", "hat": "none"},
+        "colors": {}
+     }
+   }
+  ],
+  "default_role": "agent",
+  "accessories": [
+    {"id": "glasses", "label": "Glasses"},
+    {"id": "headset", "label": "Headset"},
+    {"id": "cap", "label": "Cap"},
+    {"id": "antenna", "label": "Antenna"},
+    {"id": "tie", "label": "Tie"},
+    {"id": "backpack", "label": "Backpack"}
+  ],
+  "max_accessories": 3,
+  "tag_max": 24
+}

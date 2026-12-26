@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>The AW Office</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ff4fa3%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="src-live">
+  <canvas id="stage" tabindex="0" aria-label="3D office tower with this workspace's agents at work, watch-only"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="lb lb-top"></div>
+  <div class="lb lb-bot"></div>
+  <div id="vignette"></div>
+  <div id="credits" hidden></div>
+
+  <header id="brand">
+    <div class="logo"><span class="l1" id="towerName">THE AW OFFICE</span><span class="l2" id="towerSub"></span></div>
+    <div class="sub" id="brandSub">AGENT OPS &middot; LIVE &middot; WATCH-ONLY</div>
+    <div id="conn" role="status" aria-live="polite" data-state="connecting"><i></i><b>CONNECTING</b><span></span></div>
+  </header>
+
+  <div id="outage" role="alert" hidden>
+    <span id="outageMsg">Live data is not available.</span>
+    <button id="outageDemo" title="Play the bundled demo; live comes back by itself when the stream recovers">WATCH DEMO</button>
+  </div>
+
+  <div id="hudTR">
+    <div class="row1">
+      <div id="heat" title="Heat: how much trouble the agents are in (blocked + errors)"><span class="hlabel">HEAT</span><span id="stars"></span></div>
+      <div id="clock">18:40</div>
+    </div>
+    <div id="readouts">
+      <div class="ro big"><span class="k">ON DUTY</span><span id="roDuty">0000</span></div>
+      <div class="ro"><span class="k" style="color:#3ddc84">WORKING</span><span id="roWork">0</span></div>
+      <div class="ro"><span class="k" style="color:#b18cff">THINKING</span><span id="roThink">0</span></div>
+      <div class="ro" id="roBlockWrap" role="button" tabindex="0" title="Who is waiting for a human"><span class="k" style="color:#ffb020">BLOCKED</span><span id="roBlock">0</span></div>
+      <div class="ro" id="roErrWrap"><span class="k" style="color:#ff3b5c">ERRORS</span><span id="roErr">0</span></div>
+      <div class="ro"><span class="k" style="color:#ffe35a">SHIPPED</span><span id="roDone">0</span></div>
+      <div class="ro"><span class="k" style="color:#8fd3ff">LOD</span><span id="roLod">NEAR</span></div>
+      <div class="ro liveonly"><span class="k" style="color:#ffd166">WAKEUPS ARMED</span><span id="roWake">0</span></div>
+      <div class="ro liveonly"><span class="k" style="color:#40e0ff">SUPERVISING</span><span id="roSup">0</span></div>
+    </div>
+    <div id="roUntailed" class="liveonly" hidden></div>
+    <div id="roster"></div>
+    <div id="legend">
+      <span><b style="background:#8fd3ff"></b>idle</span>
+      <span><b style="background:#3ddc84"></b>working</span>
+      <span><b style="background:#b18cff"></b>thinking</span>
+      <span><b style="background:#ffb020"></b>blocked</span>
+      <span><b style="background:#ff3b5c"></b>error</span>
+      <span><b style="background:#ffe35a"></b>done</span>
+      <span><b style="background:#ff6ec7"></b>call</span>
+      <span><b style="background:#40e0ff"></b>reply</span>
+    </div>
+    <aside id="log" class="open">
+      <div class="logHead"><span>EVENT LOG</span><span id="logSrc"></span><button id="logClose" title="Hide log (L)">&times;</button></div>
+      <ol id="logList"></ol>
+    </aside>
+  </div>
+
+  <aside id="drawer" hidden aria-label="Details">
+    <div class="dhead"><span class="dtitle"></span><button class="dclose" title="Close">&times;</button></div>
+    <div class="dbody"></div>
+  </aside>
+
+  <nav id="floors" aria-label="Floor selector"></nav>
+
+  <div id="minimapWrap">
+    <canvas id="minimap" width="440" height="440"></canvas>
+    <div id="mmLabel">DIRECTOR</div>
+  </div>
+
+  <div id="campad" role="group" aria-label="Camera">
+    <button data-cam="rotl" title="Orbit left (Q)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M7 2v4h4"/></svg></button>
+    <button data-cam="flup" title="Floor above (PgUp)">&#x25B2;</button>
+    <button data-cam="rotr" title="Orbit right (E)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg></button>
+    <button data-cam="in" title="Zoom in (+)">+</button>
+    <button data-cam="home" title="Whole tower (0)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h12V10"/></svg></button>
+    <button data-cam="out" title="Zoom out (-): far zoom = heatmap">&minus;</button>
+    <button data-cam="peel" title="Peel the top visible floor (X)">PEEL</button>
+    <button data-cam="fldn" title="Floor below (PgDn)">&#x25BC;</button>
+    <button data-cam="unpeel" title="Show one more floor (Z)">UNPEEL</button>
+  </div>
+
+  <div id="mission" class="hide"></div>
+  <div id="phones"></div>
+
+  <div id="dock">
+    <div id="toolbar">
+      <button class="mode on" data-mode="director" title="Auto-director cuts to the active event (D)">DIRECTOR</button>
+      <button class="mode" data-mode="free" title="Free camera: drag pan, right-drag orbit, wheel zoom (Esc)">FREE</button>
+      <button class="mode" data-mode="fly" title="Fly camera, first person: WASD or arrows move, Q / E or drag look, Shift sprints, G toggles (pad: Y / Triangle)">FLY</button>
+      <button class="mode" data-mode="walk" title="Walk as a character: W / S move, A / &rarr; strafe, Q / E or drag look, Shift sprints, V first / third person, I at a lift (pad: A / Cross at a lift, X / Square view)">WALK</button>
+      <button id="btnView" title="First / third person (V; pad: X / Square)">3P</button>
+      <label class="sel" title="Follow an agent (F cycles)">FOLLOW
+        <select id="followSel"><option value="">&mdash;</option></select>
+      </label>
+      <span class="sep"></span>
+      <button id="btnHeat" title="Room heatmap (H)">HEATMAP</button>
+      <label class="sel" title="What the tower shows: LIVE is this workspace's Agents Platform; DEMO and STRESS are fiction">SOURCE
+        <select id="srcSel">
+          <option value="live" selected>Live</option>
+          <option value="demo">Demo replay</option>
+          <option value="stress-1200">Stress 1,200</option>
+          <option value="stress-2500">Stress 2,500</option>
+        </select>
+      </label>
+      <label class="sel demoonly" title="Spawn synthetic agents to test scale (demo only)">CROWD
+        <select id="crowdSel">
+          <option value="0">0</option>
+          <option value="100" selected>100</option>
+          <option value="500">500</option>
+          <option value="1000">1,000</option>
+          <option value="2500">2,500</option>
+        </select>
+      </label>
+      <label class="sel" title="Time of day">SKY
+        <select id="skySel">
+          <option value="golden">Golden hour</option>
+          <option value="dusk">Neon dusk</option>
+          <option value="cycle" selected>Cycle</option>
+        </select>
+      </label>
+      <label class="sel" title="Render quality: Auto lowers it when the frame rate drops">GFX
+        <select id="qualSel">
+          <option value="auto" selected id="roQ">Auto</option>
+          <option value="high">High</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <span class="sep"></span>
+      <span id="djCtl" class="djctl"></span>
+      <span class="sep"></span>
+      <button id="btnCine" title="Cinematic letterbox in director mode (C)">CINEMA</button>
+      <button id="btnFull" title="Fullscreen (enter / exit)" aria-pressed="false" hidden>FULLSCREEN</button>
+      <button id="btnLog" class="on" title="Event log (L)">LOG</button>
+      <button id="btnHelp" title="Help (?)">?</button>
+    </div>
+    <div id="transport">
+      <button id="btnPlay" title="Play / pause (Space)"><span class="ic-pause"></span></button>
+      <button id="btnRestart" title="Restart (R)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M7 2v4h4"/></svg></button>
+      <div class="speeds">
+        <button data-speed="0.5">0.5x</button><button data-speed="1" class="on">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
+      </div>
+      <div id="scrubWrap">
+        <div id="ticks"></div>
+        <input id="scrub" type="range" min="-2500" max="30000" step="10" value="-2500" aria-label="Replay position" />
+      </div>
+      <div id="time">00:00.0</div>
+      <button id="btnLoop" class="on" title="Loop replay">LOOP</button>
+    </div>
+  </div>
+
+  <div id="ticker">
+    <div class="radio offair" id="djChip"><span class="dot"></span><span class="djwin"><span id="djText">AGENTS FM · OFF AIR</span></span></div>
+    <div class="tickWrap"><div id="tickText"></div></div>
+    <button id="btnHud" type="button" aria-pressed="true" title="Hide / show the menu bar, navigation keys and floor numbers (U). The map always stays.">HUD</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="centreDot" aria-hidden="true"></div>
+  <div id="liftMenu" hidden></div>
+  <div id="help" hidden>
+    <div class="card">
+      <h2>HOW TO WATCH</h2>
+      <p>Watch-only. You control the camera, not the agents. No task text, tool arguments or results are ever shown: only who is doing what kind of thing.</p>
+      <ul>
+        <li><b>Drag</b> pan &middot; <b>right-drag / Shift+drag / two fingers</b> orbit &middot; <b>wheel / pinch</b> zoom &middot; <b>arrows</b> pan &middot; <b>Q / E</b> orbit</li>
+        <li><b>PgUp / PgDn</b> or the floor rail: slice the tower open at a floor &middot; <b>X / Z</b> peel / unpeel &middot; <b>0</b> whole tower</li>
+        <li><b>D</b> auto-director &middot; <b>F</b> follow next agent &middot; <b>Esc</b> free camera</li>
+        <li><b>G</b> or the <b>FLY</b> button: fly camera, first person &middot; <b>W / S</b> forward / back &middot; <b>A / &rarr;</b> strafe &middot; <b>&uarr; / &darr;</b> rise / sink &middot; <b>Q / E</b> or drag look &middot; <b>Shift</b> sprint &middot; <b>G</b> again walks</li>
+        <li><b>WALK</b> (G after FLY, or the WALK button): a character of your own, only on your screen &middot; <b>W / S</b> move &middot; <b>A / &rarr;</b> strafe &middot; <b>Q / E</b> or drag look &middot; <b>Shift</b> sprint &middot; <b>V</b> first / third person &middot; <b>I</b> at a lift: pick a floor with <b>&uarr; / &darr;</b>, <b>I</b> confirms, <b>Esc</b> cancels &middot; <b>I</b> elsewhere opens the agent under the centre dot &middot; <b>G</b> again returns to the free camera</li>
+        <li><b>Click an agent</b> to follow it &middot; <b>click the minimap</b> to fly to that floor</li>
+        <li><b>U</b> or the <b>HUD</b> button hides / shows the bottom menu, navigation keys and floor numbers (the map stays)</li>
+        <li><b>Space</b> play/pause &middot; <b>R</b> restart &middot; <b>H</b> heatmap &middot; <b>L</b> log &middot; <b>C</b> letterbox</li>
+        <li><b>Source</b>: LIVE shows this workspace's Agents Platform as it happens; DEMO replays 20 fictional events; STRESS runs 1,200+ fictional agents through the live pipeline.</li>
+        <li>Each group of agents has its own room. Busy agents get a full character; everyone else is a coloured block at their seat. Zoom out for room heat and head counts.</li>
+      </ul>
+      <div id="helpPad"><h3>CONTROLLER &middot; <span id="helpPadName"></span></h3><ul id="helpPadList"></ul>
+        <label class="inv"><input type="checkbox" id="invertLook"> invert look up/down</label></div>
+      <button id="helpClose">GOT IT</button>
+    </div>
+  </div>
+
+  <div id="gate" hidden><div class="card"><h2 id="gateTitle"></h2><p id="gateText"></p><button onclick="location.reload()">CHECK AGAIN</button></div></div>
+  <div id="fatal" hidden><div class="card"><h2>THE TOWER FAILED TO LOAD</h2><p id="fatalMsg"></p><button onclick="location.reload()">RELOAD</button></div></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
