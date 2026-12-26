@@ -21,6 +21,7 @@ import hashlib
 import secrets
 import time
 from collections import deque
+from typing import Any, Protocol
 
 from .reducer import ACTIVE, RING_SIZE, SNAPSHOT_VERSION, _key
 
@@ -37,6 +38,17 @@ PUBLIC_STAT_KEYS = ("runs_active", "wakeups_armed", "supervising", "waiting_huma
 PUBLIC_QUEUE_KEYS = ("occ", "kind", "since", "stale", "busy")   # no question id, no text: this wire also feeds restricted viewers
 RECENT = 30
 HIDDEN_TARGET_TEXT = "Thinking it over"   # the fixed phrase of a call into a building the viewer cannot see
+
+
+class ViewAuth(Protocol):
+    """Turns one request into the ``Access`` that decides which buildings it may see.
+
+    An async callable: ``await auth(request)`` returns an ``agents_office.access.Access``, or raises ``fastapi.HTTPException(404)``
+    for a caller that gets nothing at all. A host has exactly one implementation and one place that calls it: the hosted app's
+    ``resolve`` (identity, keys, memberships) and, for the local app, ``agents_office.local.build_local_app``.
+    """
+
+    async def __call__(self, request: Any) -> Any: ...
 
 
 def view_id(tenant: str, buildings: frozenset | None, rev: int) -> str:
