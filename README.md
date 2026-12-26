@@ -105,8 +105,11 @@ Installing takes two steps, once per machine. The plugin installs nothing itself
    uv tool install agents-office              # Cloud only, a hosted office: no local hub, smaller install
    ```
 
-   Before the first PyPI release, install from GitHub instead:
-   `uv tool install "agents-office[local] @ git+https://github.com/fredericowu/agents-office"`.
+   Until the package is on PyPI, install the wheel from the GitHub Release instead:
+
+   ```bash
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+   ```
 
 2. Install the plugin:
 

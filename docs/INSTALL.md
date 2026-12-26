@@ -25,8 +25,16 @@ uv tool install "agents-office[local]"     # Local (self-hosted on this machine)
 uv tool install agents-office              # Cloud only (a hosted office): no local hub, smaller install
 ```
 
-`pipx install "agents-office[local]"` works the same way. Before the first PyPI release, install from GitHub:
-`uv tool install "agents-office[local] @ git+https://github.com/fredericowu/agents-office"`.
+`pipx install "agents-office[local]"` works the same way.
+
+Until the package is on PyPI, install the wheel attached to the GitHub Release instead:
+
+```bash
+uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+```
+
+Each release also carries a `SHA256SUMS` file for its wheel and sdist. Pick another version by changing both `v0.2.2`
+and `0.2.2` in the URL; the [releases page](https://github.com/fredericowu/agents-office/releases) lists them.
 
 Both tools put `agents-office-emit` and `agents-office-plugin` in their bin folder (usually `~/.local/bin`). That folder
 must be on the `PATH` Claude Code starts with; `uv tool update-shell` or `pipx ensurepath` adds it. Upgrade later with
@@ -197,7 +205,7 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local]"`, then start a new session. |
+| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local]"` (until the PyPI release, the GitHub Release line in step 1), then start a new session. |
 | `hooks FAIL` | `agents-office-emit` is not on the `PATH` Claude Code sees, so the hooks send nothing. Run `uv tool update-shell` (or `pipx ensurepath`) and restart Claude Code. |
 | `old venv` | `~/.agents-office/venv` is left from an older plugin that built its own venv. It is no longer used; delete it. |
 | `crypto FAIL` | The installed `cryptography` lacks ML-KEM. Reinstall: `uv tool install --force "agents-office[local]"`. |
