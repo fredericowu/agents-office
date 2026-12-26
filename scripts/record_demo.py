@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Record the looping demo clip (docs/img/demo.gif, docs/img/demo.webm) from a local office fed by synthetic sessions.
+"""Record the looping demo clip (docs/img/demo.mp4, demo.webm, demo.gif, demo-poster.png) from a local office fed by synthetic sessions.
 
-    .venv/bin/python scripts/record_demo.py            # needs playwright, pillow, opencv-python-headless and an ffmpeg on PATH (or FFMPEG=/path)
+    .venv/bin/python scripts/record_demo.py            # needs playwright and an ffmpeg with libx264 + libvpx-vp9 on PATH (or FFMPEG=/path)
+
+Frames are screenshots at device scale factor 1.5 (1920x1200), not Playwright's low-bitrate video, so the clip stays sharp.
 
 Same rules as screenshots.py: throwaway data directory, loopback port, invented project names, no prompts or paths.
-The GIF is re-saved from raw pixels, so it carries no text chunks or comments.
+Every output is encoded with -map_metadata -1, so none carries tags, comments or timestamps.
 """
 
 from __future__ import annotations
 
+import base64
 import os
 import shutil
 import subprocess
@@ -21,9 +24,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import screenshots as S  # noqa: E402
 
 OUT = S.ROOT / "docs" / "img"
-FPS = 6
+FPS = 15
 SECONDS = 16
-WIDTH = 640
+VIEW = {"width": 1280, "height": 800}   # CSS px; device scale factor 1.5 gives 1920x1200 frames
+MP4_SIZE = "1728:1080"
+GIF_WIDTH = 960
+GIF_MAX = 10_000_000   # bytes
 
 
 def script(env: dict, t: float, state: dict) -> None:
@@ -45,13 +51,31 @@ def script(env: dict, t: float, state: dict) -> None:
             S.feed(env, hook, sid, project[sid], **extra)
 
 
+def encode(ff: str, frames: Path, out: Path) -> None:
+    """frames/f%05d.jpg at FPS -> mp4 (H.264), webm (VP9), gif (palettegen/paletteuse) and a poster still."""
+    base = [ff, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(frames / "f%05d.jpg"), "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact"]
+    rng = f"scale={MP4_SIZE}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p"   # jpeg frames are full range
+    subprocess.run([*base, "-vf", rng, "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(out / "demo.mp4")], check=True)
+    subprocess.run([*base, "-vf", rng, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30",
+                    "-pix_fmt", "yuv420p", "-an", str(out / "demo.webm")], check=True)
+    for dither in ("sierra2", "bayer:bayer_scale=5"):   # error diffusion looks best; ordered dither if it busts the budget
+        gif_vf = (f"scale={GIF_WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];"
+                  f"[b][p]paletteuse=dither={dither}:diff_mode=rectangle")
+        subprocess.run([*base, "-vf", gif_vf, "-loop", "0", str(out / "demo.gif")], check=True)
+        if (out / "demo.gif").stat().st_size <= GIF_MAX:
+            break
+    subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(frames / f"f{FPS * 9:05d}.jpg"), "-map_metadata", "-1", "-fflags", "+bitexact",
+                    "-vf", f"scale={GIF_WIDTH}:-1:flags=lanczos", "-frames:v", "1", str(out / "demo-poster.png")], check=True)
+
+
 def main() -> int:
     from playwright.sync_api import sync_playwright
-    from PIL import Image
 
     ffmpeg = os.environ.get("FFMPEG") or shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise SystemExit("an ffmpeg with libx264 and libvpx-vp9 is needed: put it on PATH or set FFMPEG=/path")
     port = S.free_port()
-    frames: list[Image.Image] = []
     with tempfile.TemporaryDirectory(prefix="agents-office-demo-") as home:
         env = {**os.environ, "AGENTS_OFFICE_HOME": home, "AGENTS_OFFICE_KEYRING": "0", "AGENTS_OFFICE_INLINE": "1",
                "PYTHONPATH": os.pathsep.join(filter(None, [str(S.ROOT), os.environ.get("PYTHONPATH", "")]))}
@@ -59,6 +83,8 @@ def main() -> int:
                         "--port", str(port), "--no-start"], env=env, check=True, cwd=S.ROOT, stdout=subprocess.DEVNULL)
         hub = subprocess.Popen([sys.executable, "-m", "agents_office", "hub", "--data-dir", home, "--port", str(port), "serve"],
                                env=env, cwd=S.ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        frames = Path(home) / "frames"
+        frames.mkdir()
         try:
             for _ in range(100):
                 try:
@@ -72,57 +98,43 @@ def main() -> int:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                                                    "--ignore-gpu-blocklist"])
-                vdir = Path(home) / "video"
-                ctx = browser.new_context(viewport=S.SIZE, record_video_dir=str(vdir), record_video_size={"width": WIDTH, "height": WIDTH * 5 // 8})
-                page = ctx.new_page()
-                t_page = time.time()
+                page = browser.new_context(viewport=VIEW, device_scale_factor=1.5).new_page()
                 page.goto(f"http://127.0.0.1:{port}/")
                 page.wait_for_timeout(8000)
+                cdp = page.context.new_cdp_session(page)
+                got: list[tuple[float, bytes]] = []   # (wall time, jpeg): a screencast delivers frames as they paint
+
+                def on_frame(ev: dict) -> None:
+                    got.append((time.time(), base64.b64decode(ev["data"])))
+                    try:
+                        cdp.send("Page.screencastFrameAck", {"sessionId": ev["sessionId"]})
+                    except Exception:   # a late frame after the screencast stopped
+                        pass
+
+                cdp.on("Page.screencastFrame", on_frame)
+                cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 95, "maxWidth": 1920, "maxHeight": 1200})
                 start, state, lab = time.time(), {}, False
-                offset = start - t_page   # the video starts with the page: skip the warm-up
                 while (t := time.time() - start) < SECONDS:
                     script(env, t, state)
                     if t > 7 and not lab:
                         page.click('#floors .fl[data-lvl="2"]')   # the Lab: desks, one finished, subagents
                         lab = True
-                    page.wait_for_timeout(100)
-                ctx.close()
-                src = next(vdir.glob("*.webm"))
-                import cv2
-                cap = cv2.VideoCapture(str(src))
-                vfps = cap.get(cv2.CAP_PROP_FPS) or 25
-                i = 0
-                while True:
-                    ok, bgr = cap.read()
-                    if not ok:
-                        break
-                    ts = i / vfps - offset
-                    i += 1
-                    if ts < 0 or len(frames) >= ts * FPS + 1:
-                        continue
-                    frames.append(Image.fromarray(bgr[:, :, ::-1]))
-                cap.release()
+                    page.wait_for_timeout(50)
+                cdp.send("Page.stopScreencast")
+                # resample to a fixed rate: each output slot shows the newest frame painted at or before it
+                n, j = SECONDS * FPS, 0
+                for i in range(n):
+                    at = start + i / FPS
+                    while j + 1 < len(got) and got[j + 1][0] <= at:
+                        j += 1
+                    (frames / f"f{i + 1:05d}.jpg").write_bytes(got[j][1])
+                shots = len(got)
                 browser.close()
+            encode(ffmpeg, frames, OUT)
         finally:
             hub.terminate()
             hub.wait(timeout=10)
-
-    real_fps = FPS
-    dur = int(1000 / real_fps)
-    pal = frames[0].quantize(colors=64, method=Image.Quantize.MEDIANCUT)
-    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    q[0].save(OUT / "demo.gif", save_all=True, append_images=q[1:], duration=dur, loop=0, optimize=True)
-    if ffmpeg:
-        w, h = frames[0].size
-        enc = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg",
-                                "-framerate", str(FPS), "-i", "pipe:0", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "38",
-                                "-pix_fmt", "yuv420p", "-map_metadata", "-1", str(OUT / "demo.webm")], stdin=subprocess.PIPE)
-        for f in frames:
-            f.save(enc.stdin, "JPEG", quality=92)
-        enc.stdin.close()
-        if enc.wait():
-            raise SystemExit("ffmpeg failed")
-    print(f"{len(frames)} frames, {real_fps:.1f} fps;", ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in OUT.glob("demo.*")))
+    print(f"{n} frames at {FPS} fps ({shots} distinct captures);", ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("demo*"))))
     return 0
 
 
