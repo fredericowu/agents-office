@@ -5,6 +5,7 @@ import base64
 import json
 import socket
 import time
+from pathlib import Path
 import urllib.request
 
 import pytest
@@ -276,3 +277,21 @@ def test_the_shim_passes_stdout_for_sessionstart_only(tmp_path):
     for hook in ("Stop", "UserPromptSubmit", "SessionEnd"):
         r = subprocess.run([str(PLUGIN / "hooks" / "emit"), hook], input=b"{}", capture_output=True, timeout=10, env=env)
         assert r.returncode == 0 and r.stdout == b"" and r.stderr == b""
+
+
+def test_hook_shim_passes_stdout_for_sessionstart_only(tmp_path):
+    import os
+    import subprocess
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    stub = bindir / "agents-office-emit"
+    stub.write_text('#!/bin/sh\necho \'{"systemMessage":"x"}\'\necho err >&2\n')
+    stub.chmod(0o755)
+    shim = Path(__file__).resolve().parents[1] / "plugins" / "agents-office" / "hooks" / "emit"
+    env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"}
+
+    def run(hook):
+        r = subprocess.run(["sh", str(shim), hook], capture_output=True, text=True, env=env)
+        return r.returncode, r.stdout, r.stderr
+    assert run("SessionStart") == (0, '{"systemMessage":"x"}\n', "")
+    assert run("UserPromptSubmit") == (0, "", "")
