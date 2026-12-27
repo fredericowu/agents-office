@@ -253,15 +253,17 @@ def test_a_redirect_is_not_followed(tmp_path):
     hits = []
 
     class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def do_POST(self):
             hits.append(self.path)
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))   # drain the body: closing on unread data resets the socket
+            self.send_response(302 if self.path == "/ingest/v1/device/start" else 200)
             if self.path == "/ingest/v1/device/start":
-                self.send_response(302)
                 self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/elsewhere")
-                self.end_headers()
-            else:
-                self.send_response(200)
-                self.end_headers()
+            self.send_header("Content-Length", "0")
+            self.send_header("Connection", "close")
+            self.end_headers()
 
         def log_message(self, *a):
             pass

@@ -162,7 +162,11 @@ def _office_call(method: str, url: str, body: dict | None = None, token: str = "
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
             status, raw = r.status, r.read(65536)
     except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read(65536)
+        status = exc.code
+        try:
+            raw = exc.read(65536)
+        except (OSError, http.client.HTTPException):   # the peer dropped the connection after the status line
+            raw = b""
     except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
         return 0, {}
     try:
