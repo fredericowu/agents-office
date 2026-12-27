@@ -15,12 +15,13 @@ anything else. Show the user this, as it is, and stop:
 ```text
 agents-office: the agents-office package is not installed. Install it once, in a terminal:
 
-    uv tool install "agents-office[local]"
-
-(or: pipx install "agents-office[local]"). For a cloud-hosted office only: uv tool install agents-office
-Until agents-office is on PyPI, install it from the GitHub Release instead:
-
     uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+
+(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"). For a cloud-hosted office only:
+
+    uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+
+(agents-office is not on PyPI yet, so these install the wheel from the GitHub Release.)
 
 Then start a new Claude Code session and run /agents-office:office setup again.
 ```

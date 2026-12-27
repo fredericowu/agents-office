@@ -12,12 +12,11 @@ install yourself.
 1. Install the package (Python 3.11 or newer). Use `uv`, or `pipx` with the same argument:
 
    ```bash
-   uv tool install "agents-office[local]"
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
    ```
 
-   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install agents-office`.
-   Until the package is on PyPI, install the wheel from the GitHub Release:
-   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
+   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
+   These install the wheel from the GitHub Release; the package is not on PyPI yet.
 
 2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
    Code session:

@@ -1,7 +1,7 @@
 """``/agents-office:office``: the plugin's command, the ``agents-office-plugin`` console script of this package.
 
 The Claude plugin (``plugins/agents-office``) installs nothing: the user installs this package once
-(``uv tool install "agents-office[local]"``), and the plugin calls ``agents-office-plugin`` and ``agents-office-emit``
+(``uv tool install "agents-office[local] @ <release wheel URL>"``, see ``release_wheel_url``), and the plugin calls ``agents-office-plugin`` and ``agents-office-emit``
 on PATH.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
@@ -32,11 +32,22 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from importlib import metadata
 from pathlib import Path
 from typing import Callable
 
 from . import emitter
 from .tower import clean_tower_name
+
+
+def release_wheel_url(version: str | None = None) -> str:
+    """The GitHub Release wheel of this version: the working install source until the package is on PyPI."""
+    if version is None:
+        try:
+            version = metadata.version("agents-office")
+        except metadata.PackageNotFoundError:
+            return "https://github.com/fredericowu/agents-office/releases/latest"
+    return f"https://github.com/fredericowu/agents-office/releases/download/v{version}/agents_office-{version}-py3-none-any.whl"
 
 READY_WAIT_S = 10.0
 
@@ -236,7 +247,7 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
             import uvicorn  # noqa: F401
             checks.append(("hub deps", True, "fastapi, uvicorn"))
         except ImportError:
-            checks.append(("hub deps", False, "fastapi/uvicorn missing: uv tool install --force \"agents-office[local]\""))
+            checks.append(("hub deps", False, f"fastapi/uvicorn missing: uv tool install --force \"agents-office[local] @ {release_wheel_url()}\""))
         body = _status_body(s.port)
         checks.append(("hub", body is not None, f"127.0.0.1:{s.port} {'answers' if body is not None else 'does not answer'}"))
         if body is not None and s.public_key is not None and s.token:

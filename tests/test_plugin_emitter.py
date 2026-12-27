@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # The agents-office repo is this root, or export/agents-office/ in the repo that exports it. The plugin is its own folder.
 REPO = ROOT if (ROOT / ".claude-plugin" / "marketplace.json").is_file() else ROOT / "export" / "agents-office"
 PLUGIN = REPO / "plugins" / "agents-office"
-INSTALL_LINE = 'uv tool install "agents-office[local]"'
+INSTALL_LINE = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"'
 
 CANARIES = ("PROMPT-CANARY", "INPUT-CANARY", "OUTPUT-CANARY", "ERROR-CANARY", "ASSISTANT-CANARY", "NOTE-CANARY",
             "TRANSCRIPT-CANARY", "SECRETDIR-CANARY", "SESSION-CANARY", "AGENTID-CANARY", "TOOLUSE-CANARY", "ANSWER-CANARY")
@@ -728,3 +728,24 @@ def test_stale_session_state_is_pruned(home, monkeypatch):
     os.utime(old, (1, 1))
     assert emitter.prune_sessions(home) == 1 and not old.exists() and fresh.exists()
     assert emitter.prune_sessions(home / "nowhere") == 0
+
+
+def test_install_docs_show_the_release_wheel_of_the_current_version_not_bare_pypi():
+    from agents_office.plugin import release_wheel_url
+    version = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["version"]
+    wheel = release_wheel_url(version)
+    assert wheel.endswith(f"/v{version}/agents_office-{version}-py3-none-any.whl")
+    for doc in (PLUGIN / "README.md", PLUGIN / "commands" / "office.md", REPO / "README.md", REPO / "docs" / "INSTALL.md"):
+        text = doc.read_text()
+        assert wheel in text, f"{doc}: the wheel URL is stale or missing (bump it with the version)"
+        # a bare PyPI install command fails until the package is published, so it must never be the line a user is told to run
+        for line in text.splitlines():
+            if re.search(r'uv tool install (--force )?("?agents-office(\[local\])?"?)\s*(#.*)?$', line.strip().strip("`")):
+                assert "PyPI" in line or "published" in line, f"{doc}: bare PyPI install line: {line}"
+
+
+def test_doctor_hub_deps_hint_prints_the_release_wheel(monkeypatch):
+    from agents_office import plugin
+    assert plugin.release_wheel_url("1.2.3") == "https://github.com/fredericowu/agents-office/releases/download/v1.2.3/agents_office-1.2.3-py3-none-any.whl"
+    src = Path(plugin.__file__).read_text()
+    assert 'install --force \\"agents-office[local]\\""' not in src and "release_wheel_url()" in src
