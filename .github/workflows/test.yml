@@ -1,6 +1,6 @@
 name: Test
 
-# Four GitHub-hosted legs. No secrets, no self-hosted runner: a fork PR can read nothing here.
+# Four GitHub-hosted test legs, the plugin validation and the no-pip-packages leg. No secrets, no self-hosted runner: a fork PR can read nothing here.
 on:
   push:
     branches: [master]
@@ -67,16 +67,46 @@ jobs:
         env:
           CLAUDE_CODE_VERSION: "2.1.332"   # the version the plugin was validated with
         run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The plugin's bundled copy matches agents_office/ byte for byte
+        run: python scripts/sync_plugin_lib.py --check
       - name: Validate the plugin and the marketplace
         run: |
           claude plugin validate --strict plugins/agents-office
           claude plugin validate --strict .claude-plugin/marketplace.json
 
+  no-pip-packages:
+    # Installing the plugin is enough: Python 3.9 (what macOS ships), nothing installed with pip, no agents-office command on PATH.
+    # The launcher runs the plugin's bundled copy end to end against a fake office that advertises `plain`.
+    name: no-pip-packages (Python 3.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+      - name: Prove nothing is installed
+        run: |
+          python --version
+          python -m pip list --format=freeze | sed 's/==.*//' | sort | tr '\n' ' '; echo
+          extra=$(python -m pip list --format=freeze | sed 's/==.*//' | grep -viE '^(pip|setuptools|wheel)$' || true)
+          test -z "$extra" || { echo "unexpected packages: $extra"; exit 1; }
+          ! command -v agents-office-emit && ! command -v agents-office-plugin
+      - name: The bundled modules import and run with the standard library only
+        run: python tests/bundle_stdlib_check.py
+      - name: The launcher end to end (login, then an unsealed delivery)
+        run: python scripts/plugin_e2e.py
+
   result:
     # One stable check name, `test`, for the review/merge loop (code-review.yml `ci_check_name`) and for
-    # the required-checks list: green only when all four legs and the plugin validation passed.
+    # the required-checks list: green only when all four legs, the plugin validation and the Python 3.9 leg passed.
     name: test
-    needs: [test, plugin]
+    needs: [test, plugin, no-pip-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -85,6 +115,7 @@ jobs:
         env:
           LEGS: ${{ needs.test.result }}
           PLUGIN: ${{ needs.plugin.result }}
+          BARE: ${{ needs.no-pip-packages.result }}
         run: |
-          echo "legs=$LEGS plugin=$PLUGIN"
-          test "$LEGS" = success && test "$PLUGIN" = success
+          echo "legs=$LEGS plugin=$PLUGIN bare=$BARE"
+          test "$LEGS" = success && test "$PLUGIN" = success && test "$BARE" = success

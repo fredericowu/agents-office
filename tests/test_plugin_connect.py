@@ -157,7 +157,7 @@ def test_doctor_names_connect_and_warns_before_the_token_lapses(home, key, monke
     assert {n: ok for n, ok, _d in plugin.doctor(home)}["expiry"] is False
     (home / "cloud_token").unlink()
     detail = {n: d for n, _ok, d in plugin.doctor(home)}["token"]
-    assert "agents-office-plugin connect" in detail
+    assert "/agents-office:office connect" in detail
 
 
 def test_status_hint_for_a_refused_token_names_connect(home, key, monkeypatch):
@@ -165,7 +165,7 @@ def test_status_hint_for_a_refused_token_names_connect(home, key, monkeypatch):
     run(["connect", URL, CODE])
     emitter.update_status(home, lambda d: d.setdefault("targets", {}).__setitem__("cloud", {"state": "unauthorized"}))
     rc, out = run(["status"])
-    assert any("agents-office-plugin connect" in line for line in out)
+    assert any("/agents-office:office connect" in line for line in out)
 
 
 # ---- setup --mode cloud-hosted without --hub-key

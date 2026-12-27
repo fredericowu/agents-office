@@ -29,7 +29,8 @@ Files, all under ``$AGENTS_OFFICE_HOME`` (default ``~/.agents-office``, dir 0700
 (sealed batches of the local and cloud targets), ``run/`` (``status.json``: per target ok/down/unauthorized, no secrets; locks, the
 hub log, and per session the open tool uses the watcher needs; removed at the end of the turn or session).
 
-Pure standard library plus ``agents_office.seal`` (imported only in the process that seals): no hub, no FastAPI.
+Pure standard library plus ``agents_office.seal`` (imported only in the process that seals, and it needs the optional ``cryptography``
+library): no hub, no FastAPI. The plugin ships this module as its own copy (``plugins/agents-office/lib``), so it must run on Python 3.9.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
 import secrets  # noqa: E402
+import shutil  # noqa: E402
 import socket  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
@@ -662,13 +664,30 @@ def detach() -> bool:  # pragma: no cover - forks; run end to end by the subproc
     return True
 
 
-def _spawn(args: list[str], log: Path | None = None) -> None:
+def bundled() -> bool:
+    """True when this is the plugin's own copy of the emitter side (``plugins/agents-office/lib``): the hub and its CLI are not in it."""
+    return not Path(__file__).with_name("local.py").is_file()
+
+
+def _env_without_bundle() -> dict:
+    """The environment for a child that must import the installed package, not the plugin's copy (which has no hub)."""
+    env = {**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())}
+    lib = Path(__file__).resolve().parent.parent
+    keep = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p and Path(p).resolve() != lib]
+    if keep:
+        env["PYTHONPATH"] = os.pathsep.join(keep)
+    else:
+        env.pop("PYTHONPATH", None)
+    return env
+
+
+def _spawn(args: list[str], log: Path | None = None, *, exe: str | None = None, env: dict | None = None) -> None:
     if log is not None:
         _private_dir(log.parent)
     out = open(log, "ab") if log is not None else subprocess.DEVNULL
     try:
-        subprocess.Popen([sys.executable, *args], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True,
-                         close_fds=True, env={**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())})
+        subprocess.Popen([exe or sys.executable, *args], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True,
+                         close_fds=True, env=env or {**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())})
     finally:
         if log is not None:
             out.close()
@@ -703,8 +722,16 @@ def ensure_hub(s: Settings) -> bool:
             return False
     except OSError:
         pass
+    log = s.root / "run" / "hub.log"
+    if bundled():   # the plugin's copy has no hub: the installed package's own command starts it, in its own interpreter
+        exe = shutil.which("agents-office")
+        if exe is None:
+            return False
+        write_private(stamp, str(int(time.time())))
+        _spawn(["hub", "--data-dir", str(s.root), "serve"], log=log, exe=exe, env=_env_without_bundle())
+        return True
     write_private(stamp, str(int(time.time())))
-    _spawn(["-m", "agents_office", "hub", "--data-dir", str(s.root), "serve"], log=s.root / "run" / "hub.log")
+    _spawn(["-m", "agents_office", "hub", "--data-dir", str(s.root), "serve"], log=log)
     return True
 
 

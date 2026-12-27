@@ -1,8 +1,9 @@
-"""``/agents-office:office``: the plugin's command, the ``agents-office-plugin`` console script of this package.
+"""``/agents-office:office``: the plugin's command, also the ``agents-office-plugin`` console script of this package.
 
-The Claude plugin (``plugins/agents-office``) installs nothing: the user installs this package once
-(``uv tool install "agents-office[local] @ <release wheel URL>"``, see ``release_wheel_url``), and the plugin calls ``agents-office-plugin`` and ``agents-office-emit``
-on PATH.
+The Claude plugin (``plugins/agents-office``) installs nothing and needs no package for a cloud-hosted office: it runs its own copy of
+this module (``plugins/agents-office/lib``, written by ``scripts/sync_plugin_lib.py``) through ``hooks/office``. Only a self-hosted hub
+needs the package (``uv tool install "agents-office[local] @ <release wheel URL>"``, see ``release_wheel_url``). The lines below use the
+console script's name; the plugin command is the same words after ``/agents-office:office``.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
     agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
@@ -33,6 +34,7 @@ import http.client
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -55,6 +57,42 @@ def release_wheel_url(version: str | None = None) -> str:
         except metadata.PackageNotFoundError:
             return "https://github.com/fredericowu/agents-office/releases/latest"
     return f"https://github.com/fredericowu/agents-office/releases/download/v{version}/agents_office-{version}-py3-none-any.whl"
+
+def _hub_install_line() -> str:
+    return f'uv tool install --force "agents-office[local] @ {release_wheel_url()}"'
+
+
+def sealing_commands(root: Path, windows: bool | None = None) -> list[str]:
+    """The two commands that make ``<root>/venv`` hold the cryptography library. Printed for the user to run; the plugin never runs them."""
+    win = (os.name == "nt") if windows is None else windows
+    lib = "cryptography>=47,<49"
+    if win:
+        venv = str(root / "venv")
+        return [f'py -3 -m venv "{venv}"', f'"{venv}\\Scripts\\python.exe" -m pip install "{lib}"']
+    venv = str(root / "venv")
+    return [f'python3 -m venv "{venv}"', f'"{venv}/bin/python" -m pip install "{lib}"']
+
+
+def _need_package(out: Callable[[str], None]) -> int:
+    out("a self-hosted office needs the agents-office package (the hub is in it); the plugin never installs it. Install it once, "
+        f"in a terminal: {_hub_install_line()}")
+    return 1
+
+
+_ARGV: list[str] = []   # what main() was called with: the bundled copy hands a self-hosted command on, unchanged
+
+
+def _hand_to_package(out: Callable[[str], None]) -> int:
+    """The plugin's own copy has no hub. When the package is installed its ``agents-office-plugin`` runs the same command (in its own
+    interpreter, without the plugin's folder on the path); otherwise say what to install."""
+    exe = shutil.which("agents-office-plugin")
+    if exe is None:
+        return _need_package(out)
+    try:
+        return subprocess.run([exe, *_ARGV], env=emitter._env_without_bundle()).returncode
+    except OSError:
+        return _need_package(out)
+
 
 READY_WAIT_S = 10.0
 CONNECT_PATH = "/ingest/v1/connect"
@@ -252,12 +290,12 @@ def _fetch_key(base: str, token: str) -> tuple[bytes | None, str, bool]:
     """The office's public key and whether it accepts unsealed JSON (``plain``), read with the stored token.
     ``(key, "", plain)`` or ``(None, one readable line, False)``."""
     if not token:
-        return None, ("cloud-hosted mode needs --hub-key, or a token to fetch it with: run `agents-office-plugin connect <url> <code>` "
+        return None, ("cloud-hosted mode needs --hub-key, or a token to fetch it with: run `/agents-office:office connect <url> <code>` "
                       "first (code from the office's connect page)"), False
     status, doc = _office_call("GET", base + KEY_PATH, token=token)
     if status == 401:
         return None, ("cloud-hosted mode: the office refused the stored token (expired or revoked): make a new connect code and run "
-                      "`agents-office-plugin connect <url> <code>`"), False
+                      "`/agents-office:office connect <url> <code>`"), False
     if status != 200:
         return None, _refused(status, "cloud-hosted mode"), False
     key = _hub_key(doc.get("public_key"))
@@ -265,6 +303,8 @@ def _fetch_key(base: str, token: str) -> tuple[bytes | None, str, bool]:
 
 
 def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
+    if args.mode == "local" and emitter.bundled():   # nothing is saved here: the package's own command does the whole setup
+        return _hand_to_package(out)
     cfg = _cfg_or_default(root)
     fresh = not emitter.load_config(root)
     key = b""
@@ -282,7 +322,7 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
             saved = (cfg.get("cloud") or {}).get("url")
             if not saved or emitter.origin(args.cloud_url) != emitter.origin(saved):
                 out("cloud-hosted setup without --hub-key only talks to the office you connected; "
-                    "run `agents-office-plugin connect <url> <code>` for this one, or pass --hub-key")
+                    "run `/agents-office:office connect <url> <code>` for this one, or pass --hub-key")
                 return 2
             got, err, plain = _fetch_key(args.cloud_url.rstrip("/"), emitter.cloud_token(root, os.environ))
             if got is None:
@@ -316,7 +356,7 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
         if emitter.cloud_token(root, os.environ):
             out("cloud-hosted   a token is stored; start a Claude Code session")
         else:
-            out("cloud-hosted   no token yet: run `agents-office-plugin connect <url> <code>` (code from the office's connect page), "
+            out("cloud-hosted   no token yet: run `/agents-office:office connect <url> <code>` (code from the office's connect page), "
                 "or set it with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
         return 0
     from . import cli
@@ -443,7 +483,7 @@ def cmd_status(root: Path, args, out) -> int:
             out("             nothing is sent: this office accepts only sealed events and the cryptography library is missing "
                 "(`/agents-office:office doctor` shows how to turn sealing on)")
         if v["state"] == "unauthorized":
-            out("             the token was refused: run `/agents-office:office login` (or `agents-office-plugin connect <url> <code>` "
+            out("             the token was refused: run `/agents-office:office login` (or `/agents-office:office connect <url> <code>` "
                 "with a new code from the office's connect page)"
                 if tg == "cloud" else "             the hub refused the token: run `/agents-office:office setup`")
     if not info["targets"]:
@@ -474,27 +514,23 @@ def cmd_resume(root, args, out) -> int:
 def doctor(root: Path) -> list[tuple[str, bool, str]]:
     """``(check, ok, detail)`` for each thing the plugin needs."""
     checks: list[tuple[str, bool, str]] = []
-    checks.append(("python", sys.version_info >= (3, 11), sys.version.split()[0]))
-    try:
-        from importlib import metadata
-        ver = metadata.version("agents-office")
-        checks.append(("package", True, f"agents-office {ver}"))
-    except Exception:  # noqa: BLE001 - running from a source tree
-        checks.append(("package", True, "agents_office from a source tree"))
+    checks.append(("python", sys.version_info >= (3, 9), f"{sys.version.split()[0]} ({sys.executable})"))
+    if emitter.bundled():
+        checks.append(("package", True, "the plugin's own copy is running (no package needed for a cloud-hosted office)"))
+    else:
+        try:
+            checks.append(("package", True, f"agents-office {metadata.version('agents-office')}"))
+        except Exception:  # noqa: BLE001 - running from a source tree
+            checks.append(("package", True, "agents_office from a source tree"))
     try:
         from .seal import xwing   # noqa: F401 - needs cryptography with ML-KEM
         checks.append(("crypto", True, "X-Wing available"))
     except Exception as exc:  # noqa: BLE001
-        checks.append(("crypto", True, "sealing is off: the Python cryptography library (with ML-KEM) is not installed, so batches are "
-                       "not sealed; a self-hosted hub gets nothing, a cloud-hosted office gets events only if it accepts unsealed ones, "
-                       "hashed and over https. Turn sealing on with: "
-                       f"uv tool install --force \"agents-office @ {release_wheel_url()}\" ({type(exc).__name__})"))
-    emit = shutil.which("agents-office-emit")
-    checks.append(("hooks", emit is not None, emit or "agents-office-emit is not on PATH, so the hooks send nothing: "
-                   "add the uv/pipx bin folder (usually ~/.local/bin) to PATH"))
-    old_venv = root / "venv"
-    if old_venv.is_dir():
-        checks.append(("old venv", True, f"{old_venv} is left from an older plugin and no longer used; you can delete it"))
+        checks.append(("crypto", True, "sealing is off: the Python cryptography library (with ML-KEM) is not available to this Python, so "
+                       "batches are not sealed; a self-hosted hub gets nothing, a cloud-hosted office gets events only if it accepts "
+                       f"unsealed ones, hashed and over https ({type(exc).__name__}). Turn sealing on with these two commands "
+                       f"(the plugin never runs them): {' then '.join(sealing_commands(root))}"))
+    checks.append(("hooks", True, "the plugin's launcher runs the bundled emitter; nothing needs to be on PATH"))
     cfg = emitter.load_config(root)
     checks.append(("config", cfg is not None, str(root / "config.json") if cfg else "missing: run setup"))
     if cfg is None:
@@ -516,7 +552,7 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         if tg.target == "cloud":
             tok_ok = bool(tg.token) or st.get("state") == "ok"
             checks.append((pre + "token", tok_ok, "present" if tg.token else ("accepted by the hub" if tok_ok else
-                           "missing: `agents-office-plugin connect <url> <code>` (or `claude plugin configure agents-office`)")))
+                           "missing: `/agents-office:office connect <url> <code>` (or `claude plugin configure agents-office`)")))
             exp = (cfg.get("cloud") or {}).get("token_expires")
             if isinstance(exp, (int, float)) and not isinstance(exp, bool) and (root / "cloud_token").is_file():
                 left = (exp - time.time()) / 86400
@@ -531,18 +567,22 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
             if f.is_file() and f.stat().st_mode & 0o077:
                 checks.append(("cloud_token", False, f"{f} must be 0600 (it is ignored until then)"))
             checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: run "
-                           "`agents-office-plugin connect <url> <code>` with a new code (or `claude plugin configure agents-office`)" if st.get("state") == "unauthorized" else
+                           "`/agents-office:office connect <url> <code>` with a new code (or `claude plugin configure agents-office`)" if st.get("state") == "unauthorized" else
                            f"{st.get('state', 'no send recorded yet')} ({st.get('origin') or emitter.origin(tg.url)})"))
         else:
             checks.append((pre + "token", bool(tg.token), "present" if tg.token else "missing: start the hub"))
     if any(tg.target == "local" for tg in tgs):
         ls = next(tg for tg in tgs if tg.target == "local")
-        try:
-            import fastapi  # noqa: F401
-            import uvicorn  # noqa: F401
-            checks.append(("hub deps", True, "fastapi, uvicorn"))
-        except ImportError:
-            checks.append(("hub deps", False, f"fastapi/uvicorn missing: uv tool install --force \"agents-office[local] @ {release_wheel_url()}\""))
+        if emitter.bundled():   # the hub is the installed package's job
+            exe = shutil.which("agents-office")
+            checks.append(("hub package", exe is not None, exe or f"a self-hosted office needs the package: {_hub_install_line()}"))
+        else:
+            try:
+                import fastapi  # noqa: F401
+                import uvicorn  # noqa: F401
+                checks.append(("hub deps", True, "fastapi, uvicorn"))
+            except ImportError:
+                checks.append(("hub deps", False, f"fastapi/uvicorn missing: {_hub_install_line()}"))
         body = _status_body(ls.port)
         checks.append(("hub", body is not None, f"127.0.0.1:{ls.port} {'answers' if body is not None else 'does not answer'}"
                        + ("" if ls.autostart or body is not None else " (autostart off: start it with `agents-office hub serve`)")))
@@ -592,7 +632,10 @@ def cmd_key_rotate(root: Path, args, out) -> int:
     if cfg is None or cfg.get("mode") != "local":
         out("key rotation is for a self-hosted office (a cloud-hosted hub rotates its own key)")
         return 1
-    from . import cli
+    try:
+        from . import cli
+    except ImportError:
+        return _hand_to_package(out)
     return cli.cmd_rotate(_local_cfg(root), args, out)
 
 
@@ -644,6 +687,8 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, out: Callable[[str], None] = print, env: dict | None = None) -> int:
+    global _ARGV
+    _ARGV = list(sys.argv[1:] if argv is None else argv)
     args = parser().parse_args(argv)
     if getattr(args, "fn", None) is None:
         args = parser().parse_args(["open", *([] if argv is None else argv)])

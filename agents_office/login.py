@@ -215,7 +215,7 @@ def cmd_login(root: Path, args, out: Callable[[str], None]) -> int:
     cfg = emitter.load_config(root)
     base = (args.url or "").strip().rstrip("/") or office_address(os.environ, cfg)
     if not base:
-        out("login needs an office address: run `agents-office-plugin login https://OFFICE.example.com`, or set the cloud_url plugin option")
+        out("login needs an office address: run `/agents-office:office login https://OFFICE.example.com`, or set the cloud_url plugin option")
         return 2
     if not origin_of(base):
         out("login needs an https:// address (plain http is refused); nothing was sent")

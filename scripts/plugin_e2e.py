@@ -1,0 +1,162 @@
+"""End to end, with only the plugin folder: the launcher, the bundled emitter, the first-run login and a delivery, against a fake office.
+
+    python scripts/plugin_e2e.py [--sealed] [--skip-if-no-openssl]
+
+Standard library only, Python 3.9 or newer, nothing installed with pip, no ``agents-office-*`` command on PATH. A fake office on
+127.0.0.1 (https, a throwaway certificate made with the ``openssl`` command) answers the device login, approves it at once and
+advertises ``plain``. The script runs the plugin's ``hooks/emit`` the way Claude Code does:
+
+1. ``SessionStart`` prints the offer and the detached login child connects this machine;
+2. a later hook delivers one unsealed JSON batch (the fake advertised ``plain`` and this Python has no cryptography).
+
+With ``--sealed`` the script then makes ``$AGENTS_OFFICE_HOME/venv/bin/python`` (a small wrapper around the interpreter that runs this
+script, which must have the ``agents_office`` package and ``cryptography``) and runs one more hook: the batch must now be sealed, with
+no other change. Nothing real is contacted; every value is fake. Exit 0 and ``e2e: ok`` on success.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EMIT = ROOT / "plugins" / "agents-office" / "hooks" / "emit"
+TOKEN = "awoi_FAKETOKEN_FAKESECRETFAKESECRET"
+DEVICE = "awod_FAKEID_" + "F" * 40
+USER = "BCDF-GHJK"
+
+
+class Office(BaseHTTPRequestHandler):
+    log: list = []
+    key: bytes = b"k" * 1216
+    base = ""
+
+    def _json(self, status, doc):
+        body = json.dumps(doc).encode()
+        self.send_response(status)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        data = self.rfile.read(int(self.headers.get("content-length") or 0))
+        path = self.path
+        if path == "/ingest/v1/device/start":
+            self._json(200, {"device_code": DEVICE, "user_code": USER, "verification_uri_complete": f"{self.base}/connect.html?code={USER}",
+                             "interval": 1, "expires_in": 600})
+        elif path == "/ingest/v1/device/token":
+            self._json(200, {"token": TOKEN, "public_key": base64.b64encode(self.key).decode(), "install": "e2e", "plain": True,
+                             "expires_at": time.time() + 86400})
+        elif path == "/ingest/v1/events":
+            Office.log.append({"ctype": self.headers.get("content-type"), "auth": self.headers.get("authorization"), "body": data})
+            self._json(200, {})
+        else:
+            self._json(404, {})
+
+    def log_message(self, *a):
+        pass
+
+
+def _cert(d: Path) -> tuple[Path, Path]:
+    key, crt = d / "k.pem", d / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt), "-days", "1",
+                    "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+    return key, crt
+
+
+def _hook(env: dict, name: str, extra: dict | None = None, cwd: str = "/tmp") -> subprocess.CompletedProcess:
+    doc = {"hook_event_name": name, "session_id": "e2e-session-0001", "cwd": "/work/e2e-project", **(extra or {})}
+    return subprocess.run(["sh", str(EMIT), name], input=json.dumps(doc).encode(), capture_output=True, env=env, cwd=cwd, timeout=20)
+
+
+def _wait(cond, what: str, seconds: float = 20.0):
+    end = time.time() + seconds
+    while time.time() < end:
+        if cond():
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"timed out waiting for {what}")
+
+
+def main(argv: list[str]) -> int:
+    sealed = "--sealed" in argv
+    tmp = Path(tempfile.mkdtemp(prefix="plugin-e2e-"))
+    try:
+        try:
+            key, crt = _cert(tmp)
+        except (OSError, subprocess.CalledProcessError) as exc:   # no openssl command, or one without -addext (an old LibreSSL)
+            if "--skip-if-no-openssl" in argv:
+                print(f"e2e: skipped (cannot make a throwaway certificate: {type(exc).__name__})")
+                return 0
+            raise
+        if sealed:
+            sys.path.insert(0, str(ROOT))
+            from agents_office.seal import KeyStore
+            Office.key = KeyStore(tmp / "keys", use_keyring=False).public_key()
+        srv = HTTPServer(("127.0.0.1", 0), Office)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(str(crt), str(key))
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        Office.base = f"https://127.0.0.1:{srv.server_address[1]}"
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        bindir = tmp / "bin"   # the system tools the launcher needs, and no agents-office command
+        bindir.mkdir()
+        for tool in ("sh", "find", "tr", "head", "mkdir", "dirname", "cat"):
+            found = shutil.which(tool)
+            if found:
+                (bindir / tool).symlink_to(found)
+        py = shutil.which("python3") or shutil.which("python") or sys.executable
+        (bindir / "python3").symlink_to(py)
+        home = tmp / "home"
+        env = {"PATH": str(bindir), "HOME": str(tmp), "AGENTS_OFFICE_HOME": str(home), "SSL_CERT_FILE": str(crt),
+               "AGENTS_OFFICE_DEFAULT_URL": Office.base}
+        assert shutil.which("agents-office-emit", path=env["PATH"]) is None
+
+        r = _hook(env, "SessionStart", {"source": "startup"})
+        assert r.returncode == 0, r
+        line = json.loads(r.stdout.decode().strip().splitlines()[0])
+        assert "systemMessage" in line and "hosted office" in line["systemMessage"], r.stdout
+        _wait(lambda: (home / "cloud_token").is_file() and (home / "config.json").is_file(), "the login child to connect this machine")
+        print("e2e: 1 ok  SessionStart printed the offer and the login connected this machine (no package, no pip)")
+
+        r = _hook(env, "UserPromptSubmit")
+        assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
+        _wait(lambda: Office.log, "a delivered batch")
+        got = Office.log[-1]
+        assert got["ctype"] == "application/json" and got["auth"] == f"Bearer {TOKEN}", got["ctype"]
+        events = json.loads(got["body"])["events"]
+        assert events and events[0]["kind"] == "prompt", events
+        assert "e2e-project" not in got["body"].decode() and "e2e-session-0001" not in got["body"].decode()   # hashed at privacy metadata
+        print("e2e: 2 ok  a later hook delivered one unsealed JSON batch (the office advertised plain)")
+
+        if sealed:
+            venv = home / "venv" / "bin"
+            venv.mkdir(parents=True)
+            (venv / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+            (venv / "python").chmod(0o755)
+            n = len(Office.log)
+            r = _hook(env, "PostToolUse", {"tool_name": "Bash", "tool_use_id": "t1"})
+            assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
+            _wait(lambda: len(Office.log) > n, "a sealed batch")
+            got = Office.log[-1]
+            assert got["ctype"] == "application/octet-stream" and len(got["body"]) > 1000 and b"tool" not in got["body"][:200], got["ctype"]
+            print("e2e: 3 ok  after the sealing venv exists the next hook delivered a sealed batch, with no other change")
+        print("e2e: ok")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
