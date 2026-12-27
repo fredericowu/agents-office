@@ -134,8 +134,9 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     if args.privacy:
         cfg.setdefault("privacy", {})["level"] = args.privacy
         cfg[args.mode]["privacy"] = args.privacy
-    elif args.mode == "cloud" and fresh:
-        cfg.setdefault("privacy", {})["level"] = "metadata"   # Cloud default: hashed projects, collapsed MCP tool names
+    elif args.mode == "cloud" and cfg["cloud"].get("privacy") not in emitter.PRIVACY:
+        # Cloud default: hashed projects, collapsed MCP tool names; the self-hosted level was saved on its own target above
+        cfg["cloud"]["privacy"] = cfg.setdefault("privacy", {})["level"] = "metadata"
     if args.port:
         cfg.setdefault("local", {})["port"] = args.port
     if args.dj is not None:
@@ -339,7 +340,7 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
             f = root / "cloud_token"
             if f.is_file() and f.stat().st_mode & 0o077:
                 checks.append(("cloud_token", False, f"{f} must be 0600 (it is ignored until then)"))
-            checks.append((pre + "cloud", st.get("state") != "unauthorized", "the hub refused the token: set a new one with "
+            checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: set a new one with "
                            "`claude plugin configure agents-office`" if st.get("state") == "unauthorized" else
                            f"{st.get('state', 'no send recorded yet')} ({st.get('origin') or emitter.origin(tg.url)})"))
         else:
