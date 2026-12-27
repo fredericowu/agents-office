@@ -134,7 +134,8 @@ def main(argv: list[str]) -> int:
             bindir = Path(py).parent
             subprocess.run(["certutil", "-addstore", "-f", "Root", str(crt)], check=True, capture_output=True)
             env = {**os.environ, "AGENTS_OFFICE_HOME": home.as_posix(), "AGENTS_OFFICE_DEFAULT_URL": Office.base}
-            env.pop("AGENTS_OFFICE_PYTHON", None)
+            if os.environ.get("AGENTS_OFFICE_PYTHON"):   # pin the interpreter the launcher must pick (the no-cryptography leg)
+                py = os.environ["AGENTS_OFFICE_PYTHON"]
         else:
             bindir = tmp / "bin"   # the system tools the launcher needs, and no agents-office command
             bindir.mkdir()

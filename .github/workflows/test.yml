@@ -96,8 +96,10 @@ jobs:
       - name: The launcher end to end under Git Bash, without the cryptography library (unsealed)
         run: |
           python -m venv "$RUNNER_TEMP/plain"
-          PATH="$RUNNER_TEMP/plain/Scripts:$PATH" python -c "import sys; print(sys.executable)"
-          PATH="$RUNNER_TEMP/plain/Scripts:$PATH" python scripts/plugin_e2e.py
+          plain="$RUNNER_TEMP/plain/Scripts/python.exe"
+          "$plain" -c "import sys; print(sys.executable)"
+          "$plain" -c "import cryptography" 2>/dev/null && { echo "the plain venv has cryptography"; exit 1; } || echo "no cryptography in the plain venv"
+          AGENTS_OFFICE_PYTHON="$plain" "$plain" scripts/plugin_e2e.py
       - name: Experiment, PowerShell only (no Git for Windows on PATH)
         # Why the shell-form hooks need Git for Windows: with it off PATH, Claude Code would run the command in PowerShell, which has no sh.
         shell: pwsh
