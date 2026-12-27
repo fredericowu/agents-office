@@ -400,3 +400,14 @@ def test_the_docs_have_no_em_dash_and_promise_no_pypi_release():
         text = doc.read_text()
         assert "\u2014" not in text, doc
         assert "will work too" not in text and "once the package is published" not in text.lower(), doc   # the package is not on PyPI and no date is promised
+
+
+def test_the_entry_script_puts_its_folder_first_on_the_path_and_on_pythonpath_for_detached_children(monkeypatch):
+    spec = importlib.util.spec_from_file_location("plugin_entry", LIB / "entry.py")
+    entry = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(entry)
+    monkeypatch.setattr(sys, "path", ["/somewhere", str(LIB), "/else"])
+    monkeypatch.setenv("PYTHONPATH", f"/other{os.pathsep}{LIB}")
+    assert entry.main(["nothing"]) == 0
+    assert sys.path[0] == str(LIB) and sys.path.count(str(LIB)) == 1
+    assert os.environ["PYTHONPATH"] == os.pathsep.join([str(LIB), "/other"])   # a child's `-m agents_office.emitter` finds this copy first
