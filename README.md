@@ -9,8 +9,6 @@ type into it, and nothing in it can act on your sessions.
   <img src="docs/img/demo.gif" alt="A 16-second loop of the synthetic demo office: invented sessions start work at their desks, one is blocked waiting for a human and is then answered, a subagent joins, and one session finishes" width="800">
 </picture>
 
-Smoother and sharper than the GIF: the [1080p MP4](docs/img/demo.mp4) (H.264, 30 fps, 16 seconds, 9 MB) or the [WebM](docs/img/demo.webm) (VP9, 30 fps, 6 MB).
-
 ![The office tower with six synthetic sessions: two blocked, four working or done](docs/img/tower.png)
 
 This repository holds the engine (hub, reducer, world document and validator, sealed ingest, the bundled browser
