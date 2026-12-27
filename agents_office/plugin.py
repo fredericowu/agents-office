@@ -6,7 +6,8 @@ on PATH.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
     agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
-    agents-office-plugin setup --mode cloud-hosted --cloud-url https://... --hub-key <base64> [--name N]
+    agents-office-plugin connect https://OFFICE.example.com <connect code> [--name N] [--privacy labels|metadata]
+    agents-office-plugin setup --mode cloud-hosted --cloud-url https://... [--hub-key <base64>] [--name N]
     agents-office-plugin setup --mode self-hosted --no-autostart   # the hub is used only when it is already running
     agents-office-plugin disconnect self-hosted|cloud-hosted      # stop sending to one target, keep the other
     agents-office-plugin status [--json]
@@ -17,21 +18,24 @@ on PATH.
 
 Setup writes ``config.json`` (0600, no secrets), makes the salt, and in self-hosted (local) mode prepares the hub's key and ingest token, starts
 the hub on 127.0.0.1 and sends a sealed, empty self-test batch through the same path the hooks use. A cloud-hosted token is never an
-argument: it is the plugin's sensitive ``cloud_token`` option (``claude plugin configure``), which reaches the hooks only.
+argument: ``connect`` redeems a single-use connect code from the office's connect page into the 0600 ``cloud_token`` file, or the
+token is the plugin's sensitive ``cloud_token`` option (``claude plugin configure``), which reaches the hooks only.
 
-Nothing here prints a token, a seed or a salt.
+Nothing here prints a token, a connect code, a seed or a salt.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import shutil
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 from importlib import metadata
@@ -52,6 +56,8 @@ def release_wheel_url(version: str | None = None) -> str:
     return f"https://github.com/fredericowu/agents-office/releases/download/v{version}/agents_office-{version}-py3-none-any.whl"
 
 READY_WAIT_S = 10.0
+CONNECT_PATH = "/ingest/v1/connect"
+KEY_PATH = "/ingest/v1/key"
 
 
 def _cfg_or_default(root: Path) -> dict:
@@ -109,34 +115,165 @@ def _switch_mode(cfg: dict, new: str) -> None:
     cfg["mode"] = new
 
 
-def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
-    cfg = _cfg_or_default(root)
+def _office_name(cfg: dict, args, out: Callable[[str], None]) -> None:
     name = clean_tower_name(args.name) if args.name is not None else ""
     if args.name is not None and not name:
         out(f"office name refused (1-40 characters, no markup or control characters); using {emitter.DEFAULT_NAME!r}")
     cfg["office"] = {"name": name or (cfg.get("office") or {}).get("name") or emitter.DEFAULT_NAME}
+
+
+def _enable_target(cfg: dict, mode: str, privacy: str | None) -> None:
+    """Turn the ``local`` or ``cloud`` target on and make it the legacy mode; the other target keeps its state. Cloud defaults to
+    ``metadata`` (hashed projects, collapsed MCP tool names); the self-hosted level was saved on its own target by ``_switch_mode``."""
+    _switch_mode(cfg, mode)
+    cfg[mode]["enabled"] = True
+    if privacy:
+        cfg.setdefault("privacy", {})["level"] = privacy
+        cfg[mode]["privacy"] = privacy
+    elif mode == "cloud" and cfg["cloud"].get("privacy") not in emitter.PRIVACY:
+        cfg["cloud"]["privacy"] = cfg.setdefault("privacy", {})["level"] = "metadata"
+
+
+def _hub_key(raw) -> bytes:
+    try:
+        key = base64.b64decode(raw or "", validate=True)
+    except (ValueError, TypeError):
+        return b""
+    return key if len(key) == 1216 else b""   # an X-Wing encapsulation key
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):
+        return None   # a redirect could carry the code or the token to another host, or down to http
+
+
+def _office_call(method: str, url: str, body: dict | None = None, token: str = "", timeout: float = 15.0) -> tuple[int, dict]:
+    """One JSON call to the office, no Origin header, no redirects. ``(status, body)``; a status of 0 means no answer."""
+    headers = {"User-Agent": "agents-office-plugin", "Accept": "application/json"}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
+            status, raw = r.status, r.read(65536)
+    except urllib.error.HTTPError as exc:
+        status, raw = exc.code, exc.read(65536)
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
+        return 0, {}
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        doc = {}
+    return status, doc if isinstance(doc, dict) else {}
+
+
+def _refused(status: int, what: str) -> str:
+    """One readable line for a failed office call. ``what`` names the step."""
+    if status == 0:
+        return f"{what}: the office did not answer (check the address and your network), try again"
+    if status == 401:
+        return f"{what}: the office refused it"
+    if status == 403:
+        return f"{what}: the office refused this request (HTTP 403)"
+    if status == 404:
+        return f"{what}: this office does not have cloud connect turned on (HTTP 404)"
+    if status >= 500:
+        return f"{what}: the office is busy or unavailable (HTTP {status}), try again"
+    return f"{what}: unexpected answer from the office (HTTP {status})"
+
+
+def _printable(v, cap: int = 60) -> str:
+    return "".join(c for c in str(v) if c.isprintable())[:cap]
+
+
+def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
+    """Redeem a connect code from the office's connect page: store the token (0600), the key, and turn the cloud target on."""
+    url = (args.url or "").strip()
+    if not url.startswith("https://") or not emitter.origin(url):
+        out("connect needs an https:// address (plain http is refused); nothing was sent")
+        return 2
+    base = url.rstrip("/")
+    status, doc = _office_call("POST", base + CONNECT_PATH, {"code": (args.code or "").strip()})
+    if status == 401:
+        out("connect: the code was refused: it is wrong, already used or older than 10 minutes. Make a new one on the office's connect page")
+        return 1
+    if status != 200:
+        out(_refused(status, "connect") + (" (the code is still good)" if status >= 500 else ""))
+        return 1
+    token, key = doc.get("token"), _hub_key(doc.get("public_key"))
+    if not isinstance(token, str) or not token.startswith("awoi_") or not key:
+        out("connect: the office's answer was not a valid token and key; nothing was saved")
+        return 1
+    cfg = _cfg_or_default(root)
+    _office_name(cfg, args, out)
+    if not emitter.load_config(root):
+        cfg["mode"] = "cloud"   # nothing was connected before: no other target to keep
+    _enable_target(cfg, "cloud", args.privacy)
+    cfg["paused"] = False
+    exp = doc.get("expires_at")
+    cfg["cloud"] = {**cfg["cloud"], "url": base, "hub_key": base64.b64encode(key).decode()}
+    if isinstance(exp, (int, float)) and not isinstance(exp, bool):
+        cfg["cloud"]["token_expires"] = float(exp)   # a date, not a secret: lets doctor warn before the token lapses
+    else:
+        cfg["cloud"].pop("token_expires", None)
+    try:
+        emitter.write_private(root / "cloud_token", token)
+        emitter.save_config(root, cfg)
+        emitter.salt(root)
+    except OSError as exc:
+        out(f"connect: cannot write under {root} ({type(exc).__name__}); fix the folder and make a new connect code")
+        return 1
+    when = time.strftime("%Y-%m-%d", time.gmtime(exp)) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else "unknown"
+    out(f"connected  {emitter.origin(base)}   install {_printable(doc.get('install')) or 'unnamed'}   token valid until {when}")
+    out(f"office     {cfg['office']['name']}   privacy {cfg['cloud']['privacy']}")
+    if _enabled(cfg, "local"):
+        out("kept       the self-hosted target stays on; every launch sends to both")
+    out("next       start a Claude Code session")
+    return 0
+
+
+def _fetch_key(base: str, token: str) -> tuple[bytes | None, str]:
+    """The office's public key, read with the stored token. ``(key, "")`` or ``(None, one readable line)``."""
+    if not token:
+        return None, ("cloud-hosted mode needs --hub-key, or a token to fetch it with: run `agents-office-plugin connect <url> <code>` "
+                      "first (code from the office's connect page)")
+    status, doc = _office_call("GET", base + KEY_PATH, token=token)
+    if status == 401:
+        return None, ("cloud-hosted mode: the office refused the stored token (expired or revoked): make a new connect code and run "
+                      "`agents-office-plugin connect <url> <code>`")
+    if status != 200:
+        return None, _refused(status, "cloud-hosted mode")
+    key = _hub_key(doc.get("public_key"))
+    return (key, "") if key else (None, "cloud-hosted mode: the office's answer had no valid public key; nothing was saved")
+
+
+def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
+    cfg = _cfg_or_default(root)
     fresh = not emitter.load_config(root)
-    if fresh:
-        cfg["mode"] = args.mode   # nothing was connected before: no other target to keep
+    key = b""
     if args.mode == "cloud":
         if not (args.cloud_url or "").startswith("https://"):
             out("cloud-hosted mode needs --cloud-url https://... (plain http is refused)")
             return 2
-        try:
-            key = base64.b64decode(args.hub_key or "", validate=True)
-        except (ValueError, TypeError):
-            key = b""
-        if len(key) != 1216:   # an X-Wing encapsulation key
-            out("cloud-hosted mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
-            return 2
-    _switch_mode(cfg, args.mode)
-    cfg[args.mode]["enabled"] = True
-    if args.privacy:
-        cfg.setdefault("privacy", {})["level"] = args.privacy
-        cfg[args.mode]["privacy"] = args.privacy
-    elif args.mode == "cloud" and cfg["cloud"].get("privacy") not in emitter.PRIVACY:
-        # Cloud default: hashed projects, collapsed MCP tool names; the self-hosted level was saved on its own target above
-        cfg["cloud"]["privacy"] = cfg.setdefault("privacy", {})["level"] = "metadata"
+        if args.hub_key:
+            key = _hub_key(args.hub_key)
+            if not key:
+                out("cloud-hosted mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
+                return 2
+        else:
+            got, err = _fetch_key(args.cloud_url.rstrip("/"), emitter.cloud_token(root, os.environ))
+            if got is None:
+                out(err)
+                return 2
+            key = got
+    _office_name(cfg, args, out)
+    if fresh:
+        cfg["mode"] = args.mode   # nothing was connected before: no other target to keep
+    _enable_target(cfg, args.mode, args.privacy)
     if args.port:
         cfg.setdefault("local", {})["port"] = args.port
     if args.dj is not None:
@@ -155,7 +292,11 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     if _enabled(cfg, other):
         out(f"kept    the {'self-hosted' if other == 'local' else 'cloud-hosted'} target stays on; every launch sends to both")
     if args.mode == "cloud":
-        out("cloud-hosted   set the token with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
+        if emitter.cloud_token(root, os.environ):
+            out("cloud-hosted   a token is stored; start a Claude Code session")
+        else:
+            out("cloud-hosted   no token yet: run `agents-office-plugin connect <url> <code>` (code from the office's connect page), "
+                "or set it with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
         return 0
     from . import cli
     cli.prepare(_local_cfg(root))
@@ -190,11 +331,12 @@ def cmd_disconnect(root: Path, args, out) -> int:
     cfg[target]["enabled"] = False
     if target == "cloud":
         (root / "cloud_token").unlink(missing_ok=True)
+        cfg["cloud"].pop("token_expires", None)
     emitter.save_config(root, cfg)
     out(f"disconnected {args.target}; " + (f"events still go to {'cloud-hosted' if rest == 'cloud' else 'self-hosted'}"
                                           if cfg["mode"] != "off" else "nothing is sent now (mode off)"))
     if target == "cloud":
-        out("the token set with `claude plugin configure agents-office` stays in Claude's storage: clear cloud_token there")
+        out("a token set with `claude plugin configure agents-office` stays in Claude's storage: clear cloud_token there")
     return 0
 
 
@@ -267,7 +409,8 @@ def cmd_status(root: Path, args, out) -> int:
             line += f"   token {v['token']}"
         out(line)
         if v["state"] == "unauthorized":
-            out("             the token was refused: run `claude plugin configure agents-office` to set a new one"
+            out("             the token was refused: run `agents-office-plugin connect <url> <code>` with a new code from the office's "
+                "connect page (or `claude plugin configure agents-office`)"
                 if tg == "cloud" else "             the hub refused the token: run `/agents-office:office setup`")
     if not info["targets"]:
         out("targets  none: nothing is sent (mode off)")
@@ -336,12 +479,22 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         if tg.target == "cloud":
             tok_ok = bool(tg.token) or st.get("state") == "ok"
             checks.append((pre + "token", tok_ok, "present" if tg.token else ("accepted by the hub" if tok_ok else
-                           "missing: `claude plugin configure agents-office`")))
+                           "missing: `agents-office-plugin connect <url> <code>` (or `claude plugin configure agents-office`)")))
+            exp = (cfg.get("cloud") or {}).get("token_expires")
+            if isinstance(exp, (int, float)) and not isinstance(exp, bool) and (root / "cloud_token").is_file():
+                left = (exp - time.time()) / 86400
+                if left <= 0:
+                    detail = "the stored token expired: make a new connect code"
+                elif left <= 7:
+                    detail = f"the stored token expires in {left:.0f} day(s): make a new connect code"
+                else:
+                    detail = f"the stored token is valid for {left:.0f} more day(s)"
+                checks.append((pre + "expiry", left > 7, detail))
             f = root / "cloud_token"
             if f.is_file() and f.stat().st_mode & 0o077:
                 checks.append(("cloud_token", False, f"{f} must be 0600 (it is ignored until then)"))
-            checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: set a new one with "
-                           "`claude plugin configure agents-office`" if st.get("state") == "unauthorized" else
+            checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: run "
+                           "`agents-office-plugin connect <url> <code>` with a new code (or `claude plugin configure agents-office`)" if st.get("state") == "unauthorized" else
                            f"{st.get('state', 'no send recorded yet')} ({st.get('origin') or emitter.origin(tg.url)})"))
         else:
             checks.append((pre + "token", bool(tg.token), "present" if tg.token else "missing: start the hub"))
@@ -424,6 +577,12 @@ def parser() -> argparse.ArgumentParser:
     st.add_argument("--autostart", action=argparse.BooleanOptionalAction, default=None,
                     help="self-hosted: start the hub when a session starts and it is not running (default: on)")
     st.set_defaults(fn=cmd_setup)
+    cn = sub.add_parser("connect", help="redeem a connect code from the office's connect page")
+    cn.add_argument("url", help="the office's https:// address")
+    cn.add_argument("code", help="the single-use connect code")
+    cn.add_argument("--name")
+    cn.add_argument("--privacy", choices=emitter.PRIVACY)
+    cn.set_defaults(fn=cmd_connect)
     dc = sub.add_parser("disconnect")
     dc.add_argument("target", choices=("self-hosted", "cloud-hosted"))
     dc.set_defaults(fn=cmd_disconnect)
