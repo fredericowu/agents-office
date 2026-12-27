@@ -23,6 +23,10 @@ _spec = importlib.util.spec_from_file_location("sync_plugin_lib", ROOT / "script
 sync = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sync)
 
+# The launcher tests use fake interpreters written as sh scripts and symlinked tools: POSIX only. On Windows the launcher runs for real,
+# under Git Bash, in scripts/plugin_e2e.py (the Windows leg of .github/workflows/test.yml).
+pytestmark = pytest.mark.skipif(os.name == "nt", reason="sh fakes and symlinks; the Windows leg runs scripts/plugin_e2e.py instead")
+
 TOOLS = ("sh", "find", "tr", "head", "mkdir", "dirname", "cat", "date", "touch")
 
 
@@ -55,6 +59,11 @@ def run(script, tmp_path, *args, env=None, stdin=b"{}", bindir=None):
     bindir = bindir or sandbox(tmp_path)
     e = {"PATH": str(bindir), "HOME": str(tmp_path), "AGENTS_OFFICE_HOME": str(tmp_path / "ao"), **(env or {})}
     return subprocess.run(["sh", str(script), *args], input=stdin, capture_output=True, env=e, timeout=20)
+
+
+def _mk(p):
+    p.mkdir(parents=True, exist_ok=True)
+    return p
 
 
 def probes(log: Path) -> int:
@@ -414,20 +423,41 @@ def test_the_entry_script_puts_its_folder_first_on_the_path_and_on_pythonpath_fo
     assert os.environ["PYTHONPATH"] == os.pathsep.join([str(LIB), "/other"])   # a child's `-m agents_office.emitter` finds this copy first
 
 
-def test_on_native_windows_the_entry_says_so_instead_of_failing_silently(tmp_path, monkeypatch, capsys):
-    spec = importlib.util.spec_from_file_location("plugin_entry_nt", LIB / "entry.py")
-    entry = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(entry)
-    monkeypatch.setattr(entry.os, "name", "nt")
-    monkeypatch.setenv("AGENTS_OFFICE_HOME", str(tmp_path))
-    assert entry.main(["emit", "SessionStart"]) == 0
-    msg = json.loads(capsys.readouterr().out)["systemMessage"]
-    assert "native Windows" in msg and "WSL" in msg and "—" not in msg
-    assert entry.main(["emit", "SessionStart"]) == 0 and capsys.readouterr().out == ""   # once a day
-    assert entry.main(["emit", "Stop"]) == 0 and capsys.readouterr().out == ""
-    assert entry.main(["office", "status"]) == 1 and "WSL" in capsys.readouterr().err
+def test_the_entry_has_no_windows_special_case():
+    assert "NO_WINDOWS" not in (LIB / "entry.py").read_text() and "WSL" not in (LIB / "entry.py").read_text()
 
 
-def test_the_launcher_does_not_advertise_windows():
+def test_the_launcher_knows_the_windows_layout_and_never_says_windows_is_unsupported():
     text = EMIT.read_text()
-    assert "py -3" not in text and "Scripts" not in text and "python.org" not in text
+    assert "Scripts/python.exe" in text and "py -3" in text and "not supported" not in text and "WSL" not in text
+
+
+def test_the_launcher_finds_py_3_and_the_windows_venv_layout(tmp_path):
+    bindir = sandbox(tmp_path)
+    log = tmp_path / "log"
+    real = fake_python(tmp_path / "fake" / "real", log=log)
+    # `py -3 -c ...` is the probe: a stand-in that drops the -3 and answers like the real interpreter
+    (bindir / "py").write_text(f'#!/bin/sh\nshift\nexec "{real}" "$@"\n')
+    (bindir / "py").chmod(0o755)
+    r = run(EMIT, tmp_path, "SessionStart", bindir=bindir)
+    assert r.returncode == 0 and r.stdout == b'{"systemMessage": "x"}\n'
+    assert (tmp_path / "ao" / "run" / "python").read_text().splitlines()[1] == str(real)
+    venv = fake_python(tmp_path / "ao2" / "venv" / "Scripts" / "python.exe", log=tmp_path / "log2")
+    r = run(EMIT, tmp_path, "SessionStart", env={"AGENTS_OFFICE_HOME": str(tmp_path / "ao2")}, bindir=sandbox(_mk(tmp_path / "s2")))
+    assert r.returncode == 0 and (tmp_path / "ao2" / "run" / "python").read_text().splitlines()[1] == str(venv)
+
+
+def test_the_launcher_accepts_its_own_path_with_backslashes(tmp_path):
+    """Claude Code on Windows can put C:\\Users\\me\\... in the command: the launcher's folder is found once backslashes are slashes."""
+    folder = tmp_path / "pl" / "hooks"
+    folder.mkdir(parents=True)
+    shutil.copy(EMIT, folder / "emit")
+    (tmp_path / "pl" / "lib").mkdir()
+    log = tmp_path / "log"
+    py = fake_python(tmp_path / "fake" / "py", log=log)
+    backslashed = str(folder / "emit").replace("/", "\\")   # `sh -c <text> <name>` makes <name> the script's $0, as `sh <path>` would
+    r = subprocess.run(["sh", "-c", EMIT.read_text(), backslashed, "SessionStart"], input=b"{}", capture_output=True, timeout=20,
+                       env={"PATH": str(sandbox(tmp_path)), "HOME": str(tmp_path), "AGENTS_OFFICE_HOME": str(tmp_path / "ao"),
+                            "AGENTS_OFFICE_PYTHON": str(py)})
+    assert r.returncode == 0 and r.stdout == b'{"systemMessage": "x"}\n', r
+    assert f"{tmp_path}/pl/hooks/../lib/entry.py emit SessionStart" in Path(str(log) + ".run").read_text()

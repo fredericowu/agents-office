@@ -179,6 +179,7 @@ def test_silent_without_setup_when_paused_and_when_off(tmp_path, monkeypatch, ho
     assert emitter.load_config(home) is None
 
 
+@pytest.mark.skipif(os.name == "nt", reason="mode bits mean nothing on Windows: its ACL guards the files (test_plugin_windows.py)")
 def test_files_are_private(home):
     assert (home.stat().st_mode & 0o777) == 0o700
     for name in ("config.json", "ingest_token"):
@@ -196,7 +197,7 @@ def test_no_answer_spools_the_same_sealed_bytes_and_drain_sends_them(home, monke
     sent = _capture(monkeypatch, answer="retry")
     assert emitter.run("UserPromptSubmit", payload()) == "spooled"
     files = emitter.spooled(home)
-    assert len(files) == 1 and files[0].read_bytes() == sent[0] and (files[0].stat().st_mode & 0o777) == 0o600
+    assert len(files) == 1 and files[0].read_bytes() == sent[0] and (os.name == "nt" or (files[0].stat().st_mode & 0o777) == 0o600)
     _capture(monkeypatch, answer="ok")
     s = emitter.settings(home, emitter.load_config(home))
     assert emitter.drain(s, deadline_s=0) == {"sent": 1, "dropped": 0, "expired": 0, "left": 0}
@@ -571,13 +572,13 @@ def test_manifest_hooks_and_launchers():
     assert set(hooks) == set(emitter.KIND_OF)
     for event, entries in hooks.items():
         (h,) = entries[0]["hooks"]
-        assert h["command"] == "${CLAUDE_PLUGIN_ROOT}/hooks/emit" and h["args"] == [event]
+        assert h["command"] == f'sh "${{CLAUDE_PLUGIN_ROOT}}/hooks/emit" {event}' and "args" not in h   # shell form: runs under Git Bash on Windows
         assert h.get("async", False) is (event not in emitter.TERMINAL), event
         assert h["timeout"] <= (5 if event == "SessionStart" else 10)
     assert sorted(p.name for p in (PLUGIN / "hooks").iterdir()) == ["emit", "hooks.json", "office"]
     for name in ("emit", "office"):
         f = PLUGIN / "hooks" / name
-        assert os.access(f, os.X_OK) and f.read_text().startswith("#!/bin/sh\n")
+        assert (os.name == "nt" or os.access(f, os.X_OK)) and f.read_text().startswith("#!/bin/sh\n")
     assert not (REPO / "hooks").exists() and not (REPO / ".claude-plugin" / "plugin.json").exists()
     for name in ("README.md", "LICENSE", ".claude-plugin/icon.png", "commands/office.md"):
         assert (PLUGIN / name).is_file(), name
@@ -640,7 +641,7 @@ def test_entry_edges(home, monkeypatch):
     assert emitter.read_payload(io.StringIO('{"a": 1}')) == {"a": 1}
     assert emitter.read_payload(io.StringIO("[1]")) == {}
     assert emitter._size(home / "missing") == 0
-    monkeypatch.setattr(emitter, "detach", lambda: False)
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)
     assert emitter.run("Stop", payload(), inline=False) == "detached"
     monkeypatch.setattr(emitter, "run", lambda *a, **k: 1 / 0)
     monkeypatch.setattr(sys, "stdin", io.StringIO("{}"))

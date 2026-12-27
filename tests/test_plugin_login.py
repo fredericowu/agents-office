@@ -114,7 +114,7 @@ def test_login_happy_path_pending_then_approved(home, key, monkeypatch):
     assert USER in text and f"{URL}/connect.html" in text and "approve only if you just started" in text
     assert "connected  " + URL in text
     f = home / "cloud_token"
-    assert f.read_text() == TOKEN and stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert f.read_text() == TOKEN and (os.name == "nt" or stat.S_IMODE(f.stat().st_mode) == 0o600)
     cfg = emitter.load_config(home)
     assert cfg["mode"] == "cloud" and cfg["cloud"]["url"] == URL and cfg["office"]["name"] == "Desk"
     assert [t.target for t in emitter.targets(home, cfg, {})] == ["cloud"]
@@ -399,7 +399,7 @@ def test_a_waited_session_start_does_no_network_and_prints_one_line(home, monkey
     monkeypatch.setattr(plugin, "_office_call", no_net)
     monkeypatch.setattr(socket, "create_connection", no_net)
     monkeypatch.setattr(emitter, "hub_up", no_net)
-    monkeypatch.setattr(emitter, "detach", lambda: False)   # the caller side of the fork: the child never runs here
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)   # the caller side of the fork: the child never runs here
     t0 = time.monotonic()
     got = emitter.run("SessionStart", payload(), {**os.environ}, inline=False)
     assert got == "detached" and time.monotonic() - t0 < 1.0
@@ -420,7 +420,7 @@ def test_the_detached_child_finishes_the_login_and_delivers_the_session_start(ho
     assert got == "login:ok" and said == [login.OFFER_MESSAGE]
     assert len(office.starts()) == 1 and len(opened) == 1
     assert stamp(home)["state"] == "connected"
-    assert stat.S_IMODE((home / "cloud_token").stat().st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE((home / "cloud_token").stat().st_mode) == 0o600
     assert sent == [("cloud", URL + emitter.INGEST_PATH, sent[0][2])] and sent[0][2] > 0   # one sealed batch, to the office
     info = plugin.status_info(home)
     assert info["mode"] == "cloud" and info["targets"]["cloud"]["token"] == "present"
@@ -473,7 +473,7 @@ def test_an_offline_first_launch_is_offered_again_after_a_day(home, key, monkeyp
 
 
 def test_two_simultaneous_first_launches_offer_one_login(home, monkeypatch, said):
-    monkeypatch.setattr(emitter, "detach", lambda: False)
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)
     barrier = threading.Barrier(8)
     results = []
 
@@ -490,7 +490,7 @@ def test_two_simultaneous_first_launches_offer_one_login(home, monkeypatch, said
 def test_a_held_login_lock_means_silence(home, monkeypatch, said):
     lock = emitter._lock(home / "run" / login.LOCK)
     try:
-        monkeypatch.setattr(emitter, "detach", lambda: pytest.fail("forked"))
+        monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: pytest.fail("spawned"))
         assert emitter.run("SessionStart", payload(), {**os.environ}, inline=False) == "no_setup"
         assert said == [] and not (home / "run" / login.STAMP).exists()
     finally:

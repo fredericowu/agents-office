@@ -20,7 +20,7 @@ Start Claude Code and approve the browser tab that opens once; or run `/agents-o
 
 What is still needed on the machine:
 
-- **Python 3.9 or newer.** Linux has it; macOS has it after `xcode-select --install`. Native Windows is not supported (use WSL).
+- **Python 3.9 or newer.** Linux has it; macOS has it after `xcode-select --install`. On native Windows install it from python.org, and Git for Windows too (the hooks run under Git Bash).
   Without it the plugin sends nothing and says so once a day at session start.
 - **The `cryptography` library, only to seal events.** `/agents-office:office doctor` prints the two commands for your system
   (a venv at `~/.agents-office/venv` holding `cryptography`). The plugin never runs them. Without the library a cloud-hosted
@@ -61,7 +61,7 @@ With no config at all, the first launch offers a one-time device login to the de
 `cloud_url` plugin option replaces it; `mode` set to `off` or `local` turns it off): one browser tab, approve it once. The
 hook makes no network call before Claude continues; a detached process does the login. If it is not approved, one line a day
 points at `/agents-office:office login`. Without a browser: `/agents-office:office login` prints the address and a code.
-Native Windows is not supported (WSL is).
+On native Windows this works the same way (Python and Git for Windows needed). Known limits on native Windows: it is tested on a GitHub-hosted Windows runner (the emitter, the login child, the file locks, the ACL and the launcher under Git Bash), not yet in a real Claude Code session on Windows. If Claude Code runs hooks inside a job object that ends the detached child when the hook process exits, the send of a Stop or SessionStart event could be cut short; that is unverified. Without Git for Windows Claude Code would run the hook in PowerShell, which has no `sh`: the plugin does not support that.
 
 `/agents-office:office disconnect self-hosted|cloud-hosted` stops sending to one of them.
 The session-start hook is the only one that ever prints, and only that line. It makes no network call before Claude

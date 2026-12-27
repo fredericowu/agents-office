@@ -1,4 +1,5 @@
 #!/bin/sh
 # The plugin command behind /agents-office:office: the same launcher as `emit`, in command mode. Output and exit code pass through.
-here=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+self=$(printf '%s' "$0" | tr '\\' '/')
+here=$(cd "$(dirname "$self")" 2>/dev/null && pwd)
 exec sh "$here/emit" --office "$@"

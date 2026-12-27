@@ -51,10 +51,17 @@ class Spool:
     def write(self, blob: bytes) -> Path:
         name = f"{time.time_ns():020d}-{hashlib.sha3_256(blob).hexdigest()[:16]}{SUFFIX}"
         final, tmp = self.dir / name, self.dir / (name + ".tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
         with os.fdopen(fd, "wb") as f:
             f.write(blob)
-        os.replace(tmp, final)  # a reader never sees half a batch
+        for i in range(8):   # a reader never sees half a batch; Windows refuses the rename while a scanner or the drainer has the file open
+            try:
+                os.replace(tmp, final)
+                break
+            except PermissionError:
+                if i == 7:
+                    raise
+                time.sleep(0.02 * (i + 1))
         return final
 
     def files(self) -> list[Path]:
