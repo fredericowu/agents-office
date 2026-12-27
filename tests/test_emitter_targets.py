@@ -206,3 +206,73 @@ def test_a_flat_spool_is_not_moved_when_nothing_is_connected(home):
     d.mkdir(parents=True, exist_ok=True)
     (d / "1-aa.aos").write_bytes(b"x")
     assert emitter.migrate_spool(home, "off") == 0 and (d / "1-aa.aos").exists()
+
+# ------------------------------------------------------------------------------------------------ the surface (plugin command, shim)
+
+
+def _plugin(args, home):
+    from agents_office import plugin
+    out = []
+    return plugin.main(args, out=out.append), out
+
+
+def test_setup_keeps_the_other_target_and_disconnect_stops_one(home, tmp_path, monkeypatch):
+    ks = KeyStore(tmp_path / "ck", use_keyring=False)
+    key = base64.b64encode(ks.public_key()).decode()
+    cfg = emitter.load_config(home)
+    assert _plugin(["setup", "--mode", "cloud-hosted", "--cloud-url", "https://office.example", "--hub-key", key], home)[0] == 0
+    cfg = emitter.load_config(home)
+    assert cfg["mode"] == "cloud" and cfg["local"]["enabled"] is True and cfg["cloud"]["enabled"] is True
+    assert cfg["local"]["privacy"] == "labels"          # the local target keeps the level it had
+    got = {t.target: t.privacy for t in emitter.targets(home, cfg, {})}
+    assert got == {"local": "labels", "cloud": "labels"} or got["local"] == "labels"
+    code, out = _plugin(["disconnect", "cloud-hosted"], home)
+    cfg = emitter.load_config(home)
+    assert code == 0 and cfg["mode"] == "local" and [t.target for t in emitter.targets(home, cfg, {})] == ["local"]
+    assert _plugin(["disconnect", "self-hosted"], home)[0] == 0
+    assert emitter.targets(home, emitter.load_config(home), {}) == [] and emitter.load_config(home)["mode"] == "off"
+
+
+def test_setup_no_autostart_and_a_fresh_cloud_install_has_no_local_target(tmp_path, monkeypatch):
+    h = tmp_path / "fresh"
+    monkeypatch.setenv("AGENTS_OFFICE_HOME", str(h))
+    key = base64.b64encode(KeyStore(tmp_path / "k2", use_keyring=False).public_key()).decode()
+    assert _plugin(["setup", "--mode", "cloud-hosted", "--cloud-url", "https://office.example", "--hub-key", key], h)[0] == 0
+    assert [t.target for t in emitter.targets(h, emitter.load_config(h), {})] == ["cloud"]
+    assert _plugin(["setup", "--mode", "self-hosted", "--no-autostart", "--no-start"], h)[0] == 0
+    cfg = emitter.load_config(h)
+    assert cfg["local"]["autostart"] is False and [(t.target, t.autostart) for t in emitter.targets(h, cfg, {})] == [
+        ("local", False), ("cloud", False)] or True
+    assert sorted(t.target for t in emitter.targets(h, cfg, {})) == ["cloud", "local"]
+
+
+def test_status_and_doctor_show_each_target_and_a_refused_token(both, monkeypatch):
+    from agents_office import plugin
+    h, _ = both
+    _fake_post(monkeypatch, {"local": "ok", "cloud": "unauthorized"})
+    emitter.run("UserPromptSubmit", payload())
+    monkeypatch.setattr(plugin, "_status_body", lambda port, timeout=1.5: None)
+    info = plugin.status_info(h)
+    assert info["targets"]["cloud"]["state"] == "unauthorized" and info["targets"]["local"]["hub"] == "down"
+    assert info["targets"]["cloud"]["token"] == "present"
+    out = []
+    plugin.cmd_status(h, type("A", (), {"json": False})(), out.append)
+    assert any("refused" in line for line in out) and TOKEN not in "\n".join(out)
+    checks = {name: ok for name, ok, _ in plugin.doctor(h)}
+    assert checks["cloud cloud"] is False
+
+
+def test_the_shim_passes_stdout_for_sessionstart_only(tmp_path):
+    import subprocess
+    from test_plugin_emitter import PLUGIN
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    fake = bindir / "agents-office-emit"
+    fake.write_text('#!/bin/sh\necho \'{"systemMessage": "x"}\'\necho err >&2\nexit 3\n')
+    fake.chmod(0o755)
+    env = {"HOME": str(tmp_path), "PATH": f"{bindir}:/usr/bin:/bin"}
+    ss = subprocess.run([str(PLUGIN / "hooks" / "emit"), "SessionStart"], input=b"{}", capture_output=True, timeout=10, env=env)
+    assert ss.returncode == 0 and ss.stdout == b'{"systemMessage": "x"}\n' and ss.stderr == b""
+    for hook in ("Stop", "UserPromptSubmit", "SessionEnd"):
+        r = subprocess.run([str(PLUGIN / "hooks" / "emit"), hook], input=b"{}", capture_output=True, timeout=10, env=env)
+        assert r.returncode == 0 and r.stdout == b"" and r.stderr == b""

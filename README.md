@@ -101,8 +101,8 @@ Installing takes two steps, once per machine. The plugin installs nothing itself
 1. Install the package with `uv` (or `pipx`, same argument):
 
    ```bash
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"   # self-hosted, on this machine (the hub needs the [local] extra)
-   uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"   # self-hosted, on this machine (the hub needs the [local] extra)
+   uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
    ```
 
    These install the wheel attached to the GitHub Release. Once the package is published on PyPI, the short form
@@ -127,7 +127,7 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Self-hosted, step by step**
 
-1. `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
+1. `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
 2. `claude plugin marketplace add https://github.com/fredericowu/agents-office`, then
    `claude plugin install agents-office@agents-office`. Start a new Claude Code session.
 3. Run `/agents-office:office setup`, choose **self-hosted** and give the office name (default `AW's Office`). Setup creates
@@ -138,7 +138,7 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Cloud-hosted, step by step**
 
-1. `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"` (no `[local]` extra needed).
+1. `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (no `[local]` extra needed).
 2. Install the plugin as above and start a new session.
 3. Get the hub URL, an ingest token and the hub's public key (base64) from whoever runs the hub; see `docs/INSTALL.md`.
    Plain `http` is refused so a token never crosses it.
@@ -150,19 +150,40 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
 Cloud-hosted needs the token (step 5); self-hosted needs the `[local]` extra
-(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`). History is not moved between hubs.
+(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`). History is not moved between hubs.
 
 **Verify.** `/agents-office:office status` shows the mode (`local` for self-hosted, `cloud` for cloud-hosted), the hub
 address and token and key presence. `/agents-office:office doctor` prints one line per check and every line should say
 `ok`. Then open the office address and start a session: its figure appears.
 
+### Auto-connect
+
+After setup there is nothing to connect: every Claude Code launch sends to each target you set up. The session-start hook
+returns at once and a detached process does the sending, so a launch is never slowed and never blocked.
+
+- **Both at once.** Setup keeps the other target on. After self-hosted and then cloud-hosted setup, one hook gives one
+  sealed batch to each: project labels to your machine, hashed metadata to the cloud-hosted office. Each target has its own
+  spool and drainer; one being down never affects the other. Stop one with
+  `agents-office-plugin disconnect self-hosted` or `agents-office-plugin disconnect cloud-hosted`.
+- **Self-hosted hub.** By default the hub starts when a session starts and it is not running, and the next hook delivers
+  what was kept. Choose `agents-office-plugin setup --mode self-hosted --no-autostart` to use the hub only when it already
+  answers on `127.0.0.1`: with it down nothing is kept and no process is started, and the next hook after you start it
+  delivers.
+- **Cloud-hosted.** Needs its URL, public key and ingest token once (`claude plugin configure agents-office`, or a `0600`
+  file `~/.agents-office/cloud_token` holding only the token). When the hub is down, batches are kept (sealed) and sent
+  later.
+- **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one
+  line naming the hub's address (the origin of your configured URL, never the token), at most once per 24 h; no other hook
+  prints anything. `/agents-office:office status` and `doctor` show the same at any time. Set a new token to fix it.
+- **Hosted office.** The addresses are https://office.aw.tekflox.com and https://agents-office.aw.tekflox.com.
+
 ### Everyday commands
 
 `/agents-office:office` with no argument prints the address; subcommands are `setup`, `status`, `pause`, `resume`,
-`doctor`, `clear` (end sessions whose figure is stuck) and `key rotate`.
+`doctor`, `clear` (end sessions whose figure is stuck), `disconnect` and `key rotate`.
 
 When the hub is down, events are kept in `~/.agents-office/spool/` (sealed: the hooks can write but not read it) and
-sent when it answers again. Hooks never print and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
+sent when it answers again. Hooks never print (one line at session start when a cloud token was refused, see Auto-connect) and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
 well under 150 ms because a detached child does the sending.
 
 Troubleshooting: `/agents-office:office doctor` names what is broken, including an `agents-office-emit` that is not on
