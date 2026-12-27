@@ -1,7 +1,13 @@
 #!/bin/sh
 # agents-office hook shim. The emitter is the agents-office-emit command of the agents-office package, which the user
 # installs once (uv tool install "agents-office[local] @ <release wheel URL>"). This file installs nothing and builds nothing: when that
-# command is not on PATH it does nothing. It never prints and always exits 0, so a hook never blocks or alters a session.
+# command is not on PATH it does nothing. It always exits 0, so a hook never blocks or alters a session.
+# Every hook is silent. The one exception is SessionStart: its stdout passes through, because the emitter prints there at most one
+# JSON line {"systemMessage": ...} (a refused cloud token, once per 24 h), which Claude Code shows to the user.
 command -v agents-office-emit >/dev/null 2>&1 || exit 0
-agents-office-emit "$@" >/dev/null 2>&1
+if [ "$1" = "SessionStart" ]; then
+  agents-office-emit "$@" 2>/dev/null
+else
+  agents-office-emit "$@" >/dev/null 2>&1
+fi
 exit 0

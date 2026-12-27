@@ -1,6 +1,6 @@
 ---
 description: Open, set up or check the agents-office view of your Claude sessions
-argument-hint: "[setup|status|pause|resume|doctor|clear|key rotate]"
+argument-hint: "[setup|status|disconnect|pause|resume|doctor|clear|key rotate]"
 allowed-tools: Bash, AskUserQuestion
 ---
 
@@ -15,11 +15,11 @@ anything else. Show the user this, as it is, and stop:
 ```text
 agents-office: the agents-office package is not installed. Install it once, in a terminal:
 
-    uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+    uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"
 
-(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"). For a cloud-hosted office only:
+(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"). For a cloud-hosted office only:
 
-    uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+    uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"
 
 (agents-office is not on PyPI yet, so these install the wheel from the GitHub Release.)
 
@@ -41,6 +41,8 @@ What to run:
   2. Ask for the office name. Default: `AW's Office`. At most 40 characters, no `<` or `>`.
   3. Self-hosted: run `agents-office-plugin setup --mode self-hosted --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
      Cloud-hosted: ask for the hub URL (https only) and the hub's public key (base64, from the hub operator), then run `agents-office-plugin setup --mode cloud-hosted --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
-  4. Add `--dj` only if the user asks for the rooftop DJ (off by default). Add `--privacy metadata` only if the user asks for hashed project names.
+  4. Setup keeps the other target on: running it for cloud-hosted after self-hosted (or the reverse) makes every launch send to both. Self-hosted starts its hub when a session starts; add `--no-autostart` only if the user wants the hub used only when it is already running.
+  5. Add `--dj` only if the user asks for the rooftop DJ (off by default). Add `--privacy metadata` only if the user asks for hashed project names.
+- `disconnect`: ask which one (self-hosted or cloud-hosted), then run `agents-office-plugin disconnect self-hosted` or `agents-office-plugin disconnect cloud-hosted`. The other target keeps working.
 - `status`, `pause`, `resume`, `doctor`, `clear`, `key rotate`: run `agents-office-plugin <the same words>`.
 - Anything else: show the list above and stop.

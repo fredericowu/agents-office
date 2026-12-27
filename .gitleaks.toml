@@ -21,6 +21,13 @@ id = "denylist-org-name"
 description = "Private organisation name"
 regex = '''(?i)tek[f]lox'''
 
+  [[rules.allowlists]]
+  description = "The two hosted-office addresses the public docs may name (Auto-connect section)"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^README\.md$''', '''^docs/INSTALL\.md$''']
+  regexes = ['''https://(agents-)?office\.aw\.te[k]flox\.com''']
+
 [[rules]]
 id = "denylist-owner-name"
 description = "Account name outside the repository URL and the license"

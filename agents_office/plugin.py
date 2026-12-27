@@ -7,6 +7,8 @@ on PATH.
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
     agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
     agents-office-plugin setup --mode cloud-hosted --cloud-url https://... --hub-key <base64> [--name N]
+    agents-office-plugin setup --mode self-hosted --no-autostart   # the hub is used only when it is already running
+    agents-office-plugin disconnect self-hosted|cloud-hosted      # stop sending to one target, keep the other
     agents-office-plugin status [--json]
     agents-office-plugin pause | resume
     agents-office-plugin doctor                    exits 1 when anything is broken, naming it
@@ -86,22 +88,36 @@ def wait_ready(port: int, timeout: float = READY_WAIT_S, sleep: Callable[[float]
         sleep(0.2)
 
 
+def _enabled(cfg: dict, target: str) -> bool:
+    sec = cfg.get(target) if isinstance(cfg.get(target), dict) else {}
+    return sec["enabled"] if isinstance(sec.get("enabled"), bool) else cfg.get("mode") == target
+
+
+def _switch_mode(cfg: dict, new: str) -> None:
+    """Make ``new`` the legacy mode without changing what the other target does: its enabled flag and privacy level are written
+    down first, because the legacy ``mode`` and ``privacy.level`` no longer decide them."""
+    old = cfg.get("mode")
+    priv = cfg.setdefault("privacy", {})
+    for tg in ("local", "cloud"):
+        sec = cfg.setdefault(tg, {})
+        if "enabled" not in sec:
+            sec["enabled"] = old == tg
+    if old in ("local", "cloud") and old != new and "privacy" not in cfg[old]:
+        cfg[old]["privacy"] = priv.get("level", "labels")
+    if new in ("local", "cloud") and cfg[new].get("privacy") in emitter.PRIVACY and old != new:
+        priv["level"] = cfg[new]["privacy"]
+    cfg["mode"] = new
+
+
 def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     cfg = _cfg_or_default(root)
     name = clean_tower_name(args.name) if args.name is not None else ""
     if args.name is not None and not name:
         out(f"office name refused (1-40 characters, no markup or control characters); using {emitter.DEFAULT_NAME!r}")
     cfg["office"] = {"name": name or (cfg.get("office") or {}).get("name") or emitter.DEFAULT_NAME}
-    cfg["mode"] = args.mode
-    if args.privacy:
-        cfg.setdefault("privacy", {})["level"] = args.privacy
-    elif args.mode == "cloud" and not emitter.load_config(root):
-        cfg.setdefault("privacy", {})["level"] = "metadata"   # Cloud default: hashed projects, collapsed MCP tool names
-    if args.port:
-        cfg.setdefault("local", {})["port"] = args.port
-    if args.dj is not None:
-        cfg["dj"] = {"enabled": bool(args.dj)}
-    cfg["paused"] = False
+    fresh = not emitter.load_config(root)
+    if fresh:
+        cfg["mode"] = args.mode   # nothing was connected before: no other target to keep
     if args.mode == "cloud":
         if not (args.cloud_url or "").startswith("https://"):
             out("cloud-hosted mode needs --cloud-url https://... (plain http is refused)")
@@ -113,16 +129,38 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
         if len(key) != 1216:   # an X-Wing encapsulation key
             out("cloud-hosted mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
             return 2
-        cfg["cloud"] = {"url": args.cloud_url.rstrip("/"), "hub_key": base64.b64encode(key).decode()}
+    _switch_mode(cfg, args.mode)
+    cfg[args.mode]["enabled"] = True
+    if args.privacy:
+        cfg.setdefault("privacy", {})["level"] = args.privacy
+        cfg[args.mode]["privacy"] = args.privacy
+    elif args.mode == "cloud" and cfg["cloud"].get("privacy") not in emitter.PRIVACY:
+        # Cloud default: hashed projects, collapsed MCP tool names; the self-hosted level was saved on its own target above
+        cfg["cloud"]["privacy"] = cfg.setdefault("privacy", {})["level"] = "metadata"
+    if args.port:
+        cfg.setdefault("local", {})["port"] = args.port
+    if args.dj is not None:
+        cfg["dj"] = {"enabled": bool(args.dj)}
+    cfg["paused"] = False
+    if args.mode == "local":
+        cfg["local"]["autostart"] = True if args.autostart is None else bool(args.autostart)
+    elif args.autostart is not None:
+        cfg.setdefault("local", {})["autostart"] = bool(args.autostart)
+    if args.mode == "cloud":
+        cfg["cloud"] = {**cfg["cloud"], "url": args.cloud_url.rstrip("/"), "hub_key": base64.b64encode(key).decode()}
     emitter.save_config(root, cfg)
     emitter.salt(root)
     out(f"office  {cfg['office']['name']}   mode {cfg['mode']}   privacy {cfg['privacy']['level']}")
+    other = "local" if args.mode == "cloud" else "cloud"
+    if _enabled(cfg, other):
+        out(f"kept    the {'self-hosted' if other == 'local' else 'cloud-hosted'} target stays on; every launch sends to both")
     if args.mode == "cloud":
         out("cloud-hosted   set the token with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
         return 0
     from . import cli
     cli.prepare(_local_cfg(root))
     s = emitter.settings(root, cfg, {})
+    out(f"launch  {'the hub starts by itself when a session starts' if s.autostart else 'the hub is used only when it is already running (--autostart to change)'}")
     if args.no_start:
         out(f"hub     not started (--no-start); run `python -m agents_office hub --data-dir {root} serve`")
         return 0
@@ -136,6 +174,28 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     if args.open:
         webbrowser.open(_url(cfg))
     return 0 if got == "ok" else 1
+
+
+def cmd_disconnect(root: Path, args, out) -> int:
+    cfg = emitter.load_config(root)
+    if cfg is None:
+        out("not set up yet: run `/agents-office:office setup`")
+        return 1
+    target = {"self-hosted": "local", "cloud-hosted": "cloud"}[args.target]
+    if not _enabled(cfg, target):
+        out(f"{args.target} is not connected")
+        return 0
+    rest = "cloud" if target == "local" else "local"
+    _switch_mode(cfg, rest if _enabled(cfg, rest) else "off")
+    cfg[target]["enabled"] = False
+    if target == "cloud":
+        (root / "cloud_token").unlink(missing_ok=True)
+    emitter.save_config(root, cfg)
+    out(f"disconnected {args.target}; " + (f"events still go to {'cloud-hosted' if rest == 'cloud' else 'self-hosted'}"
+                                          if cfg["mode"] != "off" else "nothing is sent now (mode off)"))
+    if target == "cloud":
+        out("the token set with `claude plugin configure agents-office` stays in Claude's storage: clear cloud_token there")
+    return 0
 
 
 def self_test(s: emitter.Settings) -> str:
@@ -162,13 +222,30 @@ def status_info(root: Path) -> dict:
     if cfg is None:
         return {"setup": False, "home": str(root)}
     s = emitter.settings(root, cfg, os.environ)
-    body = _status_body(s.port) if s.mode == "local" else None
+    tgs = emitter.targets(root, cfg, os.environ)
+    state = emitter.read_status(root).get("targets") or {}
+    per = {}
+    for t in tgs:
+        st = state.get(t.target) if isinstance(state.get(t.target), dict) else {}
+        body = _status_body(t.port) if t.target == "local" else None
+        per[t.target] = {
+            "privacy": t.privacy, "state": st.get("state", "unknown"), "last_ok": st.get("last_ok"),
+            "origin": st.get("origin") or (emitter.origin(t.url) if t.target == "cloud" else f"http://127.0.0.1:{t.port}"),
+            "autostart": t.autostart if t.target == "local" else None,
+            "hub": ("running" if body is not None else "down") if t.target == "local" else "n/a",
+            # the plugin option exists only in hook processes: a token seen working there is "accepted"
+            "token": "present" if t.token else ("accepted" if st.get("state") == "ok" and t.target == "cloud" else
+                                                 ("n/a" if t.target == "local" else "absent")),
+            "public_key": "present" if t.public_key else "absent", "spooled": len(emitter.spooled(root, t.target)),
+        }
     sessions = root / "run" / "sessions"
+    body = _status_body(s.port) if s.mode == "local" else None
     return {
         "setup": True, "home": str(root), "mode": s.mode, "office": (cfg.get("office") or {}).get("name", ""), "privacy": s.privacy,
         "paused": s.paused, "url": _url(cfg), "hub": "running" if body is not None else ("n/a" if s.mode != "local" else "down"),
         "token": "present" if s.token else "absent", "public_key": "present" if s.public_key else "absent",
         "spooled": len(emitter.spooled(root)), "sessions": len(list(sessions.iterdir())) if sessions.is_dir() else 0,
+        "targets": per,
     }
 
 
@@ -181,9 +258,20 @@ def cmd_status(root: Path, args, out) -> int:
         out("not set up yet: run `/agents-office:office setup`")
         return 1
     out(f"office   {info['office']}   mode {info['mode']}   privacy {info['privacy']}{'   PAUSED' if info['paused'] else ''}")
-    out(f"hub      {info['hub']}   {info['url']}")
-    out(f"emitter  token {info['token']}, public key {info['public_key']}, {info['spooled']} batch(es) spooled, "
-        f"{info['sessions']} open session(s)")
+    names = {"local": "self-hosted", "cloud": "cloud-hosted"}
+    for tg, v in info["targets"].items():
+        line = f"{names[tg]:<13}{v['state']}   {v['origin']}   privacy {v['privacy']}   {v['spooled']} batch(es) spooled"
+        if tg == "local":
+            line += f"   hub {v['hub']}   autostart {'on' if v['autostart'] else 'off'}"
+        else:
+            line += f"   token {v['token']}"
+        out(line)
+        if v["state"] == "unauthorized":
+            out("             the token was refused: run `claude plugin configure agents-office` to set a new one"
+                if tg == "cloud" else "             the hub refused the token: run `/agents-office:office setup`")
+    if not info["targets"]:
+        out("targets  none: nothing is sent (mode off)")
+    out(f"emitter  {info['sessions']} open session(s)")
     return 0
 
 
@@ -238,20 +326,38 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
     except OSError:
         pass
     s = emitter.settings(root, cfg, os.environ)
-    checks.append(("public key", s.public_key is not None, "present" if s.public_key else "missing (start the hub, or setup)"))
-    checks.append(("token", bool(s.token), "present" if s.token else
-                   ("missing: start the hub" if mode == "local" else "missing: `claude plugin configure agents-office`")))
-    if mode == "local":
+    tgs = emitter.targets(root, cfg, os.environ)
+    state = emitter.read_status(root).get("targets") or {}
+    for tg in tgs:
+        pre = f"{tg.target} " if len(tgs) > 1 else ""
+        checks.append((pre + "public key", tg.public_key is not None,
+                       "present" if tg.public_key else "missing (start the hub, or setup)"))
+        st = state.get(tg.target) if isinstance(state.get(tg.target), dict) else {}
+        if tg.target == "cloud":
+            tok_ok = bool(tg.token) or st.get("state") == "ok"
+            checks.append((pre + "token", tok_ok, "present" if tg.token else ("accepted by the hub" if tok_ok else
+                           "missing: `claude plugin configure agents-office`")))
+            f = root / "cloud_token"
+            if f.is_file() and f.stat().st_mode & 0o077:
+                checks.append(("cloud_token", False, f"{f} must be 0600 (it is ignored until then)"))
+            checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: set a new one with "
+                           "`claude plugin configure agents-office`" if st.get("state") == "unauthorized" else
+                           f"{st.get('state', 'no send recorded yet')} ({st.get('origin') or emitter.origin(tg.url)})"))
+        else:
+            checks.append((pre + "token", bool(tg.token), "present" if tg.token else "missing: start the hub"))
+    if any(tg.target == "local" for tg in tgs):
+        ls = next(tg for tg in tgs if tg.target == "local")
         try:
             import fastapi  # noqa: F401
             import uvicorn  # noqa: F401
             checks.append(("hub deps", True, "fastapi, uvicorn"))
         except ImportError:
             checks.append(("hub deps", False, f"fastapi/uvicorn missing: uv tool install --force \"agents-office[local] @ {release_wheel_url()}\""))
-        body = _status_body(s.port)
-        checks.append(("hub", body is not None, f"127.0.0.1:{s.port} {'answers' if body is not None else 'does not answer'}"))
-        if body is not None and s.public_key is not None and s.token:
-            got = self_test(s)
+        body = _status_body(ls.port)
+        checks.append(("hub", body is not None, f"127.0.0.1:{ls.port} {'answers' if body is not None else 'does not answer'}"
+                       + ("" if ls.autostart or body is not None else " (autostart off: start it with `agents-office hub serve`)")))
+        if body is not None and ls.public_key is not None and ls.token:
+            got = self_test(ls)
             checks.append(("ingest", got == "ok", f"sealed self-test: {got}"))
     n = len(emitter.spooled(root))
     checks.append(("spool", n == 0, f"{n} batch(es) waiting" if n else "empty"))
@@ -315,7 +421,12 @@ def parser() -> argparse.ArgumentParser:
     st.add_argument("--hub-key")
     st.add_argument("--open", action="store_true")
     st.add_argument("--no-start", action="store_true")
+    st.add_argument("--autostart", action=argparse.BooleanOptionalAction, default=None,
+                    help="self-hosted: start the hub when a session starts and it is not running (default: on)")
     st.set_defaults(fn=cmd_setup)
+    dc = sub.add_parser("disconnect")
+    dc.add_argument("target", choices=("self-hosted", "cloud-hosted"))
+    dc.set_defaults(fn=cmd_disconnect)
     s2 = sub.add_parser("status")
     s2.add_argument("--json", action="store_true")
     s2.set_defaults(fn=cmd_status)
