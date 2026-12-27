@@ -107,7 +107,7 @@ def test_a_non_https_address_is_refused_before_any_request(home, monkeypatch, ur
 
 
 @pytest.mark.parametrize("status,words", [
-    (401, "older than 10 minutes"), (403, "403"), (404, "cloud connect turned on"), (503, "still good"),
+    (401, "older than 10 minutes"), (403, "403"), (404, "cloud connect turned on"), (503, "make a new code"),
     (500, "try again"), (0, "did not answer"), (418, "unexpected answer"),
 ])
 def test_each_failure_is_one_readable_line_and_writes_nothing(home, monkeypatch, status, words):
@@ -174,8 +174,24 @@ def setup_argv(*extra):
     return ["setup", "--mode", "cloud-hosted", "--cloud-url", URL, *extra]
 
 
+def saved_office(home, url=URL):
+    home.mkdir(parents=True, exist_ok=True)
+    cfg = plugin._cfg_or_default(home)
+    cfg.setdefault("cloud", {})["url"] = url
+    emitter.save_config(home, cfg)
+
+
+def test_setup_never_sends_the_stored_token_to_a_different_office(home, monkeypatch):
+    saved_office(home)
+    emitter.write_private(home / "cloud_token", TOKEN)
+    office = Office({})
+    monkeypatch.setattr(plugin, "_office_call", office)
+    rc, out = run(["setup", "--mode", "cloud-hosted", "--cloud-url", "https://other.example.com"])
+    assert rc == 2 and office.calls == [] and len(out) == 1 and TOKEN not in out[0] and "connect" in out[0]
+
+
 def test_setup_without_a_hub_key_fetches_it_with_the_stored_token(home, key, monkeypatch):
-    home.mkdir(parents=True)
+    saved_office(home)
     emitter.write_private(home / "cloud_token", TOKEN)
     office = Office({("GET", "/ingest/v1/key"): (200, {"key_id": "ab", "public_key": base64.b64encode(key).decode(), "accepted": []})})
     monkeypatch.setattr(plugin, "_office_call", office)
@@ -187,6 +203,7 @@ def test_setup_without_a_hub_key_fetches_it_with_the_stored_token(home, key, mon
 
 
 def test_setup_fetch_uses_the_env_token_too(home, key, monkeypatch):
+    saved_office(home)
     monkeypatch.setenv("CLAUDE_PLUGIN_OPTION_CLOUD_TOKEN", ENV_TOKEN)
     office = Office({("GET", "/ingest/v1/key"): (200, {"public_key": base64.b64encode(key).decode()})})
     monkeypatch.setattr(plugin, "_office_call", office)
@@ -195,12 +212,12 @@ def test_setup_fetch_uses_the_env_token_too(home, key, monkeypatch):
 
 @pytest.mark.parametrize("status,words", [(401, "refused the stored token"), (403, "403"), (0, "did not answer"), (503, "try again")])
 def test_setup_fetch_failures_are_one_line_exit_2_and_save_nothing(home, monkeypatch, status, words):
-    home.mkdir(parents=True)
+    saved_office(home)
     emitter.write_private(home / "cloud_token", TOKEN)
     monkeypatch.setattr(plugin, "_office_call", Office({("GET", "/ingest/v1/key"): (status, {})}))
     rc, out = run(setup_argv())
     assert rc == 2 and len(out) == 1 and words in out[0] and TOKEN not in out[0]
-    assert not (home / "config.json").exists()
+    assert emitter.load_config(home)["cloud"].get("hub_key") in (None, "")
 
 
 def test_setup_without_key_or_token_says_to_connect_and_never_calls_out(home, monkeypatch):

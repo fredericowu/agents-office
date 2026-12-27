@@ -202,7 +202,7 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
         out("connect: the code was refused: it is wrong, already used or older than 10 minutes. Make a new one on the office's connect page")
         return 1
     if status != 200:
-        out(_refused(status, "connect") + (" (the code is still good)" if status >= 500 else ""))
+        out(_refused(status, "connect") + (" (if it is refused next time, make a new code)" if status >= 500 else ""))
         return 1
     token, key = doc.get("token"), _hub_key(doc.get("public_key"))
     if not isinstance(token, str) or not token.startswith("awoi_") or not key:
@@ -265,6 +265,11 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
                 out("cloud-hosted mode needs --hub-key: the hub's public key, base64 (1216 bytes decoded)")
                 return 2
         else:
+            saved = (cfg.get("cloud") or {}).get("url")
+            if not saved or emitter.origin(args.cloud_url) != emitter.origin(saved):
+                out("cloud-hosted setup without --hub-key only talks to the office you connected; "
+                    "run `agents-office-plugin connect <url> <code>` for this one, or pass --hub-key")
+                return 2
             got, err = _fetch_key(args.cloud_url.rstrip("/"), emitter.cloud_token(root, os.environ))
             if got is None:
                 out(err)

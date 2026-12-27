@@ -295,7 +295,7 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 | `hub ... does not answer` | The port is busy or the hub failed to start. Read `~/.agents-office/run/hub.log`; try `setup --port 9500`. |
 | `token missing` in cloud-hosted mode | Run `agents-office-plugin connect <url> <code>` with a code from the office's connect page, or `claude plugin configure agents-office` and set `cloud_token`. |
 | `connect: the code was refused` | The code is wrong, already used or older than 10 minutes. Make a new one on the connect page. |
-| `connect: ... (the code is still good)` | The office was busy or unreachable. Run the same command again. |
+| `connect: ... (if it is refused next time, make a new code)` | The office was busy or unreachable. Run the same command again; if it says the code is wrong or used, make a new one on the connect page. |
 | `cloud-hosted mode needs --cloud-url https://...` | The URL must be `https://`. |
 | `cloud-hosted mode needs --hub-key` | The key must be the base64 `public_key` from `/ingest/v1/key` (1216 bytes decoded), or run `connect` first and leave `--hub-key` out. |
 | Spool shows waiting batches | The hub was unreachable. They are sealed and sent when it answers. When cloud-hosted, check the URL and token. |
