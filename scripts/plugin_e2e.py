@@ -154,6 +154,9 @@ def main(argv: list[str]) -> int:
             print("e2e: the login child did not connect; files under the data dir:", sorted(str(x.relative_to(home)) for x in home.rglob("*")))
             job = {"kind": "login", "base": Office.base, "hook": "SessionStart", "payload": {"session_id": "e2e-session-0001", "cwd": "/p", "source": "startup"}, "now_us": 1}
             code = "import json, sys; from agents_office import emitter; emitter.run_job(json.load(sys.stdin))"
+            for name in ("run/job.log", "run/login.json"):
+                f = home / name
+                print(f"e2e: {name}:", f.read_text(errors="replace")[-1500:] if f.is_file() else "(missing)")
             r2 = subprocess.run([py, "-c", code], input=json.dumps(job).encode(), capture_output=True, timeout=120,
                                 env={**env, "PYTHONPATH": str(EMIT.parent.parent / "lib"), "AGENTS_OFFICE_PYTHON": py})
             print("e2e: foreground run:", r2.returncode, r2.stdout.decode(errors="replace")[-800:], r2.stderr.decode(errors="replace")[-1500:])

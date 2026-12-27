@@ -98,29 +98,6 @@ jobs:
           python -m venv "$RUNNER_TEMP/plain"
           PATH="$RUNNER_TEMP/plain/Scripts:$PATH" python -c "import sys; print(sys.executable)"
           PATH="$RUNNER_TEMP/plain/Scripts:$PATH" python scripts/plugin_e2e.py
-      - name: DIAG (temporary)
-        if: failure()
-        run: |
-          python -m venv "$RUNNER_TEMP/plain2" || true
-          "$RUNNER_TEMP/plain2/Scripts/python.exe" - <<'PY'
-          import subprocess, sys, os, time, tempfile, json
-          d = tempfile.mkdtemp()
-          def spawn(label, exe, flags, stdin):
-              out = os.path.join(d, label)
-              code = f"import sys; open(r'{out}', 'w').write('exe=' + sys.executable + ' stdin=' + repr(sys.stdin.read()))"
-              p = subprocess.Popen([exe, "-c", code], stdin=subprocess.PIPE if stdin else subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
-              if stdin:
-                  p.stdin.write(b"hello"); p.stdin.close()
-              for _ in range(50):
-                  if os.path.exists(out): break
-                  time.sleep(0.1)
-              print(label, "->", open(out).read() if os.path.exists(out) else "NO OUTPUT")
-          F = 0x8 | 0x200 | 0x08000000
-          for name, exe in (("venv", sys.executable), ("base", sys.base_exec_prefix + "\\python.exe")):
-              for fl, fn in ((F, "detached"), (0, "plain")):
-                  spawn(f"{name}-{fn}-stdin", exe, fl, True)
-          PY
       - name: Experiment, PowerShell only (no Git for Windows on PATH)
         # Why the shell-form hooks need Git for Windows: with it off PATH, Claude Code would run the command in PowerShell, which has no sh.
         shell: pwsh
