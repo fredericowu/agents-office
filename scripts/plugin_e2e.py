@@ -148,7 +148,16 @@ def main(argv: list[str]) -> int:
         assert r.returncode == 0, r
         line = json.loads(r.stdout.decode().strip().splitlines()[0])
         assert "systemMessage" in line and "hosted office" in line["systemMessage"], r.stdout
-        _wait(lambda: (home / "cloud_token").is_file() and (home / "config.json").is_file(), "the login child to connect this machine")
+        try:
+            _wait(lambda: (home / "cloud_token").is_file() and (home / "config.json").is_file(), "the login child to connect this machine")
+        except AssertionError:   # say what the child saw: its stdio is /dev/null by design, so run its job here, in the foreground
+            print("e2e: the login child did not connect; files under the data dir:", sorted(str(x.relative_to(home)) for x in home.rglob("*")))
+            job = {"kind": "login", "base": Office.base, "hook": "SessionStart", "payload": {"session_id": "e2e-session-0001", "cwd": "/p", "source": "startup"}, "now_us": 1}
+            code = "import json, sys; from agents_office import emitter; emitter.run_job(json.load(sys.stdin))"
+            r2 = subprocess.run([py, "-c", code], input=json.dumps(job).encode(), capture_output=True, timeout=120,
+                                env={**env, "PYTHONPATH": str(EMIT.parent.parent / "lib"), "AGENTS_OFFICE_PYTHON": py})
+            print("e2e: foreground run:", r2.returncode, r2.stdout.decode(errors="replace")[-800:], r2.stderr.decode(errors="replace")[-1500:])
+            raise
         print("e2e: 1 ok  SessionStart printed the offer and the login connected this machine (no package, no pip)")
 
         r = _hook(env, "UserPromptSubmit")
