@@ -27,8 +27,8 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ### Self-hosted, step by step
 
-1. Install the package with the `[local]` extra (use the GitHub Release wheel line in step 1 below until PyPI exists):
-   `uv tool install "agents-office[local]"`.
+1. Install the package with the `[local]` extra (the GitHub Release wheel, as in step 1 below):
+   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
 2. In Claude Code, install the plugin:
    `/plugin marketplace add https://github.com/fredericowu/agents-office`, then
    `/plugin install agents-office@agents-office`. Start a new session.
@@ -40,7 +40,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ### Cloud-hosted, step by step
 
-1. Install the plain package: `uv tool install agents-office` (or the GitHub Release wheel without `[local]`, step 1 below).
+1. Install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
 2. Install the plugin as in step 2 above and start a new session.
 3. Get three things from whoever runs the hub: its URL (`https://HUB.example.com`), an ingest token
    (`awoi_<id>_<secret>`) and the hub public key (base64). Section 3 below shows how to fetch the key.
@@ -54,7 +54,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
 line above. Name, privacy level and the other settings are kept. Going to cloud-hosted still needs the token (step 5);
-going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local]"`). Setup only changes where
+going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`). Setup only changes where
 new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
 
 ### Verify
@@ -70,17 +70,14 @@ new events go: it does not move history from one hub to the other. To stop sendi
 In a terminal, once per machine:
 
 ```bash
-uv tool install "agents-office[local]"     # self-hosted, on this machine: the hub needs the [local] extra
-uv tool install agents-office              # cloud-hosted only: no self-hosted hub, smaller install
+uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"   # self-hosted, on this machine: the hub needs the [local] extra
+uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
 ```
 
-`pipx install "agents-office[local]"` works the same way.
+`pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"` works the same way.
 
-Until the package is on PyPI, install the wheel attached to the GitHub Release instead:
-
-```bash
-uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
-```
+These commands install the wheel attached to the GitHub Release. The package is not on PyPI yet; once it is, the short
+forms `uv tool install "agents-office[local]"` and `uv tool install agents-office` will work too.
 
 Each release also carries a `SHA256SUMS` file for its wheel and sdist. Pick another version by changing both `v0.2.2`
 and `0.2.2` in the URL; the [releases page](https://github.com/fredericowu/agents-office/releases) lists them.
@@ -254,12 +251,12 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local]"` (until the PyPI release, the GitHub Release line in step 1), then start a new session. |
+| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"` (the GitHub Release line in step 1), then start a new session. |
 | `hooks FAIL` | `agents-office-emit` is not on the `PATH` Claude Code sees, so the hooks send nothing. Run `uv tool update-shell` (or `pipx ensurepath`) and restart Claude Code. |
 | `old venv` | `~/.agents-office/venv` is left from an older plugin that built its own venv. It is no longer used; delete it. |
-| `crypto FAIL` | The installed `cryptography` lacks ML-KEM. Reinstall: `uv tool install --force "agents-office[local]"`. |
+| `crypto FAIL` | The installed `cryptography` lacks ML-KEM. Reinstall: `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`. |
 | `ImportError: cannot import name 'mlkem'` during setup | A `PYTHONPATH` from another Python install is shadowing the package. Run Claude Code from a shell where `PYTHONPATH` is unset (`env -u PYTHONPATH claude`). |
-| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local]"`. |
+| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`. |
 | `hub ... does not answer` | The port is busy or the hub failed to start. Read `~/.agents-office/run/hub.log`; try `setup --port 9500`. |
 | `token missing` in cloud-hosted mode | Run `claude plugin configure agents-office` and set `cloud_token`. |
 | `cloud-hosted mode needs --cloud-url https://...` | The URL must be `https://`. |

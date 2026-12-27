@@ -19,7 +19,7 @@ web = ["fastapi"]
 re2 = ["google-re2"]
 # Private-key custody in the OS keyring (agents_office.seal.keys); a key file works without it.
 keyring = ["keyring"]
-# The local office the Claude plugin runs (hub + HTTP server): uv tool install "agents-office[local]".
+# The local office the Claude plugin runs (hub + HTTP server): uv tool install "agents-office[local] @ <release wheel URL>" (see README).
 local = ["fastapi", "uvicorn", "keyring; sys_platform == 'darwin'"]
 test = ["pytest>=8", "pytest-cov>=5.0", "fastapi", "httpx", "uvicorn", "google-re2"]
 
