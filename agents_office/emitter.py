@@ -25,7 +25,8 @@ Order: an event's ``seq`` is the wall clock in microseconds taken as this module
 sorts a session's events in the order Claude fired the hooks, across the separate processes.
 
 Files, all under ``$AGENTS_OFFICE_HOME`` (default ``~/.agents-office``, dir 0700, files 0600): ``config.json`` (no secrets),
-``salt``, ``ingest_token`` and ``hub_public.key`` (written by the local hub), ``spool/`` (sealed batches), ``run/`` (locks, the
+``salt``, ``ingest_token``, ``cloud_token`` (optional, 0600) and ``hub_public.key`` (written by the local hub), ``spool/<target>/``
+(sealed batches of the local and cloud targets), ``run/`` (``status.json``: per target ok/down/unauthorized, no secrets; locks, the
 hub log, and per session the open tool uses the watcher needs; removed at the end of the turn or session).
 
 Pure standard library plus ``agents_office.seal`` (imported only in the process that seals): no hub, no FastAPI.
@@ -172,6 +173,8 @@ class Settings:
     exclude: frozenset = frozenset()
     max_bytes: int = 10 * 1024 * 1024
     max_age_s: float = 24 * 3600.0
+    target: str = ""            # "local" or "cloud": the spool folder and the status entry of this destination
+    autostart: bool = False     # local only: start the hub when nothing listens (off: the hub is used only when it is already up)
 
 
 def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
@@ -195,7 +198,7 @@ def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
         cloud = cfg.get("cloud") if isinstance(cfg.get("cloud"), dict) else {}
         base = str(cloud.get("url") or "").rstrip("/")
         url = base + INGEST_PATH if base.startswith("https://") else ""   # https only: a token never crosses plain http
-        token = env.get("CLAUDE_PLUGIN_OPTION_CLOUD_TOKEN", "").strip()
+        token = cloud_token(root, env)
         try:
             pk = base64.b64decode(cloud.get("hub_key") or "", validate=True) or None
         except (ValueError, TypeError):
@@ -203,10 +206,59 @@ def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
     aliases = priv.get("aliases") if isinstance(priv.get("aliases"), dict) else {}
     exclude = priv.get("exclude_projects") if isinstance(priv.get("exclude_projects"), list) else []
     return Settings(root=root, mode=mode, privacy=level, paused=cfg.get("paused") is True, url=url, token=token, public_key=pk,
-                    port=port, aliases={str(k): str(v) for k, v in aliases.items()},
+                    port=port, target=mode if mode in ("local", "cloud") else "", autostart=_autostart(cfg, mode), aliases={str(k): str(v) for k, v in aliases.items()},
                     exclude=frozenset(str(x) for x in exclude),
                     max_bytes=int(spool.get("max_mb", 10) or 10) * 1024 * 1024,
                     max_age_s=float(spool.get("max_age_h", 24) or 24) * 3600.0)
+
+
+def _autostart(cfg: dict, mode: str) -> bool:
+    local = cfg.get("local") if isinstance(cfg.get("local"), dict) else {}
+    return local["autostart"] if isinstance(local.get("autostart"), bool) else mode == "local"
+
+
+def cloud_token(root: Path, env: dict | None = None) -> str:
+    """The cloud ingest token: the plugin option (hook processes only), else the 0600 file ``cloud_token`` in the data dir. A file
+    readable by group or others is ignored. Standard library only: no keyring on the hook path."""
+    env = os.environ if env is None else env
+    tok = env.get("CLAUDE_PLUGIN_OPTION_CLOUD_TOKEN", "").strip()
+    if tok:
+        return tok
+    p = root / "cloud_token"
+    try:
+        if p.stat().st_mode & 0o077:
+            return ""
+    except OSError:
+        return ""
+    return _read_text(p)
+
+
+def targets(root: Path, cfg: dict, env: dict | None = None) -> list[Settings]:
+    """Every destination this install sends to, each with its own privacy level. The legacy ``mode`` decides a target that has no
+    ``enabled`` flag: an untouched v0.2.2 config gives exactly the one target it always had. ``mode`` off gives none."""
+    env = os.environ if env is None else env
+    base = settings(root, cfg, env)
+    if base.mode == "off":
+        return []
+    priv = cfg.get("privacy") if isinstance(cfg.get("privacy"), dict) else {}
+    out: list[Settings] = []
+    for name in ("local", "cloud"):
+        sec = cfg.get(name) if isinstance(cfg.get(name), dict) else {}
+        on = sec["enabled"] if isinstance(sec.get("enabled"), bool) else base.mode == name
+        if not on:
+            continue
+        if name == base.mode:
+            s = base
+        else:
+            m = {**cfg, "mode": name}
+            e = {k: v for k, v in env.items() if k not in ("CLAUDE_PLUGIN_OPTION_MODE", "CLAUDE_PLUGIN_OPTION_PRIVACY")}
+            s = settings(root, m, e)
+            level = sec.get("privacy") or ("metadata" if name == "cloud" else "labels")
+            s.privacy = level if level in PRIVACY else "metadata"
+            s.autostart = _autostart(cfg, base.mode)
+        s.target = name
+        out.append(s)
+    return out
 
 
 def _read_text(p: Path) -> str:
@@ -290,7 +342,8 @@ def batch(events: list[dict]) -> bytes:
 
 
 def post(s: Settings, body: bytes, timeout: float = POST_TIMEOUT_S) -> str:
-    """POST one sealed batch. ``"ok"``, ``"drop"`` (refused for good: bad token, key or batch) or ``"retry"`` (no answer, 429, 5xx)."""
+    """POST one sealed batch. ``"ok"``, ``"unauthorized"`` (401/403: the token is refused), ``"drop"`` (refused for good: bad key
+    or batch) or ``"retry"`` (no answer, 429, 5xx)."""
     if not s.url or not s.token:
         return "retry"
     req = urllib.request.Request(s.url, data=body, method="POST", headers={
@@ -300,6 +353,8 @@ def post(s: Settings, body: bytes, timeout: float = POST_TIMEOUT_S) -> str:
             r.read(4096)
             return "ok" if 200 <= r.status < 300 else "retry"
     except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return "unauthorized"
         return "retry" if exc.code in (404, 408, 421, 429) or exc.code >= 500 else "drop"
     except (urllib.error.URLError, OSError, ValueError):
         return "retry"
@@ -312,13 +367,30 @@ def seal_batch(s: Settings, events: list[dict]) -> bytes | None:
     return Sealer(s.public_key).seal(batch(events))
 
 
-def spool_dir(root: Path) -> Path:
-    return root / "spool"
+def spool_dir(root: Path, target: str = "") -> Path:
+    return root / "spool" / target if target else root / "spool"
+
+
+def migrate_spool(root: Path, target: str) -> int:
+    """Move the flat spool files of an older version into ``spool/<target>/`` (once: afterwards nothing is flat). Returns how many."""
+    flat = sorted(spool_dir(root).glob("*.aos")) if spool_dir(root).is_dir() else []
+    if not flat or not target:
+        return 0
+    dest = spool_dir(root, target)
+    _private_dir(dest)
+    n = 0
+    for f in flat:
+        try:
+            os.replace(f, dest / f.name)
+            n += 1
+        except OSError:
+            pass
+    return n
 
 
 def spool_write(s: Settings, blob: bytes) -> None:
     from .seal import Spool
-    sp = Spool(spool_dir(s.root))
+    sp = Spool(spool_dir(s.root, s.target))
     sp.write(blob)
     files = sp.files()
     total = sum(_size(f) for f in files)
@@ -336,25 +408,41 @@ def _size(p: Path) -> int:
         return 0
 
 
-def spooled(root: Path) -> list[Path]:
+def spooled(root: Path, target: str | None = None) -> list[Path]:
+    """The spooled batches of ``target``, or of every target (and any flat file of an older version) when ``None``."""
+    if target:
+        d = spool_dir(root, target)
+        return sorted(d.glob("*.aos")) if d.is_dir() else []
     d = spool_dir(root)
-    return sorted(d.glob("*.aos")) if d.is_dir() else []
+    return sorted(d.glob("*.aos")) + sorted(d.glob("*/*.aos")) if d.is_dir() else []
 
 
 def deliver(s: Settings, events: list[dict], *, ensure: Callable[[Settings], None] | None = None) -> str:
-    """Seal and post ``events``; spool them when the hub does not answer. Returns what happened: ok, spooled, dropped, no_key."""
+    """Seal and post ``events``; spool them when the hub does not answer. Returns what happened: ok, spooled, dropped, no_key,
+    unauthorized (the token is refused: recorded in ``run/status.json``, not spooled) or down (a local hub that is not running
+    and is not auto-started: nothing is sealed, spooled or spawned)."""
+    if s.target == "local" and not s.autostart and not hub_up(s.port):
+        _record(s, "down")
+        return "down"
+    if s.target == "cloud" and _cloud_paused(s):
+        return "unauthorized"   # refused a moment ago: not asked again before the retry interval is over
     blob = seal_batch(s, events)
     if blob is None:
         return "no_key"
     got = post(s, blob)
     if got == "ok":
-        if spooled(s.root):
+        _record(s, "ok")
+        if spooled(s.root, s.target):
             spawn_drain(s)
         return "ok"
+    if got == "unauthorized":
+        _record(s, "unauthorized")
+        return "unauthorized"
     if got == "drop":
         return "dropped"
+    _record(s, "down")
     spool_write(s, blob)
-    if s.mode == "local" and ensure is not None:
+    if s.target == "local" and s.autostart and ensure is not None:
         ensure(s)
     spawn_drain(s)
     return "spooled"
@@ -365,14 +453,14 @@ def drain(s: Settings, deadline_s: float = DRAIN_DEADLINE_S, clock: Callable[[],
     """Re-post every spooled batch, oldest first, until the spool is empty or the hub stays silent past the deadline. One drainer at
     a time (a lock file): a second one returns at once."""
     counts = {"sent": 0, "dropped": 0, "expired": 0, "left": 0}
-    lock = _lock(s.root / "run" / "drain.lock")
+    lock = _lock(s.root / "run" / (f"drain-{s.target}.lock" if s.target else "drain.lock"))
     if lock is None:
         return {**counts, "busy": True}
     try:
         end = clock() + deadline_s
         backoff = 0.25
         while True:
-            files = spooled(s.root)
+            files = spooled(s.root, s.target)
             if not files:
                 break
             f = files[0]
@@ -385,7 +473,12 @@ def drain(s: Settings, deadline_s: float = DRAIN_DEADLINE_S, clock: Callable[[],
                 f.unlink(missing_ok=True)
                 counts["expired"] += 1
                 continue
+            if s.target == "cloud" and _cloud_paused(s):
+                break
             got = post(s, blob)
+            if got == "unauthorized":
+                _record(s, "unauthorized")
+                break   # every batch would be refused: they stay until the token is fixed (or they expire)
             if got in ("ok", "drop"):
                 f.unlink(missing_ok=True)
                 counts["sent" if got == "ok" else "dropped"] += 1
@@ -395,7 +488,7 @@ def drain(s: Settings, deadline_s: float = DRAIN_DEADLINE_S, clock: Callable[[],
                 break
             sleep(backoff)
             backoff = min(backoff * 2, 2.0)
-        counts["left"] = len(spooled(s.root))
+        counts["left"] = len(spooled(s.root, s.target))
         return counts
     finally:
         os.close(lock)
@@ -410,6 +503,96 @@ def _lock(path: Path) -> int | None:
         os.close(fd)
         return None
     return fd
+
+
+# ------------------------------------------------------------------------------------------------ status
+
+STATUS_FILE = "status.json"
+CLOUD_RETRY_S = 300.0        # a cloud target whose token was refused is asked again at most this often
+HINT_EVERY_S = 24 * 3600.0   # the one-line hint about a refused token is shown at most this often
+
+
+def status_path(root: Path) -> Path:
+    return root / "run" / STATUS_FILE
+
+
+def read_status(root: Path) -> dict:
+    """``run/status.json``: per target ``state`` (ok, down, unauthorized), ``since``, ``last_attempt`` and the ``origin`` of its URL,
+    plus ``hint_at``. Never a token."""
+    try:
+        doc = json.loads(status_path(root).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def origin(url: str) -> str:
+    """``scheme://host[:port]`` of a URL: what the hint names. Never a path, a query or credentials."""
+    m = re.match(r"^(https?)://(?:[^/@]*@)?([^/?#]+)", url or "")
+    return f"{m.group(1)}://{m.group(2)}" if m else ""
+
+
+def update_status(root: Path, fn: Callable[[dict], None]) -> None:
+    """Read-modify-write ``run/status.json`` under a lock; best effort (a failure never disturbs a hook)."""
+    try:
+        _private_dir(root / "run")
+        fd = os.open(root / "run" / "status.lock", os.O_WRONLY | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            doc = read_status(root)
+            fn(doc)
+            write_private(status_path(root), json.dumps(doc, indent=2, sort_keys=True) + "\n")
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
+def _record(s: Settings, state: str) -> None:
+    now = time.time()
+    shown = origin(s.url) if s.target == "cloud" else f"http://127.0.0.1:{s.port}"
+
+    def apply(doc: dict) -> None:
+        tg = doc.setdefault("targets", {})
+        cur = tg.get(s.target) if isinstance(tg.get(s.target), dict) else {}
+        since = cur.get("since", now) if cur.get("state") == state else now
+        tg[s.target] = {"state": state, "since": since, "last_attempt": now, "origin": shown,
+                        "last_ok": now if state == "ok" else cur.get("last_ok")}
+    update_status(s.root, apply)
+
+
+def _cloud_paused(s: Settings) -> bool:
+    cur = (read_status(s.root).get("targets") or {}).get(s.target)
+    if not isinstance(cur, dict) or cur.get("state") != "unauthorized":
+        return False
+    try:
+        return time.time() - float(cur.get("last_attempt", 0)) < CLOUD_RETRY_S
+    except (TypeError, ValueError):
+        return False
+
+
+def refused_hint(root: Path, now: float | None = None) -> str | None:
+    """The one line for the user when a target's token is refused and no hint was shown for 24 h; marks it shown. ``None`` otherwise."""
+    now = time.time() if now is None else now
+    doc = read_status(root)
+    bad = [(n, v) for n, v in sorted((doc.get("targets") or {}).items()) if isinstance(v, dict) and v.get("state") == "unauthorized"]
+    if not bad:
+        return None
+    try:
+        if now - float(doc.get("hint_at", 0)) < HINT_EVERY_S:
+            return None
+    except (TypeError, ValueError):
+        pass
+    parts = []
+    for n, v in bad:
+        where = re.sub(r"[^A-Za-z0-9:/._\[\]-]", "", str(v.get("origin") or ""))[:100]
+        if n == "cloud":
+            parts.append(f"the cloud-hosted office {where} refused the ingest token: run `claude plugin configure agents-office` "
+                         "to set a new one")
+        else:
+            parts.append(f"the self-hosted hub {where} refused the ingest token: run `/agents-office:office setup`")
+    update_status(root, lambda d: d.__setitem__("hint_at", now))
+    return "agents-office: " + "; ".join(parts) + ". `/agents-office:office status` shows details."
 
 
 # ------------------------------------------------------------------------------------------------ detached processes
@@ -448,7 +631,7 @@ def spawn_drain(s: Settings) -> None:
     if os.environ.get("AGENTS_OFFICE_INLINE"):   # tests: run in this process
         drain(s, deadline_s=0.0)
         return
-    _spawn(["-m", "agents_office.emitter", "--drain"])
+    _spawn(["-m", "agents_office.emitter", "--drain", s.target] if s.target else ["-m", "agents_office.emitter", "--drain"])
 
 
 def hub_up(port: int, timeout: float = 0.2) -> bool:
@@ -461,7 +644,7 @@ def hub_up(port: int, timeout: float = 0.2) -> bool:
 
 def ensure_hub(s: Settings) -> bool:
     """Start the local hub when nothing listens on its port. True when a start was attempted."""
-    if s.mode != "local" or hub_up(s.port):
+    if s.target != "local" or hub_up(s.port):
         return False
     stamp = s.root / "run" / "hub.spawn"
     try:
@@ -606,37 +789,71 @@ def read_payload(stream) -> dict:
 
 
 def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = None, inline: bool | None = None) -> str:
-    """One hook. Returns what happened (for tests and ``doctor``); the process entry ignores it and exits 0."""
+    """One hook. Returns what happened (for tests and ``doctor``); the process entry ignores it and exits 0. With several targets:
+    ``ok`` when every one was ok, else the first outcome that was not."""
     env = os.environ if env is None else env
     root = home(env)
     cfg = load_config(root)
     if cfg is None:
         return "no_setup"
-    s = settings(root, cfg, env)
-    if s.mode == "off" or s.paused:
+    base = settings(root, cfg, env)
+    if base.mode == "off" or base.paused:
+        return "off"
+    tgs = targets(root, cfg, env)
+    if not tgs:
         return "off"
     key = salt(root)
     seq = now_us if now_us is not None else T0_US
-    ev = build_event(hook, payload, s, key, seq, seq // 1000)
-    if ev is None:
+    evs = [(s, build_event(hook, payload, s, key, seq, seq // 1000)) for s in tgs]
+    evs = [(s, ev) for s, ev in evs if ev is not None]
+    if not evs:
         return "ignored"
-    if s.mode == "local":
-        track(s, hook, payload, ev)
+    for s, ev in evs:
+        if s.target == "local":
+            track(s, hook, payload, ev)
+            break
+    if hook == "SessionStart" and payload.get("source") in ("startup", "resume"):
+        _print_hint(root)   # before detach(): this is the one line a hook prints, and the only one the user sees
     inline = bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline
     if hook in TERMINAL and not inline:
         if not detach():
             return "detached"
         try:   # pragma: no cover - the detached grandchild (covered by the subprocess tests)
-            _send(s, hook, ev)
+            _send_all(evs, hook, base.mode)
         finally:   # pragma: no cover
             os._exit(0)
-    return _send(s, hook, ev)
+    return _send_all(evs, hook, base.mode)
+
+
+def _print_hint(root: Path) -> None:
+    """Print ``{"systemMessage": ...}`` (one JSON object) when a token was refused and no hint was shown for 24 h. SessionStart
+    plain stdout would go into the model's context; this field is shown to the user only. Reads one file, no network."""
+    try:
+        line = refused_hint(root)
+        if line:
+            sys.stdout.write(json.dumps({"systemMessage": line}) + "\n")
+            sys.stdout.flush()
+    except Exception:  # noqa: BLE001 - never fail the hook
+        pass
+
+
+def _send_all(evs: list[tuple[Settings, dict]], hook: str, legacy: str = "") -> str:
+    outcomes = []
+    if legacy:
+        migrate_spool(evs[0][0].root, legacy)
+    for s, ev in evs:
+        try:
+            outcomes.append(_send(s, hook, ev))
+        except Exception:  # noqa: BLE001 - one failing target never affects the other
+            outcomes.append("error")
+    return next((o for o in outcomes if o != "ok"), "ok")
 
 
 def _send(s: Settings, hook: str, ev: dict) -> str:
-    if hook == "SessionStart" and s.mode == "local":
+    if hook == "SessionStart" and s.target == "local":
         prune_sessions(s.root)
-        ensure_hub(s)
+        if s.autostart:
+            ensure_hub(s)
     return deliver(s, [ev], ensure=ensure_hub)
 
 
@@ -648,7 +865,14 @@ def main(argv: list[str] | None = None) -> int:
             cfg = load_config(root)
             if cfg is not None:
                 s = settings(root, cfg)
+                want = argv[1] if len(argv) > 1 and argv[1] in ("local", "cloud") else None
+                tg = {x.target: x for x in targets(root, cfg)}
+                if want and argv[0] == "--drain":
+                    s = tg.get(want, s)
+                elif argv[0] == "--watch" and "local" in tg:
+                    s = tg["local"]
                 if argv[0] == "--drain":
+                    migrate_spool(root, settings(root, cfg).mode)
                     drain(s)
                 elif len(argv) > 1 and re.fullmatch(r"[0-9a-f]{8,64}", argv[1]):
                     watch(s, argv[1], salt(root))

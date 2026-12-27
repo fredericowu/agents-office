@@ -217,7 +217,7 @@ def test_drain_drops_refused_and_expired_batches_backs_off_and_runs_once(home, m
     emitter.spool_write(s, b"x")
     monkeypatch.setattr(emitter, "post", lambda s, b, timeout=0: "retry")
     assert emitter.drain(s, deadline_s=0)["left"] == 1
-    held = emitter._lock(home / "run" / "drain.lock")
+    held = emitter._lock(home / "run" / "drain-local.lock")
     try:
         assert emitter.drain(s).get("busy") is True
     finally:
@@ -444,7 +444,7 @@ def test_spawned_helpers_run_detached(home, monkeypatch):
     emitter.spawn_drain(s)
     emitter.spawn_watch(s, "abc")
     emitter._spawn(["-c", "pass"], log=home / "run" / "x.log")
-    assert [a[0][1:] for a, k in calls] == [["-m", "agents_office.emitter", "--drain"],
+    assert [a[0][1:] for a, k in calls] == [["-m", "agents_office.emitter", "--drain", "local"],
                                              ["-m", "agents_office.emitter", "--watch", "abc"], ["-c", "pass"]]
     assert all(k["start_new_session"] for a, k in calls)
 
@@ -478,7 +478,9 @@ def test_post_maps_answers(home, monkeypatch):
         def read(self, n):
             return b""
 
-    for result, want in ((R(200), "ok"), (R(302), "retry"), (urllib.error.HTTPError("u", 401, "", {}, None), "drop"),
+    for result, want in ((R(200), "ok"), (R(302), "retry"), (urllib.error.HTTPError("u", 401, "", {}, None), "unauthorized"),
+                         (urllib.error.HTTPError("u", 403, "", {}, None), "unauthorized"),
+                         (urllib.error.HTTPError("u", 400, "", {}, None), "drop"),
                          (urllib.error.HTTPError("u", 429, "", {}, None), "retry"),
                          (urllib.error.HTTPError("u", 503, "", {}, None), "retry"), (OSError("refused"), "retry")):
         def fake(req, timeout, _r=result):
