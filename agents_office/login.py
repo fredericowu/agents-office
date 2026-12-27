@@ -311,6 +311,7 @@ def background(root: Path, env: dict, base: str, hook: str, payload: dict, now_u
     from . import emitter
     lock = emitter._lock(root / "run" / LOCK)
     if lock is None:
+        _write_stamp(root, state="retry_later", offered_at=time.time())   # a manual login took the lock first: offer again later
         return "locked"
     try:
         try:
@@ -347,6 +348,9 @@ def session_start(root: Path, payload: dict, env: dict, now_us: int | None, inli
     if st is not None and st.get("state") == "offered" and now - float(st.get("offered_at") or 0) > MAX_WAIT_S + OFFER_GRACE_S:
         _write_stamp(root, state="pending", hint_at=0)   # the child died or lost the lock: remind instead of staying silent
         st = read_stamp(root)
+    if st is not None and st.get("state") == "offered" and now - float(st.get("offered_at") or 0) > MAX_WAIT_S + 60:
+        _write_stamp(root, state="pending")   # the child died while waiting (reboot, kill): remind, as for any login not approved
+        st["state"] = "pending"
     if st is None:
         probe = emitter._lock(root / "run" / LOCK)
         if probe is None:

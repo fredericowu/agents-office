@@ -459,6 +459,28 @@ def test_cloud_off_and_unavailable_are_silent_after_the_offer(home, key, monkeyp
     assert emitter.run("SessionStart", payload(), {**os.environ}) == "no_setup" and len(said) == 1   # never a reminder line
 
 
+def test_an_offered_stamp_whose_child_died_becomes_a_reminder(home, said):
+    (home / "run").mkdir(parents=True)
+    now = time.time()
+    (home / "run" / login.STAMP).write_text(json.dumps({"state": "offered", "offered_at": now - 3 * 86400, "hint_at": now - 3 * 86400}))
+    assert emitter.run("SessionStart", payload(), {**os.environ}) == "login_hint"
+    assert len(said) == 1 and "/agents-office:office login" in said[0] and stamp(home)["state"] == "pending"
+    # a flow that is still inside its 10 minutes is left alone
+    (home / "run" / login.STAMP).write_text(json.dumps({"state": "offered", "offered_at": now - 60, "hint_at": now - 3 * 86400}))
+    assert emitter.run("SessionStart", payload(), {**os.environ}) == "no_setup" and len(said) == 1
+
+
+def test_a_child_that_loses_the_lock_leaves_a_retry_not_a_stuck_offer(home, monkeypatch, said):
+    monkeypatch.setattr(plugin, "_office_call", lambda *a, **k: pytest.fail("called the office"))
+    (home / "run").mkdir(parents=True)
+    lock = emitter._lock(home / "run" / login.LOCK)
+    try:
+        assert login.background(home, {**os.environ}, URL, "SessionStart", payload(), None) == "locked"
+    finally:
+        os.close(lock)
+    assert stamp(home)["state"] == "retry_later"
+
+
 def test_an_offline_first_launch_is_offered_again_after_a_day(home, key, monkeypatch, said):
     office = FakeOffice(key, start=(0, {}))
     monkeypatch.setattr(plugin, "_office_call", office)
