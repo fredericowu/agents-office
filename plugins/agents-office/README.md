@@ -12,10 +12,10 @@ install yourself.
 1. Install the package (Python 3.11 or newer). Use `uv`, or `pipx` with the same argument:
 
    ```bash
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"
    ```
 
-   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
+   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`.
    These install the wheel from the GitHub Release; the package is not on PyPI yet.
 
 2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
@@ -34,9 +34,11 @@ It never runs it for you.
 ## Self-hosted or cloud-hosted
 
 - **Self-hosted**: the hub runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
-- **Cloud-hosted**: the hub is run by the service, and your sessions report to it. Setup asks for the hub's `https://` URL
-  and its public key; the ingest token is set with `claude plugin configure agents-office` (`cloud_token`) and is kept in
-  Claude's secure storage. Default privacy level: `metadata`.
+- **Cloud-hosted**: the hub is run by the service, and your sessions report to it. Open the office's connect page, copy the
+  command and run it in a terminal: `agents-office-plugin connect https://OFFICE.example.com <connect code>` (the code is
+  single-use). The token is stored in a `0600` file and never printed; then start a session. Without a connect page, setup asks for
+  the hub's `https://` URL and public key and the token is set with `claude plugin configure agents-office` (`cloud_token`).
+  Default privacy level: `metadata`.
 
 Step-by-step setup for each, how to switch and how to verify:
 <https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md#choose-self-hosted-or-cloud-hosted>.
@@ -50,7 +52,7 @@ spool. One being down never affects the other.
 - **Self-hosted** starts its hub when a session starts and it is not running (turn off with
   `agents-office-plugin setup --mode self-hosted --no-autostart`: the hub is then used only when it is already up, and
   nothing is kept for it while it is not).
-- **Cloud-hosted** needs its URL, public key and token once. If the hub refuses the token, the next session start shows
+- **Cloud-hosted** needs its URL, public key and token once (`connect` sets all three). If the hub refuses the token, the next session start shows
   one line (at most once per 24 h) naming the hub's address; `/agents-office:office status` shows it at any time.
 
 `/agents-office:office disconnect self-hosted|cloud-hosted` stops sending to one of them.

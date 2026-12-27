@@ -103,8 +103,8 @@ Installing takes two steps, once per machine. The plugin installs nothing itself
 1. Install the package with `uv` (or `pipx`, same argument):
 
    ```bash
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"   # self-hosted, on this machine (the hub needs the [local] extra)
-   uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"   # self-hosted, on this machine (the hub needs the [local] extra)
+   uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
    ```
 
    These install the wheel attached to the GitHub Release. Once the package is published on PyPI, the short form
@@ -129,7 +129,7 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Self-hosted, step by step**
 
-1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
+1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`.
 2. `claude plugin marketplace add https://github.com/fredericowu/agents-office`, then
    `claude plugin install agents-office@agents-office`. Start a new Claude Code session.
 3. Run `/agents-office:office setup`, choose **self-hosted** and give the office name (default `AW's Office`). Setup creates
@@ -140,19 +140,18 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Cloud-hosted, step by step**
 
-1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (no `[local]` extra needed).
-2. Install the plugin as above and start a new session.
-3. Get the hub URL, an ingest token and the hub's public key (base64) from whoever runs the hub; see `docs/INSTALL.md`.
-   Plain `http` is refused so a token never crosses it.
-4. Run `/agents-office:office setup`, choose **cloud-hosted**, then give the name, URL and public key. From a terminal:
-   `agents-office-plugin setup --mode cloud-hosted --name 'My Office' --cloud-url 'https://HUB.example.com' --hub-key '<base64 public key>'`.
-5. In a terminal run `claude plugin configure agents-office` and fill `cloud_token` with `<your ingest token>`. The token
-   is kept in Claude's secure storage and is never typed into chat or written to the config file.
-6. Open the hub's own address in a browser.
+1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"` (no `[local]` extra needed).
+2. Install the plugin as above.
+3. Open the office's connect page in a browser and copy the command it shows.
+4. Paste it in a terminal: `agents-office-plugin connect https://OFFICE.example.com <connect code>`. The code is single-use and
+   valid for 10 minutes; it is exchanged for a token that is stored in `~/.agents-office/cloud_token` (mode `0600`), never printed
+   and never written to the config file. Plain `http` is refused so a code or token never crosses it.
+5. Start a new Claude Code session.
+6. Open the office's own address in a browser.
 
 **Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
-Cloud-hosted needs the token (step 5); self-hosted needs the `[local]` extra
-(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`). History is not moved between hubs.
+Cloud-hosted needs the token (step 4); self-hosted needs the `[local]` extra
+(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`). History is not moved between hubs.
 
 **Verify.** `/agents-office:office status` shows the mode (`local` for self-hosted, `cloud` for cloud-hosted), the hub
 address and token and key presence. `/agents-office:office doctor` prints one line per check and every line should say
@@ -171,7 +170,7 @@ returns at once and a detached process does the sending, so a launch is never sl
   what was kept. Choose `agents-office-plugin setup --mode self-hosted --no-autostart` to use the hub only when it already
   answers on `127.0.0.1`: with it down nothing is kept and no process is started, and the next hook after you start it
   delivers.
-- **Cloud-hosted.** Needs its URL, public key and ingest token once (`claude plugin configure agents-office`, or a `0600`
+- **Cloud-hosted.** Needs its URL, public key and ingest token once (`agents-office-plugin connect`, or `claude plugin configure agents-office`, or a `0600`
   file `~/.agents-office/cloud_token` holding only the token). When the hub is down, batches are kept (sealed) and sent
   later.
 - **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one

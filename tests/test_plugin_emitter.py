@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # The agents-office repo is this root, or export/agents-office/ in the repo that exports it. The plugin is its own folder.
 REPO = ROOT if (ROOT / ".claude-plugin" / "marketplace.json").is_file() else ROOT / "export" / "agents-office"
 PLUGIN = REPO / "plugins" / "agents-office"
-INSTALL_LINE = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"'
+INSTALL_LINE = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"'
 
 CANARIES = ("PROMPT-CANARY", "INPUT-CANARY", "OUTPUT-CANARY", "ERROR-CANARY", "ASSISTANT-CANARY", "NOTE-CANARY",
             "TRANSCRIPT-CANARY", "SECRETDIR-CANARY", "SESSION-CANARY", "AGENTID-CANARY", "TOOLUSE-CANARY", "ANSWER-CANARY")
