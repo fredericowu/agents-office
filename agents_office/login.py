@@ -39,6 +39,7 @@ MAX_INTERVAL_S = 30.0
 BAD_ANSWERS_MAX = 5          # consecutive answers the contract does not name, then the poll gives up
 HINT_EVERY_S = 24 * 3600.0   # a login that was offered and not approved is mentioned at most this often
 RETRY_AFTER_S = 24 * 3600.0  # a first-run start that got no usable answer (offline, 429, 503) is offered again after this long
+OFFER_GRACE_S = 120   # an "offered" stamp older than MAX_WAIT_S plus this has no live child behind it
 STAMP = "login.json"
 LOCK = "login.lock"
 
@@ -142,6 +143,10 @@ def poll(base: str, st: Started, call: Callable, sleep: Callable[[float], None] 
             bad = 0
         elif status == 400 and err == "expired_token":
             return "expired", {}
+        elif status == 400 and err == "access_denied":
+            return "denied", {}
+        elif status == 400 and err == "slow_down":
+            interval = min(interval * 2, MAX_INTERVAL_S)
         elif status == 404:
             return "cloud_off", {}
         elif status == 429:
@@ -162,6 +167,8 @@ def _say_failure(reason: str, status: int, out: Callable[[str], None]) -> None:
         out("login: the office's answer was not a valid login; nothing was opened")
     elif reason == "expired":
         out("login: the code expired or was already used; run login again")
+    elif reason == "denied":
+        out("login: the request was denied in the browser; run login again if that was a mistake")
     elif reason == "timeout":
         out("login: not approved within 10 minutes; run login again")
     elif reason == "cloud_off":
@@ -337,6 +344,9 @@ def session_start(root: Path, payload: dict, env: dict, now_us: int | None, inli
         stale = stamp_path(root)
         stale.unlink(missing_ok=True)
         st = None
+    if st is not None and st.get("state") == "offered" and now - float(st.get("offered_at") or 0) > MAX_WAIT_S + OFFER_GRACE_S:
+        _write_stamp(root, state="pending", hint_at=0)   # the child died or lost the lock: remind instead of staying silent
+        st = read_stamp(root)
     if st is None:
         probe = emitter._lock(root / "run" / LOCK)
         if probe is None:

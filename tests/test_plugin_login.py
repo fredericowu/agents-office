@@ -149,6 +149,37 @@ def test_login_expired_saves_nothing(home, key, monkeypatch):
     nothing_written(home)
 
 
+def test_login_denied_stops_at_once(home, key, monkeypatch):
+    office = FakeOffice(key, token=(400, {"error": "access_denied"}))
+    monkeypatch.setattr(plugin, "_office_call", office)
+    rc, out = run(["login", URL, "--no-browser"])
+    assert rc == 1 and any("denied" in line for line in out) and len(office.polls()) == 1
+    nothing_written(home)
+
+
+def test_a_400_slow_down_backs_the_interval_off(key):
+    answers = iter([(400, {"error": "slow_down"}), (400, {"error": "slow_down"}), (200, {"token": TOKEN})])
+    sleeps = []
+    st = login.Started(DEVICE, USER, URL + "/connect.html", 3.0, 600.0)
+    got, _ = login.poll(URL, st, lambda *a, **k: next(answers), sleeps.append, lambda: 0.0)
+    assert got == "ok" and sleeps == [3.0, 6.0, 12.0]
+
+
+def test_an_offered_stamp_with_no_live_child_becomes_a_reminder(home, key, monkeypatch, said):
+    office = FakeOffice(key)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    login._claim(home, time.time() - login.MAX_WAIT_S - login.OFFER_GRACE_S - 5)   # the child died: nothing moved it on
+    assert emitter.run("SessionStart", payload(), {**os.environ}) == "login_hint"
+    assert len(said) == 1 and "/agents-office:office login" in said[0] and not office.calls
+    assert stamp(home)["state"] == "pending"
+
+
+def test_a_fresh_offered_stamp_is_left_alone(home, key, monkeypatch, said):
+    monkeypatch.setattr(plugin, "_office_call", FakeOffice(key))
+    login._claim(home, time.time())
+    assert emitter.run("SessionStart", payload(), {**os.environ}) == "no_setup" and not said
+
+
 @pytest.mark.parametrize("answer,words", [
     ((404, {}), "cloud connect turned on"), ((429, {"error": "slow_down"}), "too many logins"),
     ((503, {"error": "busy"}), "busy or unavailable"), ((0, {}), "did not answer"), ((403, {"error": "origin_refused"}), "403"),
