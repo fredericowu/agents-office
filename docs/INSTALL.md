@@ -68,7 +68,7 @@ returns at once and a detached process does the sending, so a launch is never sl
 - **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one
   line naming the hub's address (the origin of your configured URL, never the token), at most once per 24 h; no other hook
   prints anything. `/agents-office:office status` and `doctor` show the same at any time. Set a new token to fix it.
-- **Hosted office.** The addresses are https://office.aw.tekflox.com and https://agents-office.aw.tekflox.com.
+- **Hosted office.** The address is https://OFFICE.example.com (placeholder; the operator of the hosted office gives you the real address).
 
 ### Switch between them
 
