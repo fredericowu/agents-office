@@ -361,6 +361,7 @@ def test_a_self_hosted_setup_without_the_package_says_what_to_install(tmp_path, 
     monkeypatch.delattr(agents_office, "cli", raising=False)
     monkeypatch.setitem(sys.modules, "agents_office.cli", None)   # the plugin's own copy has no cli module
     out = []
+    monkeypatch.setattr(plugin.shutil, "which", lambda name: None)   # a CI machine has the console script on PATH: not this test
     from agents_office import emitter
     emitter.save_config(tmp_path, {**emitter.default_config(), "mode": "local"})
     assert plugin.cmd_key_rotate(tmp_path, None, out.append) == 1

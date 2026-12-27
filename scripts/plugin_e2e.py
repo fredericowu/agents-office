@@ -134,11 +134,16 @@ def main(argv: list[str]) -> int:
         assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
         _wait(lambda: Office.log, "a delivered batch")
         got = Office.log[-1]
-        assert got["ctype"] == "application/json" and got["auth"] == f"Bearer {TOKEN}", got["ctype"]
-        events = json.loads(got["body"])["events"]
-        assert events and events[0]["kind"] == "prompt", events
-        assert "e2e-project" not in got["body"].decode() and "e2e-session-0001" not in got["body"].decode()   # hashed at privacy metadata
-        print("e2e: 2 ok  a later hook delivered one unsealed JSON batch (the office advertised plain)")
+        has_crypto = subprocess.run([str(bindir / "python3"), "-c", "import cryptography"], capture_output=True).returncode == 0
+        if has_crypto:   # a Python that already has the library (a test machine): the batch is sealed from the start
+            assert sealed and got["ctype"] == "application/octet-stream", got["ctype"]
+            print("e2e: 2 ok  this machine's python3 already has cryptography: the delivered batch is sealed")
+        else:
+            assert got["ctype"] == "application/json" and got["auth"] == f"Bearer {TOKEN}", got["ctype"]
+            events = json.loads(got["body"])["events"]
+            assert events and events[0]["kind"] == "prompt", events
+            assert "e2e-project" not in got["body"].decode() and "e2e-session-0001" not in got["body"].decode()   # hashed at privacy metadata
+            print("e2e: 2 ok  a later hook delivered one unsealed JSON batch (the office advertised plain)")
 
         if sealed:
             venv = home / "venv" / "bin"
