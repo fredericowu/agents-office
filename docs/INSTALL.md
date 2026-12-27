@@ -14,9 +14,8 @@ nothing and never runs `pip`, `uv` or `venv`; where it needs something from you,
 ## Requirements
 
 - Claude Code 2.1.275 or later.
-- Python 3.9 or newer. Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Windows needs an install from
-  python.org. Without it the plugin sends nothing and says so once a day at session start.
-- macOS or Linux (WSL, or Git Bash on Windows, also run the POSIX launcher; native Windows is untested).
+- Python 3.9 or newer. Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Native Windows is not supported (use WSL). Without it the plugin sends nothing and says so once a day at session start.
+- macOS, Linux or WSL. Native Windows is not supported.
 - Only for sealing: the `cryptography` library, in `~/.agents-office/venv` (see 2).
 - Only for a self-hosted hub: the package with `[local]`, installed with [`uv`](https://docs.astral.sh/uv/getting-started/installation/) or `pipx`. Network access to GitHub for that one install. The plugin itself fetches nothing.
 
@@ -47,7 +46,7 @@ with `/plugin marketplace update agents-office`. From a terminal the same steps 
 `claude --plugin-dir /path/to/agents-office/plugins/agents-office`.
 
 The hooks run `hooks/emit`, which picks the first Python 3.9 or newer from: `$AGENTS_OFFICE_PYTHON`, `~/.agents-office/venv`, `python3`,
-`python`, `py -3`, and remembers the choice in `~/.agents-office/run/python`. It then runs the plugin's bundled code. No package is
+and `python`, and remembers the choice in `~/.agents-office/run/python`. It then runs the plugin's bundled code. No package is
 involved, even when one is installed: the plugin always runs its own copy, so there is one version on the machine.
 
 ## 2. Optional: the package for a self-hosted hub, and sealing
@@ -61,7 +60,6 @@ python3 -m venv ~/.agents-office/venv
 ~/.agents-office/venv/bin/python -m pip install "cryptography>=47,<49"
 ```
 
-(on Windows: `py -3 -m venv %USERPROFILE%\.agents-office\venv`, then `%USERPROFILE%\.agents-office\venv\Scripts\python.exe -m pip install "cryptography>=47,<49"`.)
 Run them yourself in a terminal; the plugin never does. The next hook uses that venv's Python and sends sealed batches, with no other change.
 
 **The package, for a self-hosted hub only.** In a terminal, once per machine:
@@ -308,7 +306,7 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 
 | Symptom | Likely cause and fix |
 |---|---|
-| The plugin sends nothing and said "Python 3.9 or newer is needed" | No Python 3.9 or newer was found. Install one (macOS: `xcode-select --install`; Windows: python.org), or point `AGENTS_OFFICE_PYTHON` at one, then start a new session. Delete `~/.agents-office/run/python` if the launcher keeps an old choice. |
+| The plugin sends nothing and said "Python 3.9 or newer is needed" | No Python 3.9 or newer was found. Install one (macOS: `xcode-select --install`), or point `AGENTS_OFFICE_PYTHON` at one, then start a new session. Delete `~/.agents-office/run/python` if the launcher keeps an old choice. |
 | `crypto` says sealing is off | The launcher's Python has no usable `cryptography` (47 or newer, with ML-KEM). Run the two commands `doctor` prints for your system (venv at `~/.agents-office/venv`, then `pip install "cryptography>=47,<49"` into it). The plugin never runs them. |
 | `ImportError: cannot import name 'mlkem'` | The Python in use has an older `cryptography`. Use the sealing venv above, or `AGENTS_OFFICE_PYTHON`. |
 | `hub package FAIL` or "a self-hosted office needs the agents-office package" | Only self-hosted needs the package. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` (step 2), then `/agents-office:office setup` again. |

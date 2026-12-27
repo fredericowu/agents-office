@@ -11,7 +11,7 @@ office. This plugin never installs anything.
 The user's arguments: `$ARGUMENTS`
 
 Below, `office` stands for `${CLAUDE_PLUGIN_ROOT}/hooks/office`. If it prints that Python 3.9 or newer is needed, show that line to the
-user as it is and stop: Linux has Python, macOS gets it with `xcode-select --install`, Windows needs an install from python.org.
+user as it is and stop: Linux has Python, macOS gets it with `xcode-select --install`. Native Windows is not supported (use WSL).
 
 Two things need more than the plugin, and the plugin never runs their commands; `office doctor` prints them for the user's machine:
 

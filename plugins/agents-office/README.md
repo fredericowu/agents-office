@@ -20,7 +20,7 @@ Start Claude Code and approve the browser tab that opens once; or run `/agents-o
 
 What is still needed on the machine:
 
-- **Python 3.9 or newer.** Linux has it; macOS has it after `xcode-select --install`; Windows needs an install from python.org.
+- **Python 3.9 or newer.** Linux has it; macOS has it after `xcode-select --install`. Native Windows is not supported (use WSL).
   Without it the plugin sends nothing and says so once a day at session start.
 - **The `cryptography` library, only to seal events.** `/agents-office:office doctor` prints the two commands for your system
   (a venv at `~/.agents-office/venv` holding `cryptography`). The plugin never runs them. Without the library a cloud-hosted

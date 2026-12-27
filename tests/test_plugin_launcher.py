@@ -411,3 +411,22 @@ def test_the_entry_script_puts_its_folder_first_on_the_path_and_on_pythonpath_fo
     assert entry.main(["nothing"]) == 0
     assert sys.path[0] == str(LIB) and sys.path.count(str(LIB)) == 1
     assert os.environ["PYTHONPATH"] == os.pathsep.join([str(LIB), "/other"])   # a child's `-m agents_office.emitter` finds this copy first
+
+
+def test_on_native_windows_the_entry_says_so_instead_of_failing_silently(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("plugin_entry_nt", LIB / "entry.py")
+    entry = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(entry)
+    monkeypatch.setattr(entry.os, "name", "nt")
+    monkeypatch.setenv("AGENTS_OFFICE_HOME", str(tmp_path))
+    assert entry.main(["emit", "SessionStart"]) == 0
+    msg = json.loads(capsys.readouterr().out)["systemMessage"]
+    assert "native Windows" in msg and "WSL" in msg and "—" not in msg
+    assert entry.main(["emit", "SessionStart"]) == 0 and capsys.readouterr().out == ""   # once a day
+    assert entry.main(["emit", "Stop"]) == 0 and capsys.readouterr().out == ""
+    assert entry.main(["office", "status"]) == 1 and "WSL" in capsys.readouterr().err
+
+
+def test_the_launcher_does_not_advertise_windows():
+    text = EMIT.read_text()
+    assert "py -3" not in text and "Scripts" not in text and "python.org" not in text

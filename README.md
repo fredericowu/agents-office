@@ -108,9 +108,9 @@ from a session. That is the whole setup.
 
 What is still needed on a machine, and nothing else:
 
-- **Python 3.9 or newer.** Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Windows needs a
-  Python install from python.org. Without one the plugin sends nothing and says so once a day at session start. The launcher is
-  a POSIX shell script: Linux, macOS, WSL, or Git Bash on Windows (native Windows is untested).
+- **Python 3.9 or newer.** Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Native Windows is not supported (use WSL): the emitter
+  needs POSIX fork and file locks, and the plugin says so once a day instead of failing silently. Without a Python the plugin sends nothing and
+  says so once a day at session start. The launcher is a POSIX shell script.
 - **The `cryptography` library, only to seal events.** Run `/agents-office:office doctor`: it prints the two commands for your
   system (create `~/.agents-office/venv`, then `pip install "cryptography>=47,<49"` into it). The plugin never runs them. After
   that the next hook sends sealed batches, with no other change. Without the library a cloud-hosted office that says it accepts
