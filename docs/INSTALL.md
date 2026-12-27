@@ -2,10 +2,10 @@
 
 This guide takes a clean machine to a running office. Pick one path:
 
-- **Self-hosted**: the hub runs on your machine, on `127.0.0.1`. Nothing leaves it. Start here.
-- **Cloud-hosted**: the hub is run by the service (or by someone for you), and your sessions report to it with a URL and a token.
+- **Cloud-hosted**: the hub is run by the service (or by someone for you), and your sessions report to it. Nothing to run yourself.
+- **Self-hosted**: the hub runs on your machine, on `127.0.0.1`. Nothing leaves it.
 
-Either way (step-by-step for each is in [Choose self-hosted or cloud-hosted](#choose-self-hosted-or-cloud-hosted)) you install the `agents-office` package and the Claude Code plugin, then run `/agents-office:office setup` once.
+Either way you do the same four things in this order: install the package ([1](#1-install-the-package)), install the plugin ([2](#2-install-the-plugin)), choose a mode ([Choose self-hosted or cloud-hosted](#choose-self-hosted-or-cloud-hosted), then [3. Set up](#3-set-up)), and switch or verify.
 The plugin itself installs nothing: its hooks and its command call two commands of the package, `agents-office-emit` and
 `agents-office-plugin`.
 
@@ -18,88 +18,22 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ## Choose self-hosted or cloud-hosted
 
-|  | Self-hosted | Cloud-hosted |
+|  | Cloud-hosted | Self-hosted |
 |---|---|---|
-| Where the hub runs | Your machine, `127.0.0.1:9440` | The service, behind an `https://` URL |
-| What you need | The package with the `[local]` extra | The plain package, a hub URL, an ingest token, the hub public key |
-| Where events go | Never off your machine | Sealed, to that hub only |
-| Default privacy level | `labels` | `metadata` |
+| Where the hub runs | The service, behind an `https://` URL | Your machine, `127.0.0.1:9440` |
+| What you need | The plain package; a browser approval once | The package with the `[local]` extra |
+| Where events go | To that hub only, sealed when the cryptography library is installed | Never off your machine |
+| Default privacy level | `metadata` | `labels` |
 
-### Self-hosted, step by step
-
-1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/) (macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`; Windows is not supported in v1). Then install the package with the `[local]` extra (the GitHub Release wheel, as in step 1 below):
-   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`.
-2. In Claude Code, install the plugin:
-   `/plugin marketplace add https://github.com/fredericowu/agents-office`, then
-   `/plugin install agents-office@agents-office`. Start a new session.
-3. Run `/agents-office:office setup`, choose **self-hosted**, and give the office name (default `AW's Office`).
-   Setup creates the keys, starts the hub on `127.0.0.1:9440` and prints `open    http://127.0.0.1:9440`.
-   From a terminal: `agents-office-plugin setup --mode self-hosted --name 'My Office'`.
-4. To start the server by hand instead (the hooks also restart it when it stops): `agents-office hub serve`.
-5. Open `http://127.0.0.1:9440` in a browser and use any Claude Code session; its figure appears.
-
-### Cloud-hosted, step by step
-
-1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
-2. Install the plugin as in step 2 above.
-3. Open the office's connect page in a browser and copy the command it shows.
-4. Paste it in a terminal: `agents-office-plugin connect https://OFFICE.example.com <connect code>`. The code is single-use and
-   valid for 10 minutes. It is exchanged for a token that is stored in `~/.agents-office/cloud_token` (mode `0600`), never printed
-   and never written to `config.json`.
-5. Start a new Claude Code session.
-6. Open the office's own address in a browser.
-
-### Auto-connect
-
-After setup there is nothing to connect: every Claude Code launch sends to each target you set up. The session-start hook
-returns at once and a detached process does the sending, so a launch is never slowed and never blocked.
-
-- **Both at once.** Setup keeps the other target on. After self-hosted and then cloud-hosted setup, one hook gives one
-  sealed batch to each: project labels to your machine, hashed metadata to the cloud-hosted office. Each target has its own
-  spool and drainer; one being down never affects the other. Stop one with
-  `agents-office-plugin disconnect self-hosted` or `agents-office-plugin disconnect cloud-hosted`.
-- **Self-hosted hub.** By default the hub starts when a session starts and it is not running, and the next hook delivers
-  what was kept. Choose `agents-office-plugin setup --mode self-hosted --no-autostart` to use the hub only when it already
-  answers on `127.0.0.1`: with it down nothing is kept and no process is started, and the next hook after you start it
-  delivers.
-- **Cloud-hosted.** Needs its URL, public key and ingest token once (`agents-office-plugin connect`, or `claude plugin configure agents-office`, or a `0600`
-  file `~/.agents-office/cloud_token` holding only the token). When the hub is down, batches are kept (sealed) and sent
-  later.
-- **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one
-  line naming the hub's address (the origin of your configured URL, never the token), at most once per 24 h; no other hook
-  prints anything. `/agents-office:office status` and `doctor` show the same at any time. Set a new token to fix it.
-- **Hosted office.** The addresses are https://office.aw.tekflox.com and https://agents-office.aw.tekflox.com.
-- **First launch (device login).** With no config on the machine, the first Claude Code launch contacts the default office,
-  https://office.aw.tekflox.com, once: the hook returns at once and a detached process asks the office for a login code, opens one browser tab
-  on the office's own address and waits up to 10 minutes for you to approve it (approve only if you just started Claude Code
-  here). If a self-hosted hub already answers on `127.0.0.1` with its files in the data folder, that hub is used instead and the
-  cloud is not contacted. It happens once per machine: if you do not approve, a later launch prints one line (at most once a
-  day) pointing at `/agents-office:office login`, and nothing opens again. A plugin option `cloud_url` replaces the default
-  address; plugin option `mode` set to `off` or `local` turns the first-launch login off. An existing config is never touched.
-
-### Switch between them
-
-Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
-line above. Name, privacy level and the other settings are kept, and the first target stays on (see Auto-connect: use
-`disconnect` to stop it). Going to cloud-hosted still needs the token (step 4);
-going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`). Setup only changes where
-new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
-
-### Verify
-
-1. `/agents-office:office status` (or `agents-office-plugin status`) shows `mode local` for self-hosted or `mode cloud` for
-   cloud-hosted, the hub address, token and key presence, and spooled batches.
-2. `/agents-office:office doctor` (or `agents-office-plugin doctor`) prints one line per check; every line should say `ok`.
-   Self-hosted adds a hub-answers check and a sealed self-test; cloud-hosted needs the token.
-3. Open the office address in a browser and start or continue a Claude Code session: its figure appears.
+The step-by-step for each is in [3. Set up](#3-set-up), after the package and the plugin are installed.
 
 ## 1. Install the package
 
 In a terminal, once per machine:
 
 ```bash
-uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"   # self-hosted, on this machine: the hub needs the [local] extra
-uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
+uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"            # cloud-hosted: the hub runs elsewhere, smaller install
+uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"   # self-hosted: the hub runs on this machine and needs the [local] extra
 ```
 
 `pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` works the same way.
@@ -135,29 +69,32 @@ To try a checkout without installing: `claude --plugin-dir /path/to/agents-offic
 
 ## 3. Set up
 
-Run `/agents-office:office setup`. It asks two things: **self-hosted or cloud-hosted**, and the office name (default `AW's Office`, 1 to 40
+Choose a mode. Cloud-hosted first: with the package and plugin installed there is nothing more to run, the first launch offers a browser approval. Otherwise run `/agents-office:office setup`; it asks two things: **self-hosted or cloud-hosted**, and the office name (default `AW's Office`, 1 to 40
 characters, no `<` or `>`).
 
-### Self-hosted (on this machine)
+### Cloud-hosted, step by step
 
-Choose self-hosted. Setup then:
+1. Done before this: the plain package (step 1) and the plugin (step 2).
+2. Start Claude Code. On the first launch of a machine with no setup, a browser tab opens on the hosted office with a short code;
+   approve it once, only if you just started Claude Code on this machine. That is the whole setup. No browser (SSH, a container)?
+   Run `/agents-office:office login` or `agents-office-plugin login --no-browser`, which prints the address and the code to approve
+   on any device.
+3. Fallback: open the office's connect page in a browser and copy the command it shows.
+4. Paste it in a terminal: `agents-office-plugin connect https://OFFICE.example.com <connect code>`. The code is single-use and
+   valid for 10 minutes. It is exchanged for a token that is stored in `~/.agents-office/cloud_token` (mode `0600`), never printed
+   and never written to `config.json`.
+5. Start a new Claude Code session.
+6. Open the office's own address in a browser.
 
-1. writes `~/.agents-office/config.json` (mode `0600`, no secrets) and a per-install salt,
-2. creates the hub's sealing key and the ingest token under `~/.agents-office/` (mode `0600`),
-3. starts the hub on `127.0.0.1:9440`,
-4. sends one sealed self-test batch and prints `test    sealed self-test batch: ok`,
-5. prints `open    http://127.0.0.1:9440`.
+### Self-hosted, step by step
 
-Open that address in a browser. A new office is empty and says "waiting for activity" until a Claude Code session does
-something; start or continue any session and its figure appears. Default privacy level: `labels`.
-
-The hooks restart the hub if it stopped, so you do not need to keep a terminal open.
-
-Setup can also run without the questions, from a terminal:
-
-```bash
-agents-office-plugin setup --mode self-hosted --name 'My Office' [--port 9440] [--dj] [--privacy metadata] [--open]
-```
+1. Done before this: the package with the `[local]` extra (step 1) and the plugin (step 2).
+2. From a terminal, before you start Claude Code: `agents-office-plugin setup --mode self-hosted --name 'My Office'` (default name `AW's Office`).
+   Setup creates the keys, starts the hub on `127.0.0.1:9440` and prints `open    http://127.0.0.1:9440`. With a config in place
+   the first-launch cloud login is not offered. Inside Claude Code the same is `/agents-office:office setup`, then choose **self-hosted**.
+3. Start a new Claude Code session.
+4. To start the server by hand instead (the hooks also restart it when it stops): `agents-office hub serve`.
+5. Open `http://127.0.0.1:9440` in a browser and use any Claude Code session; its figure appears.
 
 ### Cloud-hosted (a hub that runs elsewhere)
 
@@ -211,6 +148,71 @@ claude plugin configure agents-office
 
 and fill `cloud_token`. It is stored in Claude's secure storage, never typed into chat and never written to `config.json`.
 Then run `/agents-office:office doctor` and expect every line `ok`. Open the hub's own address in a browser to see the office.
+
+### Self-hosted (on this machine)
+
+Choose self-hosted. Setup then:
+
+1. writes `~/.agents-office/config.json` (mode `0600`, no secrets) and a per-install salt,
+2. creates the hub's sealing key and the ingest token under `~/.agents-office/` (mode `0600`),
+3. starts the hub on `127.0.0.1:9440`,
+4. sends one sealed self-test batch and prints `test    sealed self-test batch: ok`,
+5. prints `open    http://127.0.0.1:9440`.
+
+Open that address in a browser. A new office is empty and says "waiting for activity" until a Claude Code session does
+something; start or continue any session and its figure appears. Default privacy level: `labels`.
+
+The hooks restart the hub if it stopped, so you do not need to keep a terminal open.
+
+Setup can also run without the questions, from a terminal:
+
+```bash
+agents-office-plugin setup --mode self-hosted --name 'My Office' [--port 9440] [--dj] [--privacy metadata] [--open]
+```
+
+### Auto-connect
+
+After setup there is nothing to connect: every Claude Code launch sends to each target you set up. The session-start hook
+returns at once and a detached process does the sending, so a launch is never slowed and never blocked.
+
+- **Both at once.** Setup keeps the other target on. After self-hosted and then cloud-hosted setup, one hook gives one
+  sealed batch to each: project labels to your machine, hashed metadata to the cloud-hosted office. Each target has its own
+  spool and drainer; one being down never affects the other. Stop one with
+  `agents-office-plugin disconnect self-hosted` or `agents-office-plugin disconnect cloud-hosted`.
+- **Self-hosted hub.** By default the hub starts when a session starts and it is not running, and the next hook delivers
+  what was kept. Choose `agents-office-plugin setup --mode self-hosted --no-autostart` to use the hub only when it already
+  answers on `127.0.0.1`: with it down nothing is kept and no process is started, and the next hook after you start it
+  delivers.
+- **Cloud-hosted.** Needs its URL, public key and ingest token once (`agents-office-plugin connect`, or `claude plugin configure agents-office`, or a `0600`
+  file `~/.agents-office/cloud_token` holding only the token). When the hub is down, batches are kept (sealed) and sent
+  later.
+- **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one
+  line naming the hub's address (the origin of your configured URL, never the token), at most once per 24 h; no other hook
+  prints anything. `/agents-office:office status` and `doctor` show the same at any time. Set a new token to fix it.
+- **Hosted office.** The addresses are https://office.aw.tekflox.com and https://agents-office.aw.tekflox.com.
+- **First launch (device login).** With no config on the machine, the first Claude Code launch contacts the default office,
+  https://office.aw.tekflox.com, once: the hook returns at once and a detached process asks the office for a login code, opens one browser tab
+  on the office's own address and waits up to 10 minutes for you to approve it (approve only if you just started Claude Code
+  here). If a self-hosted hub already answers on `127.0.0.1` with its files in the data folder, that hub is used instead and the
+  cloud is not contacted. It happens once per machine: if you do not approve, a later launch prints one line (at most once a
+  day) pointing at `/agents-office:office login`, and nothing opens again. A plugin option `cloud_url` replaces the default
+  address; plugin option `mode` set to `off` or `local` turns the first-launch login off. An existing config is never touched.
+
+### Switch between them
+
+Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
+line above. Name, privacy level and the other settings are kept, and the first target stays on (see Auto-connect: use
+`disconnect` to stop it). Going to cloud-hosted still needs the token (step 4);
+going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`). Setup only changes where
+new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
+
+### Verify
+
+1. `/agents-office:office status` (or `agents-office-plugin status`) shows `mode local` for self-hosted or `mode cloud` for
+   cloud-hosted, the hub address, token and key presence, and spooled batches.
+2. `/agents-office:office doctor` (or `agents-office-plugin doctor`) prints one line per check; every line should say `ok`.
+   Self-hosted adds a hub-answers check and a sealed self-test; cloud-hosted needs the token.
+3. Open the office address in a browser and start or continue a Claude Code session: its figure appears.
 
 ## 4. Everyday commands
 

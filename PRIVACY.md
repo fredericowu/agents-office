@@ -21,8 +21,16 @@ if any of these appear in a batch.
 ## Where it goes
 
 - **Local mode:** records are sealed on your machine and sent to a hub on `127.0.0.1`. Nothing leaves your machine.
-- **Cloud mode:** records are sealed with the hub's public key and sent over `https://` to the hosted office URL you
-  configure. Plain `http` is refused. The plugin sends nothing anywhere else and has no analytics or tracking of its own.
+- **Cloud mode:** records are sealed with the hub's public key (when the Python cryptography library is installed) and sent over
+  `https://` to the hosted office URL you configure. Plain `http` is refused. The plugin sends nothing anywhere else and has no analytics or tracking of its own.
+
+### Without the cryptography library
+
+Sealing needs the Python `cryptography` library (the package installs it today). If it is missing, nothing leaves your machine
+for a self-hosted hub, and nothing leaves for a cloud-hosted office unless that office says it accepts unsealed events. In that
+case only, events are sent as plain JSON over `https://` at privacy `metadata` (salted hashes for project names, no real subagent
+types, MCP tools collapsed), whatever level you set. They are never written to the spool, and a send that fails is dropped. The
+plugin tells you with one line at session start, at most once a day, and `/agents-office:office doctor` shows how to turn sealing on.
 
 ### Device login (first launch, `login`)
 

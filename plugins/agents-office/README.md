@@ -40,7 +40,7 @@ It never runs it for you.
   the hub's `https://` URL and public key and the token is set with `claude plugin configure agents-office` (`cloud_token`).
   Default privacy level: `metadata`.
 
-Step-by-step setup for each, how to switch and how to verify:
+Step-by-step setup for each (cloud-hosted first, after the package and the plugin are installed), how to switch and how to verify:
 <https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md#choose-self-hosted-or-cloud-hosted>.
 
 ## Auto-connect
@@ -82,7 +82,7 @@ continues; sending happens in a detached process.
   output, errors, assistant text, the transcript path, the full working directory, notification text and the raw
   session id are never sent. No analytics, no tracking.
 
-Every batch is sealed with X-Wing (X25519 plus ML-KEM-768) and ChaCha20-Poly1305 before it leaves the hook; the hooks
+Every batch is sealed with X-Wing (X25519 plus ML-KEM-768) and ChaCha20-Poly1305 before it leaves the hook, when the Python cryptography library is installed (without it a self-hosted hub gets nothing, and a cloud-hosted office gets hashed metadata over https only if it accepts unsealed events; `doctor` shows how to turn sealing on); the hooks
 hold only the hub's public key.
 
 ## More
