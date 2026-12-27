@@ -273,13 +273,14 @@ def cmd_clear(root: Path, args, out) -> int:
     if cfg is None:
         out("not set up yet")
         return 1
-    s = emitter.settings(root, cfg, os.environ)
+    tgs = emitter.targets(root, cfg, os.environ)
+    s = tgs[0] if tgs else emitter.settings(root, cfg, os.environ)
     d = root / "run" / "sessions"
     names = sorted(p.name for p in d.iterdir()) if d.is_dir() else []
     now = time.time_ns() // 1000
     events = [{"kind": "session_end", "session": n, "seq": now + i, "ts": now // 1000} for i, n in enumerate(names)]
     if events:
-        got = emitter.deliver(s, events)
+        got = "; ".join(f"{x.target}: {emitter.deliver(x, events)}" for x in tgs) if len(tgs) > 1 else emitter.deliver(s, events)
         for n in names:
             emitter.track(s, "SessionEnd", {}, {"kind": "session_end", "session": n})
         out(f"cleared {len(names)} session(s): {got}")
