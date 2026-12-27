@@ -1,6 +1,6 @@
 """End to end, with only the plugin folder: the launcher, the bundled emitter, the first-run login and a delivery, against a fake office.
 
-    python scripts/plugin_e2e.py [--sealed] [--skip-if-no-openssl]
+    python scripts/plugin_e2e.py [--sealed [--real-venv]] [--skip-if-no-openssl]
 
 Standard library only, Python 3.9 or newer, nothing installed with pip, no ``agents-office-*`` command on PATH. A fake office on
 127.0.0.1 (https, a throwaway certificate made with the ``openssl`` command) answers the device login, approves it at once and
@@ -11,7 +11,7 @@ advertises ``plain``. The script runs the plugin's ``hooks/emit`` the way Claude
 
 With ``--sealed`` the script then makes ``$AGENTS_OFFICE_HOME/venv/bin/python`` (a small wrapper around the interpreter that runs this
 script, which must have the ``agents_office`` package and ``cryptography``) and runs one more hook: the batch must now be sealed, with
-no other change. Nothing real is contacted; every value is fake. Exit 0 and ``e2e: ok`` on success.
+no other change (``--real-venv`` makes that venv with ``python -m venv`` and ``pip install cryptography``, which needs network). Nothing real is contacted; every value is fake. Exit 0 and ``e2e: ok`` on success.
 """
 from __future__ import annotations
 
@@ -142,9 +142,13 @@ def main(argv: list[str]) -> int:
 
         if sealed:
             venv = home / "venv" / "bin"
-            venv.mkdir(parents=True)
-            (venv / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
-            (venv / "python").chmod(0o755)
+            if "--real-venv" in argv:   # the two commands `doctor` prints, run by this script (the plugin never runs them); needs network
+                subprocess.run([py, "-m", "venv", str(home / "venv")], check=True, capture_output=True)
+                subprocess.run([str(venv / "python"), "-m", "pip", "install", "-q", "cryptography>=47,<49"], check=True, capture_output=True)
+            else:   # a stand-in: a wrapper around the interpreter that runs this script, which has cryptography
+                venv.mkdir(parents=True)
+                (venv / "python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+                (venv / "python").chmod(0o755)
             n = len(Office.log)
             r = _hook(env, "PostToolUse", {"tool_name": "Bash", "tool_use_id": "t1"})
             assert r.returncode == 0 and r.stdout == b"" and r.stderr == b"", r
