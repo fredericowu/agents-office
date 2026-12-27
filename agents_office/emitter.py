@@ -249,6 +249,8 @@ def targets(root: Path, cfg: dict, env: dict | None = None) -> list[Settings]:
             continue
         if name == base.mode:
             s = base
+            if not env.get("CLAUDE_PLUGIN_OPTION_PRIVACY") and sec.get("privacy") in PRIVACY:
+                s.privacy = sec["privacy"]   # its own level beats the legacy global one (the plugin option still overrides)
         else:
             m = {**cfg, "mode": name}
             e = {k: v for k, v in env.items() if k not in ("CLAUDE_PLUGIN_OPTION_MODE", "CLAUDE_PLUGIN_OPTION_PRIVACY")}
@@ -374,7 +376,7 @@ def spool_dir(root: Path, target: str = "") -> Path:
 def migrate_spool(root: Path, target: str) -> int:
     """Move the flat spool files of an older version into ``spool/<target>/`` (once: afterwards nothing is flat). Returns how many."""
     flat = sorted(spool_dir(root).glob("*.aos")) if spool_dir(root).is_dir() else []
-    if not flat or not target:
+    if not flat or target not in ("local", "cloud"):
         return 0
     dest = spool_dir(root, target)
     _private_dir(dest)

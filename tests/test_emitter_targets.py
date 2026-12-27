@@ -180,3 +180,29 @@ def test_the_token_never_reaches_stdout_status_hub_log_or_spool_names(both, monk
     texts = [p.read_text(errors="ignore") for p in h.rglob("*.json")] + [p.read_text(errors="ignore") for p in (h / "run").glob("*.log")]
     assert TOKEN not in seen + names + "".join(texts)
     assert oct(emitter.status_path(h).stat().st_mode & 0o777) == "0o600"
+
+
+def test_a_target_uses_its_own_privacy_whether_or_not_it_is_the_legacy_mode(both):
+    h, _ = both
+    cfg = emitter.load_config(h)
+    cfg["mode"], cfg["privacy"]["level"], cfg["cloud"]["privacy"] = "cloud", "labels", "metadata"
+    assert {t.target: t.privacy for t in emitter.targets(h, cfg, {})} == {"local": "labels", "cloud": "metadata"}
+    assert {t.target: t.privacy for t in emitter.targets(h, cfg, {"CLAUDE_PLUGIN_OPTION_PRIVACY": "labels"})}["cloud"] == "labels"
+
+
+def test_clear_ends_the_sessions_on_every_target(both, monkeypatch):
+    from agents_office import plugin
+    h, _ = both
+    sent = _fake_post(monkeypatch, {"local": "ok", "cloud": "ok"})
+    emitter.run("UserPromptSubmit", payload())
+    sent.clear()
+    out = []
+    assert plugin.main(["clear"], out=out.append) == 0
+    assert sorted(t for t, _, _ in sent) == ["cloud", "local"]
+
+
+def test_a_flat_spool_is_not_moved_when_nothing_is_connected(home):
+    d = emitter.spool_dir(home)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "1-aa.aos").write_bytes(b"x")
+    assert emitter.migrate_spool(home, "off") == 0 and (d / "1-aa.aos").exists()
