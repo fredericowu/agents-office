@@ -213,6 +213,15 @@ def cmd_login(root: Path, args, out: Callable[[str], None]) -> int:
     if not origin_of(base):
         out("login needs an https:// address (plain http is refused); nothing was sent")
         return 2
+    say = out
+
+    def out(line: str) -> None:   # noqa: F811 - flush each line: over a pipe the address and code must show before the wait
+        say(line)
+        try:
+            sys.stdout.flush()
+        except (OSError, ValueError):
+            pass
+
     lock = emitter._lock(root / "run" / LOCK)
     if lock is None:
         out("login: a login started by Claude Code on this machine is still waiting for approval (up to 10 minutes); approve it "

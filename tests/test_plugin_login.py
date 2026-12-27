@@ -304,6 +304,30 @@ def test_connect_and_login_save_the_same_thing(home, key, tmp_path, monkeypatch)
     assert a == b and token_a == (other / "cloud_token").read_text()
 
 
+def test_the_address_and_code_reach_a_pipe_before_the_wait_ends(tmp_path):
+    """Over a pipe stdout is block-buffered: without a flush the user sees nothing until the 10 minutes are over."""
+    code = (
+        "import sys; from agents_office import plugin\n"
+        f"def fake(m, u, b=None, token='', timeout=15.0):\n"
+        f"    if u.endswith('/device/start'): return 200, {{'device_code': {DEVICE!r}, 'user_code': {USER!r}, 'expires_in': 600, 'interval': 3,\n"
+        f"        'verification_uri_complete': {URL + '/connect.html?code=' + USER!r}}}\n"
+        "    import time; time.sleep(60)\n"
+        "plugin._office_call = fake\n"
+        f"sys.exit(plugin.main(['login', {URL!r}, '--no-browser']))\n")
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "AGENTS_OFFICE_HOME": str(tmp_path / "h")}
+    env.pop("PYTHONUNBUFFERED", None)
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True)
+    try:
+        seen = ""
+        deadline = time.time() + 10
+        while "waiting" not in seen and time.time() < deadline:
+            seen += p.stdout.readline()
+    finally:
+        p.kill()
+        p.wait()
+    assert USER in seen and "connect.html" in seen and "waiting" in seen and DEVICE not in seen
+
+
 def test_the_login_module_loads_without_fcntl():
     code = "import sys; sys.modules['fcntl'] = None; import agents_office.login as m; print(m.install_label('h'))"
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT)})
