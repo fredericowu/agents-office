@@ -98,6 +98,8 @@ macOS or Linux, Python 3.11+.
 Installing takes two steps, once per machine. The plugin installs nothing itself: it calls two commands of the
 `agents-office` package, `agents-office-emit` (the hooks) and `agents-office-plugin` (the slash command).
 
+0. Install `uv` if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). On macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`. Windows is not supported in v1.
+
 1. Install the package with `uv` (or `pipx`, same argument):
 
    ```bash
@@ -127,7 +129,7 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Self-hosted, step by step**
 
-1. `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
+1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
 2. `claude plugin marketplace add https://github.com/fredericowu/agents-office`, then
    `claude plugin install agents-office@agents-office`. Start a new Claude Code session.
 3. Run `/agents-office:office setup`, choose **self-hosted** and give the office name (default `AW's Office`). Setup creates
@@ -138,7 +140,7 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
 
 **Cloud-hosted, step by step**
 
-1. `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (no `[local]` extra needed).
+1. New to uv? [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (no `[local]` extra needed).
 2. Install the plugin as above and start a new session.
 3. Get the hub URL, an ingest token and the hub's public key (base64) from whoever runs the hub; see `docs/INSTALL.md`.
    Plain `http` is refused so a token never crosses it.

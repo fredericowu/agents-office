@@ -13,7 +13,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 - Claude Code 2.1.275 or later.
 - macOS or Linux.
-- Python 3.11 or newer, and [`uv`](https://docs.astral.sh/uv/) or `pipx` to install the package.
+- Python 3.11 or newer, and [`uv`](https://docs.astral.sh/uv/getting-started/installation/) or `pipx` to install the package.
 - Network access to PyPI (or GitHub) for the one package install. The plugin itself fetches nothing.
 
 ## Choose self-hosted or cloud-hosted
@@ -27,7 +27,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ### Self-hosted, step by step
 
-1. Install the package with the `[local]` extra (the GitHub Release wheel, as in step 1 below):
+1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/) (macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`; Windows is not supported in v1). Then install the package with the `[local]` extra (the GitHub Release wheel, as in step 1 below):
    `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
 2. In Claude Code, install the plugin:
    `/plugin marketplace add https://github.com/fredericowu/agents-office`, then
@@ -40,7 +40,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ### Cloud-hosted, step by step
 
-1. Install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
+1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
 2. Install the plugin as in step 2 above and start a new session.
 3. Get three things from whoever runs the hub: its URL (`https://HUB.example.com`), an ingest token
    (`awoi_<id>_<secret>`) and the hub public key (base64). Section 3 below shows how to fetch the key.
