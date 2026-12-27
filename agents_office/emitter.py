@@ -589,8 +589,8 @@ def refused_hint(root: Path, now: float | None = None) -> str | None:
     for n, v in bad:
         where = re.sub(r"[^A-Za-z0-9:/._\[\]-]", "", str(v.get("origin") or ""))[:100]
         if n == "cloud":
-            parts.append(f"the cloud-hosted office {where} refused the ingest token: run `claude plugin configure agents-office` "
-                         "to set a new one")
+            parts.append(f"the cloud-hosted office {where} refused the ingest token: run `/agents-office:office login` "
+                         "to connect again")
         else:
             parts.append(f"the self-hosted hub {where} refused the ingest token: run `/agents-office:office setup`")
     update_status(root, lambda d: d.__setitem__("hint_at", now))
@@ -797,6 +797,9 @@ def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = 
     root = home(env)
     cfg = load_config(root)
     if cfg is None:
+        if hook == "SessionStart" and payload.get("source") == "startup":
+            from . import login   # first run on this machine: offer the device login (no network in this process)
+            return login.session_start(root, payload, env, now_us, bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline)
         return "no_setup"
     base = settings(root, cfg, env)
     if base.mode == "off" or base.paused:

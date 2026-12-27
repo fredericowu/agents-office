@@ -28,7 +28,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 ### Self-hosted, step by step
 
 1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/) (macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`; Windows is not supported in v1). Then install the package with the `[local]` extra (the GitHub Release wheel, as in step 1 below):
-   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`.
+   `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`.
 2. In Claude Code, install the plugin:
    `/plugin marketplace add https://github.com/fredericowu/agents-office`, then
    `/plugin install agents-office@agents-office`. Start a new session.
@@ -40,7 +40,7 @@ The plugin itself installs nothing: its hooks and its command call two commands 
 
 ### Cloud-hosted, step by step
 
-1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
+1. Install `uv` first if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). Then install the plain package: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` (the GitHub Release wheel without `[local]`, step 1 below).
 2. Install the plugin as in step 2 above.
 3. Open the office's connect page in a browser and copy the command it shows.
 4. Paste it in a terminal: `agents-office-plugin connect https://OFFICE.example.com <connect code>`. The code is single-use and
@@ -68,14 +68,21 @@ returns at once and a detached process does the sending, so a launch is never sl
 - **A refused token.** On a 401 or 403 the token is not retried more than every 5 minutes. The next session start shows one
   line naming the hub's address (the origin of your configured URL, never the token), at most once per 24 h; no other hook
   prints anything. `/agents-office:office status` and `doctor` show the same at any time. Set a new token to fix it.
-- **Hosted office.** The address is https://OFFICE.example.com (placeholder; the operator of the hosted office gives you the real address).
+- **Hosted office.** The addresses are https://office.aw.tekflox.com and https://agents-office.aw.tekflox.com.
+- **First launch (device login).** With no config on the machine, the first Claude Code launch contacts the default office,
+  https://office.aw.tekflox.com, once: the hook returns at once and a detached process asks the office for a login code, opens one browser tab
+  on the office's own address and waits up to 10 minutes for you to approve it (approve only if you just started Claude Code
+  here). If a self-hosted hub already answers on `127.0.0.1` with its files in the data folder, that hub is used instead and the
+  cloud is not contacted. It happens once per machine: if you do not approve, a later launch prints one line (at most once a
+  day) pointing at `/agents-office:office login`, and nothing opens again. A plugin option `cloud_url` replaces the default
+  address; plugin option `mode` set to `off` or `local` turns the first-launch login off. An existing config is never touched.
 
 ### Switch between them
 
 Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
 line above. Name, privacy level and the other settings are kept, and the first target stays on (see Auto-connect: use
 `disconnect` to stop it). Going to cloud-hosted still needs the token (step 4);
-going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`). Setup only changes where
+going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`). Setup only changes where
 new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
 
 ### Verify
@@ -91,11 +98,11 @@ new events go: it does not move history from one hub to the other. To stop sendi
 In a terminal, once per machine:
 
 ```bash
-uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"   # self-hosted, on this machine: the hub needs the [local] extra
-uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
+uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"   # self-hosted, on this machine: the hub needs the [local] extra
+uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"            # cloud-hosted only: no self-hosted hub, smaller install
 ```
 
-`pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"` works the same way.
+`pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` works the same way.
 
 These commands install the wheel attached to the GitHub Release. The package is not on PyPI yet; once it is, the short
 forms `uv tool install "agents-office[local]"` and `uv tool install agents-office` will work too.
@@ -286,12 +293,12 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"` (the GitHub Release line in step 1), then start a new session. |
+| `/agents-office:office` only prints an install line | The package is not installed, or not on `PATH`. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"` (the GitHub Release line in step 1), then start a new session. |
 | `hooks FAIL` | `agents-office-emit` is not on the `PATH` Claude Code sees, so the hooks send nothing. Run `uv tool update-shell` (or `pipx ensurepath`) and restart Claude Code. |
 | `old venv` | `~/.agents-office/venv` is left from an older plugin that built its own venv. It is no longer used; delete it. |
-| `crypto FAIL` | The installed `cryptography` lacks ML-KEM. Reinstall: `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`. |
+| `crypto FAIL` | The installed `cryptography` lacks ML-KEM. Reinstall: `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`. |
 | `ImportError: cannot import name 'mlkem'` during setup | A `PYTHONPATH` from another Python install is shadowing the package. Run Claude Code from a shell where `PYTHONPATH` is unset (`env -u PYTHONPATH claude`). |
-| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`. |
+| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`. |
 | `hub ... does not answer` | The port is busy or the hub failed to start. Read `~/.agents-office/run/hub.log`; try `setup --port 9500`. |
 | `token missing` in cloud-hosted mode | Run `agents-office-plugin connect <url> <code>` with a code from the office's connect page, or `claude plugin configure agents-office` and set `cloud_token`. |
 | `connect: the code was refused` | The code is wrong, already used or older than 10 minutes. Make a new one on the connect page. |

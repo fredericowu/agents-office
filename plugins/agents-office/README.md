@@ -12,10 +12,10 @@ install yourself.
 1. Install the package (Python 3.11 or newer). Use `uv`, or `pipx` with the same argument:
 
    ```bash
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"
    ```
 
-   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"`.
+   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`.
    These install the wheel from the GitHub Release; the package is not on PyPI yet.
 
 2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
@@ -55,13 +55,19 @@ spool. One being down never affects the other.
 - **Cloud-hosted** needs its URL, public key and token once (`connect` sets all three). If the hub refuses the token, the next session start shows
   one line (at most once per 24 h) naming the hub's address; `/agents-office:office status` shows it at any time.
 
+With no config at all, the first launch offers a one-time device login to the default office, https://office.aw.tekflox.com (the
+`cloud_url` plugin option replaces it; `mode` set to `off` or `local` turns it off): one browser tab, approve it once. The
+hook makes no network call before Claude continues; a detached process does the login. If it is not approved, one line a day
+points at `/agents-office:office login`. Without a browser: `/agents-office:office login` prints the address and a code.
+Native Windows is not supported (WSL is).
+
 `/agents-office:office disconnect self-hosted|cloud-hosted` stops sending to one of them.
 The session-start hook is the only one that ever prints, and only that line. It makes no network call before Claude
 continues; sending happens in a detached process.
 
 ## Commands
 
-`/agents-office:office` prints the office address. Subcommands: `setup`, `status`, `disconnect`, `pause`, `resume`, `doctor`,
+`/agents-office:office` prints the office address. Subcommands: `setup`, `login`, `status`, `disconnect`, `pause`, `resume`, `doctor`,
 `clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including an
 `agents-office-emit` that is not on the `PATH` your hooks see.
 

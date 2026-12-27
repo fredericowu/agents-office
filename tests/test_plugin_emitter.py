@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # The agents-office repo is this root, or export/agents-office/ in the repo that exports it. The plugin is its own folder.
 REPO = ROOT if (ROOT / ".claude-plugin" / "marketplace.json").is_file() else ROOT / "export" / "agents-office"
 PLUGIN = REPO / "plugins" / "agents-office"
-INSTALL_LINE = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.1/agents_office-0.3.1-py3-none-any.whl"'
+INSTALL_LINE = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"'
 
 CANARIES = ("PROMPT-CANARY", "INPUT-CANARY", "OUTPUT-CANARY", "ERROR-CANARY", "ASSISTANT-CANARY", "NOTE-CANARY",
             "TRANSCRIPT-CANARY", "SECRETDIR-CANARY", "SESSION-CANARY", "AGENTID-CANARY", "TOOLUSE-CANARY", "ANSWER-CANARY")
@@ -592,9 +592,13 @@ def test_the_plugin_installs_nothing():
                 # the command and the README may SHOW the install line to the user, quoted, never run it
                 if f.name in ("office.md", "README.md") and "install" in line and "$HOME" not in line:
                     continue
+                # the shim keeps one stamp file (at most one install line a day) under the data dir, and only prints the install line
+                if f.name == "emit" and ("missing-package" in line or "systemMessage" in line or line.startswith("#")):
+                    continue
                 assert not bad.search(line), f"{f.relative_to(PLUGIN)}:{n}: {line}"
     emit = (PLUGIN / "hooks" / "emit").read_text()
-    assert "agents-office-emit" in emit and "install" not in emit.split("\n", 4)[-1]
+    code = [ln for ln in emit.splitlines() if not ln.startswith("#") and "systemMessage" not in ln]
+    assert "agents-office-emit" in emit and not any("install" in ln for ln in code)   # the install line is only ever printed, never run
 
 
 def test_the_command_prints_the_install_line_and_never_runs_it():

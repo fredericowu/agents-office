@@ -6,6 +6,7 @@ on PATH.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
     agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
+    agents-office-plugin login [https://OFFICE.example.com] [--no-browser] [--name N] [--privacy labels|metadata]
     agents-office-plugin connect https://OFFICE.example.com <connect code> [--name N] [--privacy labels|metadata]
     agents-office-plugin setup --mode cloud-hosted --cloud-url https://... [--hub-key <base64>] [--name N]
     agents-office-plugin setup --mode self-hosted --no-autostart   # the hub is used only when it is already running
@@ -204,9 +205,15 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
     if status != 200:
         out(_refused(status, "connect") + (" (if it is refused next time, make a new code)" if status >= 500 else ""))
         return 1
+    return _store_connection(root, args, base, doc, out, "connect")
+
+
+def _store_connection(root: Path, args, base: str, doc: dict, out: Callable[[str], None], what: str) -> int:
+    """The saving half of ``connect`` and ``login``: validate the office's token answer, then write the token (0600), the key and
+    the cloud target. ``what`` prefixes the messages. One copy, so both commands leave the same files."""
     token, key = doc.get("token"), _hub_key(doc.get("public_key"))
     if not isinstance(token, str) or not token.startswith("awoi_") or not key:
-        out("connect: the office's answer was not a valid token and key; nothing was saved")
+        out(f"{what}: the office's answer was not a valid token and key; nothing was saved")
         return 1
     cfg = _cfg_or_default(root)
     _office_name(cfg, args, out)
@@ -225,7 +232,8 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
         emitter.save_config(root, cfg)
         emitter.salt(root)
     except OSError as exc:
-        out(f"connect: cannot write under {root} ({type(exc).__name__}); fix the folder and make a new connect code")
+        out(f"{what}: cannot write under {root} ({type(exc).__name__}); fix the folder and try again with a new "
+            + ("connect code" if what == "connect" else "login"))
         return 1
     when = time.strftime("%Y-%m-%d", time.gmtime(exp)) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else "unknown"
     out(f"connected  {emitter.origin(base)}   install {_printable(doc.get('install')) or 'unnamed'}   token valid until {when}")
@@ -322,6 +330,11 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     return 0 if got == "ok" else 1
 
 
+def cmd_login(root: Path, args, out) -> int:
+    from . import login
+    return login.cmd_login(root, args, out)
+
+
 def cmd_disconnect(root: Path, args, out) -> int:
     cfg = emitter.load_config(root)
     if cfg is None:
@@ -414,8 +427,8 @@ def cmd_status(root: Path, args, out) -> int:
             line += f"   token {v['token']}"
         out(line)
         if v["state"] == "unauthorized":
-            out("             the token was refused: run `agents-office-plugin connect <url> <code>` with a new code from the office's "
-                "connect page (or `claude plugin configure agents-office`)"
+            out("             the token was refused: run `/agents-office:office login` (or `agents-office-plugin connect <url> <code>` "
+                "with a new code from the office's connect page)"
                 if tg == "cloud" else "             the hub refused the token: run `/agents-office:office setup`")
     if not info["targets"]:
         out("targets  none: nothing is sent (mode off)")
@@ -588,6 +601,12 @@ def parser() -> argparse.ArgumentParser:
     cn.add_argument("--name")
     cn.add_argument("--privacy", choices=emitter.PRIVACY)
     cn.set_defaults(fn=cmd_connect)
+    lg = sub.add_parser("login", help="connect to a cloud-hosted office by approving a code in a browser")
+    lg.add_argument("url", nargs="?", default="", help="the office's https:// address (default: the hosted office)")
+    lg.add_argument("--name")
+    lg.add_argument("--privacy", choices=emitter.PRIVACY)
+    lg.add_argument("--no-browser", action="store_true", help="only print the address and the code")
+    lg.set_defaults(fn=cmd_login)
     dc = sub.add_parser("disconnect")
     dc.add_argument("target", choices=("self-hosted", "cloud-hosted"))
     dc.set_defaults(fn=cmd_disconnect)

@@ -24,6 +24,17 @@ if any of these appear in a batch.
 - **Cloud mode:** records are sealed with the hub's public key and sent over `https://` to the hosted office URL you
   configure. Plain `http` is refused. The plugin sends nothing anywhere else and has no analytics or tracking of its own.
 
+### Device login (first launch, `login`)
+
+With no setup on the machine, the first Claude Code launch contacts the default hosted office once to start a login (turn this
+off with the plugin option `mode` set to `off` or `local`; the address is in the README, Auto-connect, and the `cloud_url`
+option replaces it). That call sends **one label for the machine**: its host name, reduced to letters, digits, space, `.`, `_`
+and `-` and cut to 64 characters, so the person approving can recognise it. Nothing else about you or the machine is sent.
+The office answers with a short code that you approve in a browser. After approval the office returns an ingest token
+and its public key. They are stored on your machine in `~/.agents-office/cloud_token` (mode `0600`) and `config.json`. The
+login's device code is kept in memory only and is never written to disk or printed. If you never approve, nothing else is sent.
+A later launch prints at most one reminder line a day. The same flow runs on demand with `/agents-office:office login`.
+
 ## How it is used
 
 The records are used only to draw the office: a figure per session, which floor it is on, and counts in the header.

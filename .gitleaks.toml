@@ -22,10 +22,10 @@ description = "Private organisation name"
 regex = '''(?i)tek[f]lox'''
 
   [[rules.allowlists]]
-  description = "The two hosted-office addresses the public docs may name (Auto-connect section)"
+  description = "The hosted-office addresses the public docs may name (Auto-connect section), and the default address the plugin shim exports and its login command names"
   condition = "AND"
   regexTarget = "line"
-  paths = ['''^README\.md$''', '''^docs/INSTALL\.md$''']
+  paths = ['''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/hooks/emit$''', '''^plugins/agents-office/commands/office\.md$''', '''^plugins/agents-office/README\.md$''']
   regexes = ['''https://(agents-)?office\.aw\.te[k]flox\.com''']
 
 [[rules]]

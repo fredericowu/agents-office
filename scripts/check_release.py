@@ -20,7 +20,7 @@ PLUGIN = "agents-office"
 PLUGIN_DIR = Path("plugins") / PLUGIN
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 # Until the package is on PyPI these files name the release wheel by version; drop this when PyPI is the install path.
-INSTALL_DOCS = ("README.md", "docs/INSTALL.md", "plugins/agents-office/README.md", "plugins/agents-office/commands/office.md")
+INSTALL_DOCS = ("README.md", "docs/INSTALL.md", "plugins/agents-office/README.md", "plugins/agents-office/commands/office.md", "plugins/agents-office/hooks/emit")
 WHEEL_URL = re.compile(r"releases/download/v(\d+\.\d+\.\d+)/agents_office-(\d+\.\d+\.\d+)-")
 
 

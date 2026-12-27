@@ -1,10 +1,23 @@
 #!/bin/sh
 # agents-office hook shim. The emitter is the agents-office-emit command of the agents-office package, which the user
 # installs once (uv tool install "agents-office[local] @ <release wheel URL>"). This file installs nothing and builds nothing: when that
-# command is not on PATH it does nothing. It always exits 0, so a hook never blocks or alters a session.
+# command is not on PATH it does nothing, except at SessionStart, where it prints one line saying how to install the package
+# (at most once a day). It always exits 0, so a hook never blocks or alters a session.
 # Every hook is silent. The one exception is SessionStart: its stdout passes through, because the emitter prints there at most one
-# JSON line {"systemMessage": ...} (a refused cloud token, once per 24 h), which Claude Code shows to the user.
-command -v agents-office-emit >/dev/null 2>&1 || exit 0
+# JSON line {"systemMessage": ...} (a refused cloud token, or the first-run login offer), which Claude Code shows to the user.
+# The default office address of the first-run login lives here, not in the Python package. A value the user already set wins.
+: "${AGENTS_OFFICE_DEFAULT_URL:=https://office.aw.tekflox.com}"
+export AGENTS_OFFICE_DEFAULT_URL
+if ! command -v agents-office-emit >/dev/null 2>&1; then
+  if [ "$1" = "SessionStart" ]; then
+    mark="${AGENTS_OFFICE_HOME:-$HOME/.agents-office}/run/missing-package"
+    if [ -z "$(find "$mark" -mtime -1 2>/dev/null)" ]; then
+      (umask 077; mkdir -p "${mark%/*}" && : > "$mark") 2>/dev/null
+      printf '%s\n' '{"systemMessage": "agents-office: the agents-office package is not installed, so this plugin sends nothing. Install it once in a terminal: uv tool install \"agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl\" then start Claude Code again. Details: /agents-office:office"}'
+    fi
+  fi
+  exit 0
+fi
 if [ "$1" = "SessionStart" ]; then
   agents-office-emit "$@" 2>/dev/null
 else
