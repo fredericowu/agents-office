@@ -67,10 +67,13 @@ class Office(BaseHTTPRequestHandler):
         pass
 
 
+CN = "agents-office-e2e-" + os.urandom(4).hex()   # unique per run: two roots with one subject in the Windows store confuse the chain lookup
+
+
 def _cert(d: Path) -> tuple[Path, Path]:
     key, crt = d / "k.pem", d / "c.pem"
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(crt), "-days", "1",
-                    "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
+                    "-subj", f"/CN={CN}", "-addext", "subjectAltName=IP:127.0.0.1"], check=True, capture_output=True)
     return key, crt
 
 
@@ -212,6 +215,8 @@ def main(argv: list[str]) -> int:
         print("e2e: ok")
         return 0
     finally:
+        if WINDOWS:   # take the throwaway root out of the certificate store again
+            subprocess.run(["certutil", "-delstore", "Root", CN], capture_output=True)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
