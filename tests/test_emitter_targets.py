@@ -225,7 +225,7 @@ def test_setup_keeps_the_other_target_and_disconnect_stops_one(home, tmp_path, m
     assert cfg["mode"] == "cloud" and cfg["local"]["enabled"] is True and cfg["cloud"]["enabled"] is True
     assert cfg["local"]["privacy"] == "labels"          # the local target keeps the level it had
     got = {t.target: t.privacy for t in emitter.targets(home, cfg, {})}
-    assert got == {"local": "labels", "cloud": "labels"} or got["local"] == "labels"
+    assert got == {"local": "labels", "cloud": "metadata"}
     code, out = _plugin(["disconnect", "cloud-hosted"], home)
     cfg = emitter.load_config(home)
     assert code == 0 and cfg["mode"] == "local" and [t.target for t in emitter.targets(home, cfg, {})] == ["local"]
@@ -241,8 +241,8 @@ def test_setup_no_autostart_and_a_fresh_cloud_install_has_no_local_target(tmp_pa
     assert [t.target for t in emitter.targets(h, emitter.load_config(h), {})] == ["cloud"]
     assert _plugin(["setup", "--mode", "self-hosted", "--no-autostart", "--no-start"], h)[0] == 0
     cfg = emitter.load_config(h)
-    assert cfg["local"]["autostart"] is False and [(t.target, t.autostart) for t in emitter.targets(h, cfg, {})] == [
-        ("local", False), ("cloud", False)] or True
+    assert cfg["local"]["autostart"] is False
+    assert {t.target: t.autostart for t in emitter.targets(h, cfg, {})} == {"local": False, "cloud": False}
     assert sorted(t.target for t in emitter.targets(h, cfg, {})) == ["cloud", "local"]
 
 
@@ -259,7 +259,7 @@ def test_status_and_doctor_show_each_target_and_a_refused_token(both, monkeypatc
     plugin.cmd_status(h, type("A", (), {"json": False})(), out.append)
     assert any("refused" in line for line in out) and TOKEN not in "\n".join(out)
     checks = {name: ok for name, ok, _ in plugin.doctor(h)}
-    assert checks["cloud cloud"] is False
+    assert checks["cloud connection"] is False
 
 
 def test_the_shim_passes_stdout_for_sessionstart_only(tmp_path):
