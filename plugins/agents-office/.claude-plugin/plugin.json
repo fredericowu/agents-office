@@ -1,6 +1,6 @@
 {
   "name": "agents-office",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal, sealed events to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
   "author": {
     "name": "agents-office contributors"
@@ -18,7 +18,7 @@
     "mode": {
       "type": "string",
       "title": "Mode",
-      "description": "local (self-hosted: hub on 127.0.0.1), cloud (cloud-hosted: hub run by the service) or off. Setup writes the same choice to ~/.agents-office/config.json; a value here overrides it.",
+      "description": "local (self-hosted: hub on 127.0.0.1), cloud (cloud-hosted: hub run by the service) or off. Setup writes the choice to ~/.agents-office/config.json and keeps a second target on, so one launch can send to both; a value here overrides the config's legacy mode.",
       "required": false
     },
     "office_name": {

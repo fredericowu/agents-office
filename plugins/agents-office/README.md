@@ -12,10 +12,10 @@ install yourself.
 1. Install the package (Python 3.11 or newer). Use `uv`, or `pipx` with the same argument:
 
    ```bash
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"
+   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"
    ```
 
-   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.2.2/agents_office-0.2.2-py3-none-any.whl"`.
+   For a cloud-hosted office only (no self-hosted hub), the plain package is enough: `uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.3.0/agents_office-0.3.0-py3-none-any.whl"`.
    These install the wheel from the GitHub Release; the package is not on PyPI yet.
 
 2. Install the plugin from the `/plugin` menu, or from this repository's own marketplace, then start a new Claude
@@ -41,9 +41,25 @@ It never runs it for you.
 Step-by-step setup for each, how to switch and how to verify:
 <https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md#choose-self-hosted-or-cloud-hosted>.
 
+## Auto-connect
+
+There is no connect step: every Claude Code launch sends to each target you set up, with no command after setup.
+Setup keeps the other target on, so a launch can send to both. Each target has its own privacy level, sealed batch and
+spool. One being down never affects the other.
+
+- **Self-hosted** starts its hub when a session starts and it is not running (turn off with
+  `agents-office-plugin setup --mode self-hosted --no-autostart`: the hub is then used only when it is already up, and
+  nothing is kept for it while it is not).
+- **Cloud-hosted** needs its URL, public key and token once. If the hub refuses the token, the next session start shows
+  one line (at most once per 24 h) naming the hub's address; `/agents-office:office status` shows it at any time.
+
+`/agents-office:office disconnect self-hosted|cloud-hosted` stops sending to one of them.
+The session-start hook is the only one that ever prints, and only that line. It makes no network call before Claude
+continues; sending happens in a detached process.
+
 ## Commands
 
-`/agents-office:office` prints the office address. Subcommands: `setup`, `status`, `pause`, `resume`, `doctor`,
+`/agents-office:office` prints the office address. Subcommands: `setup`, `status`, `disconnect`, `pause`, `resume`, `doctor`,
 `clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including an
 `agents-office-emit` that is not on the `PATH` your hooks see.
 
