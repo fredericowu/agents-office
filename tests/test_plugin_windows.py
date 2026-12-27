@@ -294,3 +294,13 @@ def test_a_job_child_that_cannot_read_or_run_its_job_leaves_a_line_in_the_log(tm
     r = subprocess.run([sys.executable, "-m", "agents_office.emitter", "--job"], input=b"garbage", env=env, timeout=30,
                        stderr=open(home / "run" / emitter.JOB_LOG, "ab"))
     assert b"no readable job" in (home / "run" / emitter.JOB_LOG).read_bytes()
+
+
+def test_batches_written_within_one_clock_tick_keep_their_order(tmp_path, monkeypatch):
+    """Windows' clock ticks in ~16 ms steps: the spool names must still sort in the order the batches were written."""
+    from agents_office.seal import Spool
+    monkeypatch.setattr(time, "time_ns", lambda: 1_700_000_000_000_000_000)
+    sp = Spool(tmp_path / "sp")
+    for i in range(6):
+        sp.write(bytes([9 - i]) * 8)   # content that sorts opposite to the write order
+    assert [f.read_bytes()[0] for f in sp.files()] == [9, 8, 7, 6, 5, 4]

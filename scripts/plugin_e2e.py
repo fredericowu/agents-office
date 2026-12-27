@@ -84,7 +84,8 @@ def _hook(env: dict, name: str, extra: dict | None = None, cwd: str | None = Non
            **(extra or {})}
     if WINDOWS:
         data = b"\xef\xbb\xbf" + json.dumps(doc, indent=1).replace("\n", "\r\n").encode()
-        return subprocess.run(["bash", "-c", f'sh "{EMIT}" {name}'], input=data, capture_output=True, env=env, cwd=cwd or tempfile.gettempdir(), timeout=60)
+        bash = Path(shutil.which("sh")).with_name("bash.exe")   # Git Bash next to Git's sh: a bare `bash` can be the WSL stub in System32
+        return subprocess.run([str(bash), "-c", f'sh "{EMIT}" {name}'], input=data, capture_output=True, env=env, cwd=cwd or tempfile.gettempdir(), timeout=60)
     return subprocess.run(["sh", str(EMIT), name], input=json.dumps(doc).encode(), capture_output=True, env=env, cwd=cwd or "/tmp", timeout=20)
 
 

@@ -447,7 +447,7 @@ def test_spawned_helpers_run_detached(home, monkeypatch):
     emitter._spawn(["-c", "pass"], log=home / "run" / "x.log")
     assert [a[0][1:] for a, k in calls] == [["-m", "agents_office.emitter", "--drain", "local"],
                                              ["-m", "agents_office.emitter", "--watch", "abc"], ["-c", "pass"]]
-    assert all(k["start_new_session"] for a, k in calls)
+    assert all(k.get("start_new_session") or k["creationflags"] & 0x8 for a, k in calls)   # POSIX: own session; Windows: DETACHED_PROCESS
 
 
 def test_a_failed_post_in_local_mode_restarts_the_hub(home, monkeypatch):

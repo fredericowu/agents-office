@@ -43,13 +43,24 @@ class Sealer:
         return blob
 
 
+_last_ns = 0
+
+
+def _stamp() -> int:
+    """The name's clock, strictly increasing within a process: Windows' clock ticks in ~16 ms steps, and batches written within one tick
+    must still sort in the order they were written."""
+    global _last_ns
+    _last_ns = max(time.time_ns(), _last_ns + 1)
+    return _last_ns
+
+
 class Spool:
     def __init__(self, directory: str | os.PathLike):
         self.dir = Path(directory)
         self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     def write(self, blob: bytes) -> Path:
-        name = f"{time.time_ns():020d}-{hashlib.sha3_256(blob).hexdigest()[:16]}{SUFFIX}"
+        name = f"{_stamp():020d}-{hashlib.sha3_256(blob).hexdigest()[:16]}{SUFFIX}"
         final, tmp = self.dir / name, self.dir / (name + ".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
         with os.fdopen(fd, "wb") as f:
