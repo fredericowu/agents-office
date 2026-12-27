@@ -721,15 +721,28 @@ def _popen_kwargs() -> dict:
     return {"start_new_session": True, "close_fds": True}
 
 
+JOB_LOG = "job.log"
+JOB_LOG_MAX = 64 * 1024
+
+
 def spawn_job(job: dict, env: dict | None = None) -> bool:
     """Run ``job`` (JSON: what the hook already built) in a detached child of this interpreter and return at once; the child reads
-    it from stdin (never a file, never the command line) and does the sealing and delivery. False when the child could not start."""
+    it from stdin (never a file, never the command line) and does the sealing and delivery. Its stderr goes to ``run/job.log``
+    (a child that cannot start or cannot read its job leaves a line there; never a payload). False when the child could not start."""
     try:
         e = dict(os.environ if env is None else env)
         e.pop("AGENTS_OFFICE_INLINE", None)
         e["AGENTS_OFFICE_HOME"] = str(_root_of_env())
-        p = subprocess.Popen([sys.executable, "-m", "agents_office.emitter", "--job"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, env=e, **_popen_kwargs())
+        log = _root_of_env() / "run" / JOB_LOG
+        _private_dir(log.parent)
+        try:
+            if log.stat().st_size > JOB_LOG_MAX:
+                log.write_bytes(b"")
+        except OSError:
+            pass
+        with open(log, "ab") as out:
+            p = subprocess.Popen([sys.executable, "-m", "agents_office.emitter", "--job"], stdin=subprocess.PIPE,
+                                 stdout=subprocess.DEVNULL, stderr=out, env=e, **_popen_kwargs())
         try:
             p.stdin.write(json.dumps(job).encode("utf-8"))
             p.stdin.close()
@@ -1034,8 +1047,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if argv[:1] == ["--job"]:
             doc = read_payload(sys.stdin)
-            if doc:
+            if not doc:
+                sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} job: no readable job on stdin, nothing sent\n")
+                return 0
+            try:
                 run_job(doc)
+            except Exception as exc:  # noqa: BLE001 - the type only: never a payload, a token or a path
+                sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} job failed: {type(exc).__name__}\n")
             return 0
         if argv[:1] == ["--drain"] or argv[:1] == ["--watch"]:
             root = home()

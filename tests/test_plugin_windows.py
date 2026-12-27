@@ -273,3 +273,24 @@ def test_a_stop_hook_returns_before_the_send_ends_and_the_event_still_arrives(tm
         time.sleep(0.1)
     srv.shutdown()
     assert len(got) == 1
+
+
+def test_a_job_child_that_cannot_read_or_run_its_job_leaves_a_line_in_the_log(tmp_path):
+    home = tmp_path / "ao"
+    (home / "run").mkdir(parents=True)
+    env = {**os.environ, "AGENTS_OFFICE_HOME": str(home), "PYTHONPATH": str(ROOT)}
+    for data in (b"garbage", b"{\"kind\": \"login\"}"):   # unreadable stdin; a login job with no base address
+        r = subprocess.run([sys.executable, "-m", "agents_office.emitter", "--job"], input=data, capture_output=True, env=env, timeout=30)
+        assert r.returncode == 0 and r.stdout == b""
+        assert b"job" in r.stderr and b"garbage" not in r.stderr
+    # through spawn_job: the child's stderr lands in run/job.log, a private file next to the other logs
+    emitter_home = emitter._root_of_env
+    try:
+        emitter._root_of_env = lambda: home
+        assert emitter.spawn_job({"kind": "nope"}, env=env) is True
+    finally:
+        emitter._root_of_env = emitter_home
+    assert (home / "run" / emitter.JOB_LOG).is_file()
+    r = subprocess.run([sys.executable, "-m", "agents_office.emitter", "--job"], input=b"garbage", env=env, timeout=30,
+                       stderr=open(home / "run" / emitter.JOB_LOG, "ab"))
+    assert b"no readable job" in (home / "run" / emitter.JOB_LOG).read_bytes()
