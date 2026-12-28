@@ -28,7 +28,7 @@ What is still needed on the machine:
 - **The `agents-office` package with `[local]`, only for a self-hosted hub.** Install it once with `uv` or `pipx`:
 
   ```bash
-  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.1/agents_office-0.4.1-py3-none-any.whl"
+  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"
   ```
 
   It installs the wheel from the GitHub Release; the package is not on PyPI.
