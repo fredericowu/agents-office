@@ -32,7 +32,7 @@ regex = '''(?i)tek[f]lox'''
   description = "The public privacy and support contact for the directory listing, and the hosted-office hosts the plugin manifest declares under network.hosts"
   condition = "AND"
   regexTarget = "line"
-  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^plugins/agents-office/README\.md$''']
+  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/README\.md$''']
   regexes = ['''(info@te[k]flox\.com|"(agents-)?office\.aw\.te[k]flox\.com")''']
 
 [[rules]]
@@ -83,5 +83,5 @@ regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
   description = "The public privacy and support contact for the directory listing"
   condition = "AND"
   regexTarget = "match"
-  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^plugins/agents-office/README\.md$''']
+  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/README\.md$''']
   regexes = ['''^info@te[k]flox\.com$''']
