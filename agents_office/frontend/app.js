@@ -47,6 +47,9 @@ const ME = { canWrite: false };
 if (!BROADCAST) fetch('api/me', { cache: 'no-store', headers: { 'x-office-request': '1' } }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.can_write === true) { ME.canWrite = true; const w = document.getElementById('roErrWrap'); if (w) { w.classList.add('can'); w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0'); w.title = 'Retry what can be retried, hide the rest'; } } }).catch(() => {});
 // Feature flags sent by the server. A server that has no such route (older, or the broadcast process) keeps every feature on.
 const FEATURES = BROADCAST ? Promise.resolve({ dj: true }) : fetch('api/features', { cache: 'no-store', headers: { 'x-office-request': '1' } }).then((r) => (r.ok ? r.json() : null)).then((d) => ({ dj: !(d && d.dj === false) })).catch(() => ({ dj: true }));
+// Controls hidden for now (card 4445bf3b): WALK, CINEMA and the SOURCE picker. Set a flag to true (and drop the matching rule in style.css) to bring one back.
+// The /broadcast/ page is never gated: it keeps the cinematic view.
+const OFFER = { walk: BROADCAST, cinema: BROADCAST };
 let resolveBroadcast;
 // Rooftop DJ (dj.js): loaded dynamically after the scene is up; a broadcast `dj` key that arrives earlier is held here.
 let djApi = null, djPending = null;
@@ -1528,6 +1531,7 @@ function teleportTo({ b, f, x, y, z }) {
 function setMode(m, name) {
   if (m === 'fly' && !RIGS) { toast('Fly camera is not available here'); return; }
   if (m === 'walk' && !RIGS) { toast('Walking is not available here'); return; }
+  if (m === 'walk' && !OFFER.walk) return;
   if (m === 'walk' && mode !== 'walk') { spawnWalk(); fly = null; }   // before the FLY exit below: spawning from FLY consumes flyS
   if (mode === 'walk' && m !== 'walk') leaveWalk();
   if (m === 'fly' && mode !== 'fly') { flyS = RIGS.fly.fromPose({ pos: camera.position, target: cam.t }, { bounds: flyBounds() }); fly = null; }   // from where the camera is, looking where it looks
@@ -1715,7 +1719,7 @@ function interactWalk() { if (!openLiftMenu()) { const r = cvs.getBoundingClient
 function enterWalk() { if (mode === 'walk') return true; setMode('walk'); return mode === 'walk'; }
 function toggleWalk() { if (mode === 'walk') { setMode('free'); toast('Free camera — press G to fly'); } else if (enterWalk()) toast('Walk — W/S move, A / → strafe, Q / E or drag look, V 1P / 3P, I at a lift, Shift sprints'); }
 // G / pad Y / Triangle: Free (or any watch mode) -> FLY -> WALK -> Free
-function cycleMode() { if (mode === 'fly') toggleWalk(); else if (mode === 'walk') toggleWalk(); else toggleFly(); }
+function cycleMode() { if (mode === 'fly') { if (OFFER.walk) toggleWalk(); } else if (mode === 'walk') toggleWalk(); else toggleFly(); }
 // Show every floor of every building again (undoes follow's auto-peel; manual peels re-apply after takeCamera).
 function restoreSlices() { setSlice(TOP); for (const r of XB) sliceBuilding(r, r.top); }
 function setSlice(n) { n = clamp(n, 0, TOP); if (n !== sliceTop) { sliceTop = n; } }
@@ -2675,7 +2679,7 @@ function initFullscreen() {
   document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
 }
 function toggleHeat() { heatOn = !heatOn; $('#btnHeat').classList.toggle('on', heatOn); }
-function toggleCine() { cine = !cine; $('#btnCine').classList.toggle('on', cine); document.body.classList.toggle('cine', cine && mode === 'director'); }
+function toggleCine() { if (!OFFER.cinema) return; cine = !cine; $('#btnCine').classList.toggle('on', cine); document.body.classList.toggle('cine', cine && mode === 'director'); }
 function toggleLog(v) { const logEl = $('#log'); const on = v === undefined ? !logEl.classList.contains('open') : v; logEl.classList.toggle('open', on); $('#btnLog').classList.toggle('on', on); }
 const slugOf = (n) => { const a = agents.get(n); return (a && a.slug) || ''; };
 function pick(cx, cy) {
