@@ -80,6 +80,8 @@ the launcher chose and the two commands that turn sealing on.
   exception) and always exits 0, so it never blocks or alters a session. The command runs the same code through `hooks/office`.
 - **Fetches.** Nothing. The plugin downloads and installs no code and runs no `pip`, `uv` or `venv` command; it only prints
   commands for you to run.
+- **Hosts.** `network.hosts` in `plugin.json` lists the default hosted office and the loopback names of a self-hosted hub. An address you set
+  yourself with the `cloud_url` option, or a self-hosted hub on another machine, is your own choice and is not on that list.
 - **Sends.** One small sealed event per hook, only to the hub you configured. Each event carries a kind, a salted hash
   of the session id, a timestamp, a project label, the tool name, and for subagents their type. Prompts, tool input or
   output, errors, assistant text, the transcript path, the full working directory, notification text and the raw
