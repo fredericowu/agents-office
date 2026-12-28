@@ -459,3 +459,6 @@ body.walking #btnView { display: inline-block; }
 .attn { position: fixed; left: 12px; bottom: 64px; display: none; pointer-events: auto; cursor: pointer; background: rgba(12,6,30,.9); border: 1px solid #ff3b5c; border-radius: 6px; padding: 4px 9px; font: 900 11px var(--ui); letter-spacing: 1px; color: #fff; z-index: 6; }
 .attn b { color: #ff3b5c; margin-right: 4px; }
 .attn i { font-style: normal; background: #ff3b5c; color: #fff; border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+/* Controls hidden for now (card 4445bf3b), not removed: WALK (+ its 3P/1P toggle), CINEMA, the SOURCE picker. The page toggles `OFFER` in app.js; /broadcast/ keeps all of it. */
+body:not(.broadcast) #toolbar .mode[data-mode="walk"], body:not(.broadcast) #btnView, body:not(.broadcast) #btnCine,
+body:not(.broadcast) #toolbar label.sel:has(#srcSel), body:not(.broadcast) #help li.off-walk { display: none !important; }
