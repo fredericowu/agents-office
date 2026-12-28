@@ -3009,6 +3009,7 @@ function promote(occ, fill) {
 function applySnapshot(snap) {
   if (MODE === 'live' && !BROADCAST) refreshLooks();
   LIVE.snapshots++; LIVE.seq = snap.seq || 0; LIVE.stats = snap.stats || {}; LIVE.groups = snap.groups || []; setQueue(snap.queue);
+  const was = new Map(); for (const a of agents.values()) was.set(a.name, { b: a.b | 0, i: a.i, lf: a.lf, x: a.x, z: a.z });   // where each rig stood: a re-sent snapshot (SSE reconnect, world edit) must not snap a drawn session to its desk
   resetReplay();
   for (const n of [...charPool.keys()]) dropRig(n);
   for (const n of Object.keys(CAST)) if (CAST[n].role === 'Agent') delete CAST[n];
@@ -3024,6 +3025,7 @@ function applySnapshot(snap) {
   for (const a of snapshotPromotions(busy, snap.occupants || [], STORY_MAX)) promote(a.occ);   // the busy first, then the parked waiters while the budget lasts; the rest are drawn by renderWaiters
   for (const ev of snap.recent || []) if (ev.occ && ev.type !== 'rekey' && ev.type !== 'relocate') logged.push(viewEvent(ev, true));
   liveFX = true;
+  for (const [n, p] of was) { const a = agents.get(n); if (a && !a.slot && a.state === 'working' && (a.b | 0) === p.b) { a.i = p.i; a.lf = p.lf; a.x = p.x; a.z = p.z; a.route = []; a.seatRoute = null; backToDesk(a); } }   // a session drawn elsewhere that is now at work walks to its seat; a first load (nothing drawn) still seats it at once
   for (const ev of logged) appendLog(ev, false); markLatest();
   rebuildCrowd(); crowdDirty = false; syncFollowOptions();
   if (reconcileFollow(mode, followName, (n) => LIVE.roster.has(n)) === 'lost') followLost();
@@ -3063,7 +3065,7 @@ function liveApply(ev) {
     const e = LIVE.roster.get(ev.occ), a = agents.get(ev.occ); if (!e) return;
     if (STATE[ev.state]) e.state = ev.state;
     e.runs = ev.runs || 0;
-    if (a) { if (STATE[ev.state]) a.state = ev.state; a.runs = e.runs; a.lkey = ''; }
+    if (a) { if (STATE[ev.state]) a.state = ev.state; a.runs = e.runs; a.lkey = ''; if (a.state === 'working') { releaseSlot(a); backToDesk(a); } }   // an idle session on the roof called back by a sync walks to its desk too
     if (ev.state) setWait(e, ev.wait);   // a run absorbed into a waiting session releases (or moves) its slot here too
     crowdDirty = true; return;
   }
