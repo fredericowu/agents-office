@@ -366,5 +366,6 @@ squash-merges it once CI is green. To report a vulnerability, see `SECURITY.md`.
 
 ## Support
 
-Questions, bugs and feature requests: [GitHub Issues](https://github.com/fredericowu/agents-office/issues). For a
+Questions, bugs and feature requests: [GitHub Issues](https://github.com/fredericowu/agents-office/issues), or
+info@tekflox.com for privacy and support questions. For a
 security problem use private vulnerability reporting instead (see `SECURITY.md`).

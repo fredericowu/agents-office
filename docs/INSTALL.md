@@ -350,18 +350,23 @@ The plugin lives in `plugins/agents-office/`; the marketplace at the repository 
 version always equals the PyPI version; CI fails if they drift (`scripts/check_release.py`). The plugin and the package
 update separately. The plugin always runs its own bundled copy; update a self-hosted hub's package with `uv tool upgrade agents-office`.
 
-## Appendix: after launch: the official Anthropic plugin directory
+## Appendix: after launch: Anthropic's plugin directory
 
-Submitting to Anthropic's directory is optional and is not needed for the marketplace install above. Process as documented at
-<https://code.claude.com/docs/en/plugins/publish> (section "Submit to Anthropic's directory"), checked 2026-12-26:
+Submitting is optional and is not needed for the marketplace install above. Process as documented at
+<https://claude.com/docs/plugins/submit> and <https://code.claude.com/docs/en/plugins/publish> (checked 2026-12-28):
 
 1. Run `claude plugin validate plugins/agents-office --profile directory --strict` and fix what it reports
-   (the icon is `plugins/agents-office/.claude-plugin/icon.png`).
+   (the icon is `plugins/agents-office/.claude-plugin/icon.png`; CI runs the same check without the profile).
 2. Work through the pre-submission checklist: <https://claude.com/docs/plugins/pre-submission-checklist>.
 3. Review which components load outside Claude Code: <https://claude.com/docs/plugins/platform-support>.
-4. Publish the `agents-office` package to PyPI first: the plugin's install line points at it.
-5. Submit in the developer portal: <https://claude.ai/directory/manage>. It needs a paid claude.ai plan
-   (on Team or Enterprise, a role allowed to submit, such as Owner) and a GitHub repository that holds the plugin.
+4. Submit in the developer portal: <https://claude.ai/directory/manage>, then **Submit new**, then **Plugin bundle**,
+   repository `fredericowu/agents-office`, plugin path `plugins/agents-office`. It needs a paid claude.ai plan (on Team
+   or Enterprise, a role allowed to submit, such as Owner), a connected GitHub account that can push to the repository,
+   and a public repository before the listing goes live.
+5. The portal asks for a contact email (info@tekflox.com) and about data handling; the answers are in `PRIVACY.md` and
+   the README section "What the plugin runs, sends and fetches".
 
-The `claude-plugins-official` marketplace is separate and does not take submissions through the portal. Re-check the
-linked pages before submitting; the process may change.
+The plugin has hooks. The publish page says the directory refuses hooks and local MCP servers from organizations
+that are not Verified, so check the organization's status before submitting. Pull requests to
+`anthropics/claude-plugins-official` are not monitored; do not open one. Re-check the linked pages before submitting;
+the process may change.

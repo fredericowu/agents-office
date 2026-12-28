@@ -2,8 +2,10 @@
   "name": "agents-office",
   "version": "0.4.1",
   "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal events, sealed when the cryptography library is installed, to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
+  "displayName": "Agents Office",
   "author": {
-    "name": "agents-office contributors"
+    "name": "agents-office contributors",
+    "email": "info@tekflox.com"
   },
   "homepage": "https://github.com/fredericowu/agents-office",
   "repository": "https://github.com/fredericowu/agents-office",
@@ -12,8 +14,17 @@
     "office",
     "visualization",
     "hooks",
-    "sessions"
+    "sessions",
+    "monitoring"
   ],
+  "network": {
+    "hosts": [
+      "office.aw.tekflox.com",
+      "agents-office.aw.tekflox.com",
+      "127.0.0.1",
+      "localhost"
+    ]
+  },
   "userConfig": {
     "mode": {
       "type": "string",

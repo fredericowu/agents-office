@@ -25,4 +25,4 @@ Only the latest released version receives security fixes.
 
 ## Support
 
-For anything that is not a security problem, open an issue at https://github.com/fredericowu/agents-office/issues.
+For anything that is not a security problem, write to info@tekflox.com or open an issue at https://github.com/fredericowu/agents-office/issues.

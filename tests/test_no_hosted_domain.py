@@ -1,4 +1,4 @@
-"""The public repo names the hosted domain only as the two owner-approved hosts, only in five files.
+"""The public repo names the hosted domain only as the two owner-approved hosts (plus the one contact address), only in eight files.
 
 Everything else that carries the organisation word (any other host, or either host in any
 other tracked file, tests and the package included) must fail. The allowed files are kept in
@@ -15,9 +15,13 @@ ROOT = Path(__file__).resolve().parent.parent
 WORD = "tek" + "flox"
 DOMAIN = "aw." + WORD + ".com"
 ALLOWED_HOSTS = {"office." + DOMAIN, "agents-office." + DOMAIN}
+CONTACT = ("info@" + WORD + ".com").encode()  # the public privacy and support contact
 ALLOWED_FILES = {
+    "PRIVACY.md",
     "README.md",
+    "SECURITY.md",
     "docs/INSTALL.md",
+    "plugins/agents-office/.claude-plugin/plugin.json",
     "plugins/agents-office/README.md",
     "plugins/agents-office/commands/office.md",
     "plugins/agents-office/hooks/emit",
@@ -37,7 +41,7 @@ def violations(files, root=ROOT):
         path = root / name
         if not path.is_file():
             continue
-        for tok in TOKEN.findall(path.read_bytes().lower()):
+        for tok in TOKEN.findall(path.read_bytes().lower().replace(CONTACT, b"")):
             host = tok.decode().strip(".-")
             if name not in ALLOWED_FILES:
                 bad.append(f"{name}: {host} (file is not on the allowed list)")
@@ -65,6 +69,8 @@ def test_the_guard_catches_a_third_host_and_an_allowed_host_elsewhere(tmp_path):
     (tmp_path / "docs/INSTALL.md").write_text(f"https://other.{DOMAIN}\n")
     (tmp_path / "x.py").write_text(f"U = 'https://office.{DOMAIN}'\n")
     (tmp_path / "bare.md").write_text(f"the {WORD} company\n")
-    got = violations(["README.md", "docs/INSTALL.md", "x.py", "bare.md"], root=tmp_path)
-    assert len(got) == 3
+    (tmp_path / "PRIVACY.md").write_text(CONTACT.decode() + "\n")
+    (tmp_path / "y.md").write_text(CONTACT.decode() + f" and the {WORD} company\n")
+    got = violations(["README.md", "docs/INSTALL.md", "x.py", "bare.md", "PRIVACY.md", "y.md"], root=tmp_path)
+    assert len(got) == 4
     assert not any(g.startswith("README.md") for g in got)
