@@ -6,10 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "UserPromptSubmit"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" UserPromptSubmit",
             "async": true,
             "timeout": 10
           }
@@ -21,10 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "PreToolUse"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" PreToolUse",
             "async": true,
             "timeout": 10
           }
@@ -36,10 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "PostToolUse"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" PostToolUse",
             "async": true,
             "timeout": 10
           }
@@ -51,10 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "PostToolUseFailure"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" PostToolUseFailure",
             "async": true,
             "timeout": 10
           }
@@ -66,10 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "PermissionRequest"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" PermissionRequest",
             "async": true,
             "timeout": 10
           }
@@ -81,10 +66,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "Notification"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" Notification",
             "async": true,
             "timeout": 10
           }
@@ -96,10 +78,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "SubagentStart"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" SubagentStart",
             "async": true,
             "timeout": 10
           }
@@ -111,10 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "SessionStart"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" SessionStart",
             "timeout": 5
           }
         ]
@@ -125,10 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "SubagentStop"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" SubagentStop",
             "timeout": 2
           }
         ]
@@ -139,10 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "Stop"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" Stop",
             "timeout": 2
           }
         ]
@@ -153,10 +123,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "StopFailure"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" StopFailure",
             "timeout": 2
           }
         ]
@@ -167,10 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/emit",
-            "args": [
-              "SessionEnd"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/emit\" SessionEnd",
             "timeout": 2
           }
         ]

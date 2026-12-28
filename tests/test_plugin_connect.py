@@ -67,7 +67,7 @@ def test_connect_happy_path_writes_a_private_token_and_enables_cloud(home, key, 
     assert rc == 0
     assert office.calls == [("POST", URL + "/ingest/v1/connect", {"code": CODE}, "")]
     f = home / "cloud_token"
-    assert f.read_text() == TOKEN and stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert f.read_text() == TOKEN and (os.name == "nt" or stat.S_IMODE(f.stat().st_mode) == 0o600)
     cfg = emitter.load_config(home)
     assert cfg["mode"] == "cloud" and cfg["cloud"]["enabled"] is True and cfg["cloud"]["url"] == URL
     assert cfg["cloud"]["privacy"] == "metadata" and cfg["office"]["name"] == "Desk"
@@ -157,7 +157,7 @@ def test_doctor_names_connect_and_warns_before_the_token_lapses(home, key, monke
     assert {n: ok for n, ok, _d in plugin.doctor(home)}["expiry"] is False
     (home / "cloud_token").unlink()
     detail = {n: d for n, _ok, d in plugin.doctor(home)}["token"]
-    assert "agents-office-plugin connect" in detail
+    assert "/agents-office:office connect" in detail
 
 
 def test_status_hint_for_a_refused_token_names_connect(home, key, monkeypatch):
@@ -165,7 +165,7 @@ def test_status_hint_for_a_refused_token_names_connect(home, key, monkeypatch):
     run(["connect", URL, CODE])
     emitter.update_status(home, lambda d: d.setdefault("targets", {}).__setitem__("cloud", {"state": "unauthorized"}))
     rc, out = run(["status"])
-    assert any("agents-office-plugin connect" in line for line in out)
+    assert any("/agents-office:office connect" in line for line in out)
 
 
 # ---- setup --mode cloud-hosted without --hub-key

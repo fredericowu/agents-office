@@ -168,7 +168,8 @@ def test_doctor_status_and_self_test_without_the_library(home, monkeypatch, offi
     _cloud(home, monkeypatch, plain=True)
     _hook()
     crypto = next(c for c in plugin.doctor(home) if c[0] == "crypto")
-    assert crypto[1] is True and "sealing is off" in crypto[2] and "uv tool install --force" in crypto[2] and "—" not in crypto[2]
+    assert crypto[1] is True and "sealing is off" in crypto[2] and "-m venv" in crypto[2] and "pip install" in crypto[2] and "cryptography>=47,<49" in crypto[2] \
+        and str(home / "venv") in crypto[2] and "\u2014" not in crypto[2]
     info = plugin.status_info(home)
     assert info["sealed"] is False and info["targets"]["cloud"]["sealed"] is False and info["targets"]["cloud"]["state"] == "unsealed"
     assert plugin.main(["status"], out=lambda x: print(x), env={"AGENTS_OFFICE_HOME": str(home)}) == 0

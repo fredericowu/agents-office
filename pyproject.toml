@@ -10,22 +10,26 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
-dependencies = ["cryptography>=47,<49"]
+# None: the Claude plugin ships its own standard-library copy of the emitter side (plugins/agents-office/lib). cryptography is the
+# optional `seal` extra (and part of `local`, `web` and `test`); without it events are not sealed.
+dependencies = []
 
 [project.optional-dependencies]
+# Sealed event batches (X-Wing + ChaCha20-Poly1305, agents_office.seal): the plugin's launcher uses it from $AGENTS_OFFICE_HOME/venv.
+seal = ["cryptography>=47,<49"]
 # The HTTP ingest route (agents_office.ingest) and the contract suite's test client.
-web = ["fastapi"]
+web = ["fastapi", "cryptography>=47,<49"]
 # Linear-time regexes for world rules; the engine falls back to ``re`` without it.
 re2 = ["google-re2"]
 # Private-key custody in the OS keyring (agents_office.seal.keys); a key file works without it.
 keyring = ["keyring"]
 # The local office the Claude plugin runs (hub + HTTP server): uv tool install "agents-office[local] @ <release wheel URL>" (see README).
-local = ["fastapi", "uvicorn", "keyring; sys_platform == 'darwin'"]
-test = ["pytest>=8", "pytest-cov>=5.0", "fastapi", "httpx", "uvicorn", "google-re2"]
+local = ["fastapi", "uvicorn", "cryptography>=47,<49", "keyring; sys_platform == 'darwin'"]
+test = ["pytest>=8", "pytest-cov>=5.0", "fastapi", "httpx", "uvicorn", "google-re2", "cryptography>=47,<49"]
 
 [project.scripts]
 agents-office = "agents_office.cli:main"
-# The Claude plugin calls these two by name (plugins/agents-office). They import only the emitter side, never FastAPI.
+# Kept for people who installed the package; the Claude plugin no longer needs them (it runs its own copy, plugins/agents-office/lib).
 agents-office-emit = "agents_office.emitter:main"
 agents-office-plugin = "agents_office.plugin:main"
 

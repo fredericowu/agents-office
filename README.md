@@ -92,34 +92,41 @@ data directory (mode `0600`).
 
 ## Install the Claude Code plugin
 
-The plugin's hooks send one small sealed event per hook to an office hub. Requirements: Claude Code 2.1.275 or later,
-macOS or Linux, Python 3.11+.
+The plugin's hooks send one small event per hook to an office hub, sealed when the Python `cryptography` library is available.
+Requirements: Claude Code 2.1.275 or later, and Python 3.9 or newer on the machine.
 
-Installing takes two steps, once per machine, in this order: the package first, then the plugin, then you choose a mode. The plugin installs nothing itself: it calls two commands of the
-`agents-office` package, `agents-office-emit` (the hooks) and `agents-office-plugin` (the slash command).
+**Cloud-hosted: the plugin install is enough.** The plugin ships its own copy of the code it runs (standard library only), so
+there is no package to install:
 
-0. Install `uv` if you do not have it: [How to install uv](https://docs.astral.sh/uv/getting-started/installation/). On macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`. Windows is not supported in v1.
+```bash
+claude plugin marketplace add https://github.com/fredericowu/agents-office
+claude plugin install agents-office@agents-office
+```
 
-1. Install the package with `uv` (or `pipx`, same argument):
+Start Claude Code and approve the browser tab that opens once (see Auto-connect). `/agents-office:office login` does the same
+from a session. That is the whole setup.
 
-   ```bash
-   uv tool install "agents-office @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"            # cloud-hosted: the hub runs elsewhere, smaller install
-   uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"   # self-hosted: the hub runs on this machine (needs the [local] extra)
-   ```
+What is still needed on a machine, and nothing else:
 
-   These install the wheel attached to the GitHub Release. Once the package is published on PyPI, the short form
-   `uv tool install "agents-office[local]"` (or `uv tool install agents-office`) will work too; it does not yet.
+- **Python 3.9 or newer.** Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). On native Windows install it from python.org and also
+  Git for Windows (the launcher is a POSIX shell script that Claude Code runs under Git Bash). Without a Python the plugin sends nothing and
+  says so once a day at session start.
+- **The `cryptography` library, only to seal events.** Run `/agents-office:office doctor`: it prints the two commands for your
+  system (create `~/.agents-office/venv`, then `pip install "cryptography>=47,<49"` into it). The plugin never runs them. After
+  that the next hook sends sealed batches, with no other change. Without the library a cloud-hosted office that says it accepts
+  unsealed events still works (hashed project names, https only); a self-hosted hub gets nothing.
+- **The `agents-office` package with the `[local]` extra, only for a self-hosted hub** (the hub runs on your machine). Install it
+  once with `uv` or `pipx` ([how to install uv](https://docs.astral.sh/uv/getting-started/installation/)):
 
-2. Install the plugin:
+  ```bash
+  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"
+  ```
 
-   ```bash
-   claude plugin marketplace add https://github.com/fredericowu/agents-office
-   claude plugin install agents-office@agents-office
-   ```
+  This installs the wheel attached to the GitHub Release; the package is not on PyPI. The plugin always runs its own bundled
+  copy, so the package only supplies the hub (and its `agents-office-plugin` command for the self-hosted setup).
 
-Cloud-hosted users need nothing more: start Claude Code and approve the browser tab that opens once (see Auto-connect). Native
-Windows is not supported (WSL is). Self-hosted: run `agents-office-plugin setup --mode self-hosted --name 'My Office'` in a terminal first (or `/agents-office:office setup` in a session, which asks **self-hosted or cloud-hosted** and the office name).
-Until the package is installed the hooks do nothing, and the command prints the install line and runs nothing.
+Self-hosted setup: `/agents-office:office setup` in a session asks **self-hosted or cloud-hosted** and the office name; the
+terminal form is `agents-office-plugin setup --mode self-hosted --name 'My Office'`.
 To try a checkout without installing the plugin: `claude --plugin-dir /path/to/agents-office/plugins/agents-office`.
 
 ### Choose self-hosted or cloud-hosted
@@ -128,16 +135,16 @@ To try a checkout without installing the plugin: `claude --plugin-dir /path/to/a
   privacy level: `metadata`.
 - **Self-hosted**: the hub runs on your machine, on `127.0.0.1:9440`. Nothing leaves it. Default privacy level: `labels`.
 
-Both start after steps 1 and 2 above (the package, then the plugin).
+Cloud-hosted starts right after the plugin install; self-hosted also needs the package (see above).
 
 **Cloud-hosted, step by step**
 
 1. Start Claude Code. On the first launch of a machine with no setup, a browser tab opens on the hosted office with a short code;
-   approve it once, only if you just started Claude Code on this machine. That is the whole setup: one package install, one plugin
+   approve it once, only if you just started Claude Code on this machine. That is the whole setup: one plugin
    install, then no configuration. No browser (SSH, a container)? Run `/agents-office:office login` or
-   `agents-office-plugin login --no-browser`, which prints the address and the code to approve on any device.
-2. Another office, or a machine you cannot approve on: `agents-office-plugin login https://OFFICE.example.com`. As a fallback, the
-   office's connect page shows a command to paste: `agents-office-plugin connect https://OFFICE.example.com <connect code>`
+   `/agents-office:office login --no-browser`, which prints the address and the code to approve on any device.
+2. Another office, or a machine you cannot approve on: `/agents-office:office login https://OFFICE.example.com`. As a fallback, the
+   office's connect page shows a command to paste: `/agents-office:office connect https://OFFICE.example.com <connect code>`
    (the code is single-use and valid for 10 minutes). Either way a token is stored in `~/.agents-office/cloud_token`
    (mode `0600`), never printed and never written to the config file. Plain `http` is refused so a code or token never crosses it.
 3. Open the office's own address in a browser.
@@ -153,7 +160,7 @@ Both start after steps 1 and 2 above (the package, then the plugin).
 4. To run the server by hand: `agents-office hub serve`. The next hook restarts the hub if it stopped.
 5. Open `http://127.0.0.1:9440` in a browser.
 
-Native Windows is not supported (WSL is).
+A self-hosted hub on native Windows is not supported (use WSL).
 
 **Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
 Cloud-hosted needs the token (step 4); self-hosted needs the `[local]` extra
@@ -200,10 +207,11 @@ When the hub is down, events are kept in `~/.agents-office/spool/` (sealed: the 
 sent when it answers again. Hooks never print (one line at session start when a cloud token was refused, see Auto-connect) and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
 well under 150 ms because a detached child does the sending.
 
-Troubleshooting: `/agents-office:office doctor` names what is broken, including an `agents-office-emit` that is not on
-the `PATH` Claude Code sees (add the `uv`/`pipx` bin folder, usually `~/.local/bin`). The hub log is
-`~/.agents-office/run/hub.log`. Upgrade with `uv tool upgrade agents-office`. An older plugin left a venv in
-`~/.agents-office/venv`; it is no longer used and can be deleted. After changing the office name, stop the hub
+Troubleshooting: `/agents-office:office doctor` names what is broken: the Python the launcher chose, whether sealing is on (and the
+two commands to turn it on), the config, the hub. The hub log is `~/.agents-office/run/hub.log`. Upgrade the plugin with
+`claude plugin update agents-office@agents-office`, and a self-hosted package with `uv tool upgrade agents-office`.
+`~/.agents-office/venv` is the optional sealing venv (it holds only `cryptography`); the launcher uses its Python when it exists,
+or the one named by `AGENTS_OFFICE_PYTHON`. After changing the office name, stop the hub
 (`pkill -f "agents_office hub"`) and run any command again to restart it.
 
 ## Use cases and reviewer quick-start
@@ -234,14 +242,14 @@ open `http://127.0.0.1:9440` and feed it the same synthetic payloads with `pytho
 ## What the plugin runs, sends and fetches
 
 **Runs.** Twelve hook events (session start and end, prompts, tool use, subagents, notifications and permission
-requests) each run `hooks/emit`, a short shell shim that calls `agents-office-emit` when it is on `PATH` and otherwise
-does nothing. It always exits 0, never prints and never blocks a session. `/agents-office:office` runs
-`agents-office-plugin`, which manages the self-hosted hub process and keeps the sealing key and ingest token under
-`~/.agents-office/`.
+requests) each run `hooks/emit`, a short POSIX shell launcher that finds a Python 3.9 or newer and runs the plugin's own
+bundled copy of the emitter (`plugins/agents-office/lib`, standard library only, generated from `agents_office/` by
+`scripts/sync_plugin_lib.py` and checked byte for byte in CI). The Python it picked is cached in `~/.agents-office/run/python`.
+It always exits 0, never prints (one line at session start is the exception) and never blocks a session. `/agents-office:office`
+runs the same bundled code through `hooks/office`. A self-hosted hub is started by the installed package's `agents-office` command.
 
-**Fetches.** Nothing. The plugin folder (`plugins/agents-office/`) downloads and installs no code; you install the
-`agents-office` package yourself, once, with `uv` or `pipx`. The hub's frontend is bundled in the package and loads no
-remote scripts.
+**Fetches.** Nothing. The plugin folder (`plugins/agents-office/`) downloads and installs no code and runs no `pip`, `uv` or
+`venv` command; it prints commands for you to run. The hub's frontend is bundled in the package and loads no remote scripts.
 
 **Sends.** Only the sealed, privacy-minimal events described in [Privacy: what is sent](#privacy-what-is-sent), and only
 to the hub you configured: `127.0.0.1` when self-hosted, your `https://` URL when cloud-hosted. No analytics, no
@@ -266,7 +274,7 @@ Full policy: [`PRIVACY.md`](PRIVACY.md).
 
 ## Encryption and the threat model
 
-When the Python `cryptography` library is installed (the package depends on it today), every batch of events is sealed before it leaves the hook: one X-Wing encapsulation (X25519 plus ML-KEM-768, a hybrid
+When the Python `cryptography` library is available to the launcher's Python (see the optional sealing venv above), every batch of events is sealed before it leaves the hook: one X-Wing encapsulation (X25519 plus ML-KEM-768, a hybrid
 post-quantum KEM) per batch, then ChaCha20-Poly1305 over the payload, with the header as authenticated data. The
 hooks hold only the hub's **public** key. The format is in `agents_office/seal/envelope.py`; golden and X-Wing test
 vectors are in `tests/fixtures/`.

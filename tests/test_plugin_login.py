@@ -114,7 +114,7 @@ def test_login_happy_path_pending_then_approved(home, key, monkeypatch):
     assert USER in text and f"{URL}/connect.html" in text and "approve only if you just started" in text
     assert "connected  " + URL in text
     f = home / "cloud_token"
-    assert f.read_text() == TOKEN and stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert f.read_text() == TOKEN and (os.name == "nt" or stat.S_IMODE(f.stat().st_mode) == 0o600)
     cfg = emitter.load_config(home)
     assert cfg["mode"] == "cloud" and cfg["cloud"]["url"] == URL and cfg["office"]["name"] == "Desk"
     assert [t.target for t in emitter.targets(home, cfg, {})] == ["cloud"]
@@ -372,7 +372,7 @@ def test_the_package_names_no_office_host():
     default = re.search(r"AGENTS_OFFICE_DEFAULT_URL:=(\S+?)\}", shim).group(1)
     host = default.removeprefix("https://")
     assert host.count(".") >= 2
-    for folder in ("agents_office", "tests"):
+    for folder in ("agents_office", "tests", "plugins/agents-office/lib"):
         for f in (ROOT / folder).rglob("*"):
             if f.suffix in (".py", ".js", ".json", ".md") and f.is_file() and "vendor" not in f.parts:
                 assert host not in f.read_text(errors="ignore"), f
@@ -399,7 +399,7 @@ def test_a_waited_session_start_does_no_network_and_prints_one_line(home, monkey
     monkeypatch.setattr(plugin, "_office_call", no_net)
     monkeypatch.setattr(socket, "create_connection", no_net)
     monkeypatch.setattr(emitter, "hub_up", no_net)
-    monkeypatch.setattr(emitter, "detach", lambda: False)   # the caller side of the fork: the child never runs here
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)   # the caller side of the fork: the child never runs here
     t0 = time.monotonic()
     got = emitter.run("SessionStart", payload(), {**os.environ}, inline=False)
     assert got == "detached" and time.monotonic() - t0 < 1.0
@@ -420,7 +420,7 @@ def test_the_detached_child_finishes_the_login_and_delivers_the_session_start(ho
     assert got == "login:ok" and said == [login.OFFER_MESSAGE]
     assert len(office.starts()) == 1 and len(opened) == 1
     assert stamp(home)["state"] == "connected"
-    assert stat.S_IMODE((home / "cloud_token").stat().st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE((home / "cloud_token").stat().st_mode) == 0o600
     assert sent == [("cloud", URL + emitter.INGEST_PATH, sent[0][2])] and sent[0][2] > 0   # one sealed batch, to the office
     info = plugin.status_info(home)
     assert info["mode"] == "cloud" and info["targets"]["cloud"]["token"] == "present"
@@ -473,7 +473,7 @@ def test_an_offline_first_launch_is_offered_again_after_a_day(home, key, monkeyp
 
 
 def test_two_simultaneous_first_launches_offer_one_login(home, monkeypatch, said):
-    monkeypatch.setattr(emitter, "detach", lambda: False)
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)
     barrier = threading.Barrier(8)
     results = []
 
@@ -490,7 +490,7 @@ def test_two_simultaneous_first_launches_offer_one_login(home, monkeypatch, said
 def test_a_held_login_lock_means_silence(home, monkeypatch, said):
     lock = emitter._lock(home / "run" / login.LOCK)
     try:
-        monkeypatch.setattr(emitter, "detach", lambda: pytest.fail("forked"))
+        monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: pytest.fail("spawned"))
         assert emitter.run("SessionStart", payload(), {**os.environ}, inline=False) == "no_setup"
         assert said == [] and not (home / "run" / login.STAMP).exists()
     finally:
@@ -584,58 +584,3 @@ def test_a_real_fork_returns_fast_with_one_line_and_leaves_a_stamp(tmp_path):
         time.sleep(0.1)
     assert json.loads((h / "run" / login.STAMP).read_text())["state"] == "retry_later"
     assert not (h / "config.json").exists()
-
-
-# ------------------------------------------------------------------------------------------------ the shim and the command file
-
-
-def shim(tmp_path, *args, env=None, with_emit=False):
-    bindir = tmp_path / "bin"
-    bindir.mkdir(parents=True, exist_ok=True)
-    if with_emit:
-        (bindir / "agents-office-emit").write_text('#!/bin/sh\necho "url=$AGENTS_OFFICE_DEFAULT_URL"\n')
-        (bindir / "agents-office-emit").chmod(0o755)
-    e = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": str(tmp_path), "AGENTS_OFFICE_HOME": str(tmp_path / "ao"), **(env or {})}
-    return subprocess.run(["/bin/sh", str(PLUGIN / "hooks" / "emit"), *args], capture_output=True, text=True, env=e, timeout=20)
-
-
-def test_the_shim_prints_the_install_line_once_a_day_at_session_start_only(tmp_path):
-    if subprocess.run(["/bin/sh", "-c", "command -v agents-office-emit"], capture_output=True, env={"PATH": "/usr/bin:/bin"}).returncode == 0:
-        pytest.skip("agents-office-emit is on the system PATH")
-    first = shim(tmp_path, "SessionStart")
-    assert first.returncode == 0 and first.stderr == ""
-    msg = json.loads(first.stdout)["systemMessage"]
-    assert "uv tool install" in msg and "releases/download/v" in msg and "pypi" not in msg.lower()
-    again = shim(tmp_path, "SessionStart")
-    assert again.returncode == 0 and again.stdout == ""
-    mark = tmp_path / "ao" / "run" / "missing-package"
-    old = time.time() - 2 * 86400
-    os.utime(mark, (old, old))
-    assert json.loads(shim(tmp_path, "SessionStart").stdout)["systemMessage"] == msg
-    for hook in ("Stop", "PreToolUse", "UserPromptSubmit"):
-        r = shim(tmp_path / "x", hook)
-        assert r.returncode == 0 and r.stdout == ""
-
-
-def test_the_shim_exports_the_default_but_never_overrides_the_users_value(tmp_path):
-    default = re.search(r"AGENTS_OFFICE_DEFAULT_URL:=(\S+?)\}", (PLUGIN / "hooks" / "emit").read_text()).group(1)
-    assert default.startswith("https://")
-    assert shim(tmp_path, "SessionStart", with_emit=True).stdout.strip() == f"url={default}"
-    mine = shim(tmp_path, "SessionStart", env={"AGENTS_OFFICE_DEFAULT_URL": "https://mine.example.org"}, with_emit=True)
-    assert mine.stdout.strip() == "url=https://mine.example.org"
-    quiet = shim(tmp_path, "Stop", with_emit=True)
-    assert quiet.stdout == "" and quiet.returncode == 0
-
-
-def test_the_command_file_names_login_the_upgrade_line_and_the_token_rule():
-    md = (PLUGIN / "commands" / "office.md").read_text()
-    assert "login [url]" in md and "login --help" in md and "upgrade the package" in md
-    assert "Never ask for, print or pass a cloud-hosted token" in md and "never ask for or repeat a token" in md.lower()
-    assert "not a secret and may be shown" in md and "\u2014" not in md
-
-
-def test_an_older_package_has_no_login_command():
-    """The command file's `login --help` probe is how a 0.3.x package is told apart: the new parser accepts it."""
-    with pytest.raises(SystemExit) as e:
-        plugin.parser().parse_args(["login", "--help"])
-    assert e.value.code == 0

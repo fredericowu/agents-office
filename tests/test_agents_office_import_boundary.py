@@ -69,3 +69,49 @@ def test_the_real_package_dir_is_found_when_present(tmp_path, monkeypatch):
     (tmp_path / "src" / "agents_office").mkdir(parents=True)
     (tmp_path / "src" / "agents_office" / "__init__.py").write_text("")
     assert _package_dir() == tmp_path / "src" / "agents_office"
+
+
+# The Claude plugin runs its own copy of these modules (plugins/agents-office/lib, written by scripts/sync_plugin_lib.py) on a bare
+# Python 3.9 with no pip packages, so at module level they may import the standard library and nothing else.
+BUNDLED = ("emitter", "plugin", "login", "transcript", "tower")
+
+
+def _top_level_imports(path: Path) -> set[str]:
+    found: set[str] = set()
+    for node in ast.parse(path.read_text(), str(path)).body:   # module level only: lazy imports inside functions are guarded
+        if isinstance(node, ast.Import):
+            found.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            found.add(node.module.split(".")[0])
+    return found
+
+
+def _bundled_violations(pkg: Path) -> list[str]:
+    std = sys.stdlib_module_names
+    out = []
+    for name in BUNDLED:
+        out += [f"{name}.py imports {m} at module level" for m in sorted(_top_level_imports(pkg / f"{name}.py") - std)]
+    for f in sorted((pkg / "seal").glob("*.py")):   # the optional extra: cryptography, and nothing else
+        out += [f"seal/{f.name} imports {m} at module level" for m in sorted(_top_level_imports(f) - std - {"cryptography"})]
+    return out
+
+
+def test_the_bundled_modules_import_only_the_standard_library_at_module_level():
+    pkg = _package_dir()
+    if pkg is None:
+        pytest.skip("agents_office does not exist yet")
+    bad = _bundled_violations(pkg)
+    assert not bad, f"these modules ship inside the plugin and must run with no pip packages: {bad}"
+
+
+def test_the_bundled_walk_flags_a_third_party_import(tmp_path):
+    pkg = tmp_path / "agents_office"
+    (pkg / "seal").mkdir(parents=True)
+    for name in BUNDLED:
+        (pkg / f"{name}.py").write_text("import json\nfrom . import x\n")
+    (pkg / "seal" / "a.py").write_text("from cryptography.hazmat import x\nimport json\n")
+    assert _bundled_violations(pkg) == []
+    (pkg / "emitter.py").write_text("import json\nimport fastapi\n")
+    (pkg / "login.py").write_text("from cryptography.hazmat import x\n")   # allowed only inside seal/
+    (pkg / "seal" / "b.py").write_text("import keyring\n")                  # keyring is a lazy import in keys.py, never module level
+    assert len(_bundled_violations(pkg)) == 3

@@ -18,8 +18,8 @@ Hooks and how they return:
 
 - hot hooks (prompt, tools, permission, notification, subagent start) are registered async: Claude never waits on them;
 - terminal hooks (``Stop``, ``StopFailure``, ``SubagentStop``, ``SessionEnd``) and ``SessionStart`` are sync with a short timeout.
-  The process reads the payload, builds the event, then forks a detached child (``setsid``) that seals and delivers it, and
-  returns at once: an async hook is killed when Claude exits, a detached child is not.
+  The process reads the payload, builds the event, then starts a detached child of the same interpreter (``--job``; the built
+  events go to it on stdin) that seals and delivers it, and returns at once: an async hook is killed when Claude exits, a detached child is not.
 
 Order: an event's ``seq`` is the wall clock in microseconds taken as this module is imported (before anything else), so the hub
 sorts a session's events in the order Claude fired the hooks, across the separate processes.
@@ -29,7 +29,8 @@ Files, all under ``$AGENTS_OFFICE_HOME`` (default ``~/.agents-office``, dir 0700
 (sealed batches of the local and cloud targets), ``run/`` (``status.json``: per target ok/down/unauthorized, no secrets; locks, the
 hub log, and per session the open tool uses the watcher needs; removed at the end of the turn or session).
 
-Pure standard library plus ``agents_office.seal`` (imported only in the process that seals): no hub, no FastAPI.
+Pure standard library plus ``agents_office.seal`` (imported only in the process that seals, and it needs the optional ``cryptography``
+library): no hub, no FastAPI. The plugin ships this module as its own copy (``plugins/agents-office/lib``), so it must run on Python 3.9.
 """
 
 from __future__ import annotations
@@ -39,13 +40,13 @@ import time
 T0_US = time.time_ns() // 1000   # first: the order of the hooks is the order of the processes that run them
 
 import base64  # noqa: E402
-import fcntl  # noqa: E402
 import hashlib  # noqa: E402
 import importlib  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
 import secrets  # noqa: E402
+import shutil  # noqa: E402
 import socket  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
@@ -102,19 +103,58 @@ def home(env: dict | None = None) -> Path:
     return Path(env.get("AGENTS_OFFICE_HOME") or (Path.home() / ".agents-office"))
 
 
+def _windows() -> bool:
+    return os.name == "nt"
+
+
 def _private_dir(p: Path) -> Path:
+    """Make ``p`` (0700 on POSIX). On Windows the mode bits mean nothing: when this call is the one that creates the data dir, the
+    dir gets a user-only ACL, once (its files and sub-folders inherit it). A folder made later inside it, or a data dir that
+    already exists, is left alone: nothing slow runs on a hook that finds the data dir there."""
+    top = None
+    q = p
+    while not q.exists() and q != q.parent:
+        top, q = q, q.parent
     p.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if top is not None and _windows() and (top == _root_of_env() or top in _root_of_env().parents):   # the data dir itself, once
+        _user_only_acl(top)
     return p
+
+
+def _user_only_acl(d: Path) -> None:
+    """Windows: remove the inherited permissions of ``d`` and grant the current user alone full control, inherited by what it
+    holds. Best effort and run once, when the directory is first created (never on a hook that finds it there)."""
+    user = os.environ.get("USERNAME", "")
+    if not user:
+        return
+    try:
+        subprocess.run(["icacls", str(d), "/inheritance:r", "/grant:r", f"{user}:(OI)(CI)F"], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def replace_file(src: Path, dst: Path, tries: int = 8) -> None:
+    """``os.replace`` that waits a moment when the target is open elsewhere (Windows raises PermissionError then; POSIX never does)."""
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.02 * (i + 1))
 
 
 def write_private(path: Path, data: bytes | str) -> None:
     """Atomically write a 0600 file."""
     _private_dir(path.parent)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
     with os.fdopen(fd, "wb") as f:
         f.write(data.encode() if isinstance(data, str) else data)
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def default_config() -> dict:
@@ -230,7 +270,8 @@ def cloud_token(root: Path, env: dict | None = None) -> str:
         return tok
     p = root / "cloud_token"
     try:
-        if p.stat().st_mode & 0o077:
+        st = p.stat()
+        if not _windows() and st.st_mode & 0o077:   # mode bits mean nothing on Windows: the data dir's ACL guards the file
             return ""
     except OSError:
         return ""
@@ -288,7 +329,7 @@ def _str(payload: dict, key: str) -> str:
 
 def project_label(cwd: str, s: Settings, key: bytes) -> str | None:
     """The project's display label (``None``: the project is excluded). Never the full path."""
-    base = os.path.basename(cwd.rstrip("/\\")) if cwd else ""
+    base = re.split(r"[\\/]+", cwd.rstrip("/\\"))[-1] if cwd else ""   # either separator, on any OS (C:\\Users\\x\\proj, \\\\host\\share\\proj)
     if base in s.exclude:
         return None
     if base in s.aliases:
@@ -396,7 +437,7 @@ def migrate_spool(root: Path, target: str) -> int:
     n = 0
     for f in flat:
         try:
-            os.replace(f, dest / f.name)
+            replace_file(f, dest / f.name)
             n += 1
         except OSError:
             pass
@@ -533,12 +574,33 @@ def drain(s: Settings, deadline_s: float = DRAIN_DEADLINE_S, clock: Callable[[],
         os.close(lock)
 
 
+def _flock(fd: int, wait_s: float | None = 0.0) -> bool:
+    """Take an exclusive lock on ``fd``: ``wait_s`` 0 does not wait, ``None`` waits (POSIX: for good; Windows: up to 5 s). True when held.
+    POSIX ``fcntl.flock``; Windows ``msvcrt.locking`` on the first byte. Both go with the descriptor: closing it releases the lock."""
+    if _windows():
+        import msvcrt
+        end = time.monotonic() + (5.0 if wait_s is None else wait_s)
+        while True:
+            try:
+                os.lseek(fd, 0, 0)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                return True
+            except OSError:
+                if time.monotonic() >= end:
+                    return False
+                time.sleep(0.02)
+    import fcntl
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | (fcntl.LOCK_NB if wait_s is not None else 0))
+        return True
+    except OSError:
+        return False
+
+
 def _lock(path: Path) -> int | None:
     _private_dir(path.parent)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
+    if not _flock(fd):
         os.close(fd)
         return None
     return fd
@@ -575,12 +637,12 @@ def update_status(root: Path, fn: Callable[[dict], None]) -> None:
     """Read-modify-write ``run/status.json`` under a lock; best effort (a failure never disturbs a hook)."""
     try:
         _private_dir(root / "run")
-        fd = os.open(root / "run" / "status.lock", os.O_WRONLY | os.O_CREAT, 0o600)
+        fd = os.open(root / "run" / "status.lock", os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
-            doc = read_status(root)
-            fn(doc)
-            write_private(status_path(root), json.dumps(doc, indent=2, sort_keys=True) + "\n")
+            if _flock(fd, None):
+                doc = read_status(root)
+                fn(doc)
+                write_private(status_path(root), json.dumps(doc, indent=2, sort_keys=True) + "\n")
         finally:
             os.close(fd)
     except OSError:
@@ -649,26 +711,87 @@ def refused_hint(root: Path, now: float | None = None) -> str | None:
 # ------------------------------------------------------------------------------------------------ detached processes
 
 
-def detach() -> bool:  # pragma: no cover - forks; run end to end by the subprocess tests
-    """Fork a detached grandchild (own session, stdio on /dev/null). True in the grandchild, False in the caller, which returns."""
-    if os.fork() != 0:
+def _popen_kwargs() -> dict:
+    """How every detached child starts, on every OS: no stdio, its own session (POSIX) or its own process group with no console
+    (Windows), so it outlives the hook process that started it."""
+    if _windows():
+        flags = (getattr(subprocess, "DETACHED_PROCESS", 0x8) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+                 | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        return {"creationflags": flags, "close_fds": True}
+    return {"start_new_session": True, "close_fds": True}
+
+
+JOB_LOG = "job.log"
+JOB_LOG_MAX = 64 * 1024
+
+
+def spawn_job(job: dict, env: dict | None = None) -> bool:
+    """Run ``job`` (JSON: what the hook already built) in a detached child of this interpreter and return at once; the child reads
+    it from stdin (never a file, never the command line) and does the sealing and delivery. Its stderr goes to ``run/job.log``
+    (a child that cannot start or cannot read its job leaves a line there; never a payload). False when the child could not start."""
+    try:
+        e = dict(os.environ if env is None else env)
+        e.pop("AGENTS_OFFICE_INLINE", None)
+        e["AGENTS_OFFICE_HOME"] = str(_root_of_env())
+        log = _root_of_env() / "run" / JOB_LOG
+        _private_dir(log.parent)
+        try:
+            if log.stat().st_size > JOB_LOG_MAX:
+                log.write_bytes(b"")
+        except OSError:
+            pass
+        with open(log, "ab") as out:
+            p = subprocess.Popen([sys.executable, "-m", "agents_office.emitter", "--job"], stdin=subprocess.PIPE,
+                                 stdout=subprocess.DEVNULL, stderr=out, env=e, **_popen_kwargs())
+        try:
+            p.stdin.write(json.dumps(job).encode("utf-8"))
+            p.stdin.close()
+        except OSError:
+            return False
+        return True
+    except OSError:
         return False
-    os.setsid()
-    if os.fork() != 0:
-        os._exit(0)
-    devnull = os.open(os.devnull, os.O_RDWR)
-    for fd in (0, 1, 2):
-        os.dup2(devnull, fd)
-    return True
 
 
-def _spawn(args: list[str], log: Path | None = None) -> None:
+def run_job(job: dict, env: dict | None = None) -> None:
+    """The detached child: finish what the hook started (``send``: deliver the built events; ``login``: the first-run login)."""
+    env = os.environ if env is None else env
+    root = home(env)
+    if job.get("kind") == "send":
+        cfg = load_config(root)
+        tg = {t.target: t for t in targets(root, cfg, env)} if cfg is not None else {}
+        evs = [(tg[t], ev) for t, ev in job.get("events", []) if t in tg and isinstance(ev, dict)]
+        if evs:
+            _send_all(evs, str(job.get("hook") or ""), str(job.get("legacy") or ""))
+    elif job.get("kind") == "login":
+        from . import login
+        login.background(root, env, str(job["base"]), str(job["hook"]), job.get("payload") or {}, job.get("now_us"))
+
+
+def bundled() -> bool:
+    """True when this is the plugin's own copy of the emitter side (``plugins/agents-office/lib``): the hub and its CLI are not in it."""
+    return not Path(__file__).with_name("local.py").is_file()
+
+
+def _env_without_bundle() -> dict:
+    """The environment for a child that must import the installed package, not the plugin's copy (which has no hub)."""
+    env = {**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())}
+    lib = Path(__file__).resolve().parent.parent
+    keep = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p and Path(p).resolve() != lib]
+    if keep:
+        env["PYTHONPATH"] = os.pathsep.join(keep)
+    else:
+        env.pop("PYTHONPATH", None)
+    return env
+
+
+def _spawn(args: list[str], log: Path | None = None, *, exe: str | None = None, env: dict | None = None) -> None:
     if log is not None:
         _private_dir(log.parent)
     out = open(log, "ab") if log is not None else subprocess.DEVNULL
     try:
-        subprocess.Popen([sys.executable, *args], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True,
-                         close_fds=True, env={**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())})
+        subprocess.Popen([exe or sys.executable, *args], stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                         env=env or {**os.environ, "AGENTS_OFFICE_HOME": str(_root_of_env())}, **_popen_kwargs())
     finally:
         if log is not None:
             out.close()
@@ -703,8 +826,16 @@ def ensure_hub(s: Settings) -> bool:
             return False
     except OSError:
         pass
+    log = s.root / "run" / "hub.log"
+    if bundled():   # the plugin's copy has no hub: the installed package's own command starts it, in its own interpreter
+        exe = shutil.which("agents-office")
+        if exe is None:
+            return False
+        write_private(stamp, str(int(time.time())))
+        _spawn(["hub", "--data-dir", str(s.root), "serve"], log=log, exe=exe, env=_env_without_bundle())
+        return True
     write_private(stamp, str(int(time.time())))
-    _spawn(["-m", "agents_office", "hub", "--data-dir", str(s.root), "serve"], log=s.root / "run" / "hub.log")
+    _spawn(["-m", "agents_office", "hub", "--data-dir", str(s.root), "serve"], log=log)
     return True
 
 
@@ -833,7 +964,7 @@ def watch(s: Settings, session: str, key: bytes, clock: Callable[[], float] = ti
 def read_payload(stream) -> dict:
     try:
         raw = stream.buffer.read(MAX_STDIN) if hasattr(stream, "buffer") else stream.read(MAX_STDIN)
-        doc = json.loads(raw)
+        doc = json.loads(raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw.lstrip("\ufeff"))   # a BOM and CRLF are fine
     except (ValueError, OSError, UnicodeDecodeError):
         return {}
     return doc if isinstance(doc, dict) else {}
@@ -871,15 +1002,11 @@ def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = 
             track(s, hook, payload, ev)
             break
     if hook == "SessionStart" and payload.get("source") in ("startup", "resume"):
-        _print_hint(root)   # before detach(): this is the one line a hook prints, and the only one the user sees
+        _print_hint(root)   # before the child starts: this is the one line a hook prints, and the only one the user sees
     inline = bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline
     if hook in TERMINAL and not inline:
-        if not detach():
-            return "detached"
-        try:   # pragma: no cover - the detached grandchild (covered by the subprocess tests)
-            _send_all(evs, hook, base.mode)
-        finally:   # pragma: no cover
-            os._exit(0)
+        if spawn_job({"kind": "send", "hook": hook, "legacy": base.mode, "events": [[s.target, ev] for s, ev in evs]}, env):
+            return "detached"   # the child delivers; this process returns at once
     return _send_all(evs, hook, base.mode)
 
 
@@ -918,6 +1045,16 @@ def _send(s: Settings, hook: str, ev: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     try:
+        if argv[:1] == ["--job"]:
+            doc = read_payload(sys.stdin)
+            if not doc:
+                sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} job: no readable job on stdin, nothing sent\n")
+                return 0
+            try:
+                run_job(doc)
+            except Exception as exc:  # noqa: BLE001 - the type only: never a payload, a token or a path
+                sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} job failed: {type(exc).__name__}\n")
+            return 0
         if argv[:1] == ["--drain"] or argv[:1] == ["--watch"]:
             root = home()
             cfg = load_config(root)

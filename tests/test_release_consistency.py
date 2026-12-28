@@ -55,3 +55,11 @@ def test_release_wheel_url_drift_is_caught(tmp_path):
     cmd = tmp_path / "plugins/agents-office/commands/office.md"
     cmd.write_text(cmd.read_text() + "\n    releases/download/v0.0.1/agents_office-0.0.1-py3-none-any.whl\n")
     assert any("office.md" in p and "wheel URL" in p for p in check_release.problems(root=tmp_path))
+
+
+def test_the_plugin_lib_copy_matches_the_package():
+    """plugins/agents-office/lib/agents_office is generated from agents_office/ (python scripts/sync_plugin_lib.py); a changed byte fails."""
+    sync_spec = importlib.util.spec_from_file_location("sync_plugin_lib", ROOT / "scripts" / "sync_plugin_lib.py")
+    sync = importlib.util.module_from_spec(sync_spec)
+    sync_spec.loader.exec_module(sync)
+    assert sync.problems() == [], "run `python scripts/sync_plugin_lib.py` and commit the result"
