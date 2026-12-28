@@ -1,7 +1,7 @@
 {
   "name": "agents-office",
-  "version": "0.3.1",
-  "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal, sealed events to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
+  "version": "0.4.0",
+  "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal events, sealed when the cryptography library is installed, to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
   "author": {
     "name": "agents-office contributors"
   },
@@ -18,7 +18,7 @@
     "mode": {
       "type": "string",
       "title": "Mode",
-      "description": "local (self-hosted: hub on 127.0.0.1), cloud (cloud-hosted: hub run by the service) or off. Setup writes the choice to ~/.agents-office/config.json and keeps a second target on, so one launch can send to both; a value here overrides the config's legacy mode.",
+      "description": "local (self-hosted: hub on 127.0.0.1), cloud (cloud-hosted: hub run by the service) or off. With no config, the first Claude Code launch offers a one-time browser login to the hosted office unless this is off or local. Setup writes the choice to ~/.agents-office/config.json and keeps a second target on, so one launch can send to both; a value here overrides the config's legacy mode.",
       "required": false
     },
     "office_name": {
@@ -30,7 +30,7 @@
     "cloud_url": {
       "type": "string",
       "title": "Cloud-hosted hub URL",
-      "description": "https:// address of a cloud-hosted office (cloud-hosted mode only).",
+      "description": "https:// address of a cloud-hosted office. It overrides the default office the first-run login and `/agents-office:office login` use.",
       "required": false
     },
     "cloud_token": {

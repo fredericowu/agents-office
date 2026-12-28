@@ -41,6 +41,7 @@ T0_US = time.time_ns() // 1000   # first: the order of the hooks is the order of
 import base64  # noqa: E402
 import fcntl  # noqa: E402
 import hashlib  # noqa: E402
+import importlib  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
@@ -175,6 +176,7 @@ class Settings:
     max_age_s: float = 24 * 3600.0
     target: str = ""            # "local" or "cloud": the spool folder and the status entry of this destination
     autostart: bool = False     # local only: start the hub when nothing listens (off: the hub is used only when it is already up)
+    plain: bool = False         # cloud only: the hub advertised that it accepts unsealed JSON (``cloud.plain``; absent means false)
 
 
 def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
@@ -188,6 +190,7 @@ def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
     port = local.get("port") if isinstance(local.get("port"), int) and 1 <= local.get("port") <= 65535 else DEFAULT_PORT
     spool = cfg.get("spool") if isinstance(cfg.get("spool"), dict) else {}
     pk = None
+    plain = False
     if mode == "local":
         url, token = f"http://127.0.0.1:{port}{INGEST_PATH}", _read_text(root / "ingest_token")
         try:
@@ -198,6 +201,7 @@ def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
         cloud = cfg.get("cloud") if isinstance(cfg.get("cloud"), dict) else {}
         base = str(cloud.get("url") or "").rstrip("/")
         url = base + INGEST_PATH if base.startswith("https://") else ""   # https only: a token never crosses plain http
+        plain = cloud.get("plain") is True
         token = cloud_token(root, env)
         try:
             pk = base64.b64decode(cloud.get("hub_key") or "", validate=True) or None
@@ -206,7 +210,7 @@ def settings(root: Path, cfg: dict, env: dict | None = None) -> Settings:
     aliases = priv.get("aliases") if isinstance(priv.get("aliases"), dict) else {}
     exclude = priv.get("exclude_projects") if isinstance(priv.get("exclude_projects"), list) else []
     return Settings(root=root, mode=mode, privacy=level, paused=cfg.get("paused") is True, url=url, token=token, public_key=pk,
-                    port=port, target=mode if mode in ("local", "cloud") else "", autostart=_autostart(cfg, mode), aliases={str(k): str(v) for k, v in aliases.items()},
+                    port=port, plain=plain, target=mode if mode in ("local", "cloud") else "", autostart=_autostart(cfg, mode), aliases={str(k): str(v) for k, v in aliases.items()},
                     exclude=frozenset(str(x) for x in exclude),
                     max_bytes=int(spool.get("max_mb", 10) or 10) * 1024 * 1024,
                     max_age_s=float(spool.get("max_age_h", 24) or 24) * 3600.0)
@@ -343,13 +347,13 @@ def batch(events: list[dict]) -> bytes:
 # ------------------------------------------------------------------------------------------------ delivery
 
 
-def post(s: Settings, body: bytes, timeout: float = POST_TIMEOUT_S) -> str:
+def post(s: Settings, body: bytes, timeout: float = POST_TIMEOUT_S, content_type: str = "application/octet-stream") -> str:
     """POST one sealed batch. ``"ok"``, ``"unauthorized"`` (401/403: the token is refused), ``"drop"`` (refused for good: bad key
     or batch) or ``"retry"`` (no answer, 429, 5xx)."""
     if not s.url or not s.token:
         return "retry"
     req = urllib.request.Request(s.url, data=body, method="POST", headers={
-        "Authorization": f"Bearer {s.token}", "Content-Type": "application/octet-stream", "User-Agent": "agents-office-emitter"})
+        "Authorization": f"Bearer {s.token}", "Content-Type": content_type, "User-Agent": "agents-office-emitter"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             r.read(4096)
@@ -360,6 +364,15 @@ def post(s: Settings, body: bytes, timeout: float = POST_TIMEOUT_S) -> str:
         return "retry" if exc.code in (404, 408, 421, 429) or exc.code >= 500 else "drop"
     except (urllib.error.URLError, OSError, ValueError):
         return "retry"
+
+
+def sealing_available() -> bool:
+    """True when ``agents_office.seal`` imports, which needs the ``cryptography`` library with ML-KEM. Anything else is "no library"."""
+    try:
+        importlib.import_module(f"{__package__}.seal")
+    except Exception:  # noqa: BLE001 - a missing library, an old one without ML-KEM, a broken install: all the same answer
+        return False
+    return True
 
 
 def seal_batch(s: Settings, events: list[dict]) -> bytes | None:
@@ -428,6 +441,8 @@ def deliver(s: Settings, events: list[dict], *, ensure: Callable[[Settings], Non
         return "down"
     if s.target == "cloud" and _cloud_paused(s):
         return "unauthorized"   # refused a moment ago: not asked again before the retry interval is over
+    if not sealing_available():
+        return _deliver_unsealed(s, events)
     blob = seal_batch(s, events)
     if blob is None:
         return "no_key"
@@ -448,6 +463,28 @@ def deliver(s: Settings, events: list[dict], *, ensure: Callable[[Settings], Non
         ensure(s)
     spawn_drain(s)
     return "spooled"
+
+
+def _deliver_unsealed(s: Settings, events: list[dict]) -> str:
+    """No sealing library. Self-hosted: nothing is sent (``seal_required``: a local hub cannot run without the library). Cloud: only
+    when the hub advertised ``plain`` (saved as ``cloud.plain``): one JSON batch over https, never spooled (a spool holds
+    ciphertext only), and a failed send is dropped. Otherwise nothing is sent (``seal_required``); the hub is never probed by posting.
+    The events were built at privacy ``metadata`` (``run`` forces it before ``build_event``)."""
+    if s.target != "cloud" or not s.plain or not s.url or not s.token:
+        _record(s, "seal_required")
+        return "seal_required"
+    if _cloud_paused(s):
+        return "unauthorized"
+    got = post(s, batch(events), content_type="application/json")
+    if got == "ok":
+        _record(s, "unsealed")
+        return "unsealed"
+    if got == "unauthorized":
+        _record(s, "unauthorized")
+        return "unauthorized"
+    if got == "retry":
+        _record(s, "down")
+    return "dropped"
 
 
 def drain(s: Settings, deadline_s: float = DRAIN_DEADLINE_S, clock: Callable[[], float] = time.time,
@@ -574,11 +611,14 @@ def _cloud_paused(s: Settings) -> bool:
 
 
 def refused_hint(root: Path, now: float | None = None) -> str | None:
-    """The one line for the user when a target's token is refused and no hint was shown for 24 h; marks it shown. ``None`` otherwise."""
+    """The one line for the user when a target's token is refused, or sealing is off, and no hint was shown for 24 h; marks it
+    shown (one stamp for every kind of hint). ``None`` otherwise."""
     now = time.time() if now is None else now
     doc = read_status(root)
-    bad = [(n, v) for n, v in sorted((doc.get("targets") or {}).items()) if isinstance(v, dict) and v.get("state") == "unauthorized"]
-    if not bad:
+    tg = [(n, v) for n, v in sorted((doc.get("targets") or {}).items()) if isinstance(v, dict)]
+    bad = [(n, v) for n, v in tg if v.get("state") == "unauthorized"]
+    unsealed = [(n, v) for n, v in tg if v.get("state") in ("unsealed", "seal_required")]
+    if not bad and not unsealed:
         return None
     try:
         if now - float(doc.get("hint_at", 0)) < HINT_EVERY_S:
@@ -589,10 +629,19 @@ def refused_hint(root: Path, now: float | None = None) -> str | None:
     for n, v in bad:
         where = re.sub(r"[^A-Za-z0-9:/._\[\]-]", "", str(v.get("origin") or ""))[:100]
         if n == "cloud":
-            parts.append(f"the cloud-hosted office {where} refused the ingest token: run `claude plugin configure agents-office` "
-                         "to set a new one")
+            parts.append(f"the cloud-hosted office {where} refused the ingest token: run `/agents-office:office login` "
+                         "to connect again")
         else:
             parts.append(f"the self-hosted hub {where} refused the ingest token: run `/agents-office:office setup`")
+    for n, v in unsealed:
+        where = re.sub(r"[^A-Za-z0-9:/._\[\]-]", "", str(v.get("origin") or ""))[:100]
+        if v.get("state") == "unsealed":
+            parts.append(f"events to {where} are sent without the extra sealing layer because the Python cryptography library is "
+                         "not installed; they still travel over https with hashed project names; `/agents-office:office doctor` "
+                         "shows how to turn sealing on")
+        else:
+            parts.append(f"{where} accepts only sealed events and the Python cryptography library is not installed, so nothing is "
+                         "sent; `/agents-office:office doctor` shows how to turn sealing on")
     update_status(root, lambda d: d.__setitem__("hint_at", now))
     return "agents-office: " + "; ".join(parts) + ". `/agents-office:office status` shows details."
 
@@ -797,6 +846,9 @@ def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = 
     root = home(env)
     cfg = load_config(root)
     if cfg is None:
+        if hook == "SessionStart" and payload.get("source") == "startup":
+            from . import login   # first run on this machine: offer the device login (no network in this process)
+            return login.session_start(root, payload, env, now_us, bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline)
         return "no_setup"
     base = settings(root, cfg, env)
     if base.mode == "off" or base.paused:
@@ -806,6 +858,10 @@ def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = 
         return "off"
     key = salt(root)
     seq = now_us if now_us is not None else T0_US
+    if any(t.target == "cloud" and t.plain for t in tgs) and not sealing_available():
+        for t in tgs:   # unsealed events leave only at privacy metadata, whatever the config or plugin option says: BEFORE build_event
+            if t.target == "cloud" and t.plain:
+                t.privacy = "metadata"
     evs = [(s, build_event(hook, payload, s, key, seq, seq // 1000)) for s in tgs]
     evs = [(s, ev) for s, ev in evs if ev is not None]
     if not evs:

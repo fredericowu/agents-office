@@ -21,8 +21,27 @@ if any of these appear in a batch.
 ## Where it goes
 
 - **Local mode:** records are sealed on your machine and sent to a hub on `127.0.0.1`. Nothing leaves your machine.
-- **Cloud mode:** records are sealed with the hub's public key and sent over `https://` to the hosted office URL you
-  configure. Plain `http` is refused. The plugin sends nothing anywhere else and has no analytics or tracking of its own.
+- **Cloud mode:** records are sealed with the hub's public key (when the Python cryptography library is installed) and sent over
+  `https://` to the hosted office URL you configure. Plain `http` is refused. The plugin sends nothing anywhere else and has no analytics or tracking of its own.
+
+### Without the cryptography library
+
+Sealing needs the Python `cryptography` library (the package installs it today). If it is missing, nothing leaves your machine
+for a self-hosted hub, and nothing leaves for a cloud-hosted office unless that office says it accepts unsealed events. In that
+case only, events are sent as plain JSON over `https://` at privacy `metadata` (salted hashes for project names, no real subagent
+types, MCP tools collapsed), whatever level you set. They are never written to the spool, and a send that fails is dropped. The
+plugin tells you with one line at session start, at most once a day, and `/agents-office:office doctor` shows how to turn sealing on.
+
+### Device login (first launch, `login`)
+
+With no setup on the machine, the first Claude Code launch contacts the default hosted office once to start a login (turn this
+off with the plugin option `mode` set to `off` or `local`; the address is in the README, Auto-connect, and the `cloud_url`
+option replaces it). That call sends **one label for the machine**: its host name, reduced to letters, digits, space, `.`, `_`
+and `-` and cut to 64 characters, so the person approving can recognise it. Nothing else about you or the machine is sent.
+The office answers with a short code that you approve in a browser. After approval the office returns an ingest token
+and its public key. They are stored on your machine in `~/.agents-office/cloud_token` (mode `0600`) and `config.json`. The
+login's device code is kept in memory only and is never written to disk or printed. If you never approve, nothing else is sent.
+A later launch prints at most one reminder line a day. The same flow runs on demand with `/agents-office:office login`.
 
 ## How it is used
 

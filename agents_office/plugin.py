@@ -6,6 +6,7 @@ on PATH.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
     agents-office-plugin setup --mode self-hosted [--name N] [--privacy labels|metadata] [--port P] [--dj] [--open]
+    agents-office-plugin login [https://OFFICE.example.com] [--no-browser] [--name N] [--privacy labels|metadata]
     agents-office-plugin connect https://OFFICE.example.com <connect code> [--name N] [--privacy labels|metadata]
     agents-office-plugin setup --mode cloud-hosted --cloud-url https://... [--hub-key <base64>] [--name N]
     agents-office-plugin setup --mode self-hosted --no-autostart   # the hub is used only when it is already running
@@ -161,7 +162,11 @@ def _office_call(method: str, url: str, body: dict | None = None, token: str = "
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
             status, raw = r.status, r.read(65536)
     except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read(65536)
+        status = exc.code
+        try:
+            raw = exc.read(65536)
+        except (OSError, http.client.HTTPException):   # the peer dropped the connection after the status line
+            raw = b""
     except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException):
         return 0, {}
     try:
@@ -204,9 +209,15 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
     if status != 200:
         out(_refused(status, "connect") + (" (if it is refused next time, make a new code)" if status >= 500 else ""))
         return 1
+    return _store_connection(root, args, base, doc, out, "connect")
+
+
+def _store_connection(root: Path, args, base: str, doc: dict, out: Callable[[str], None], what: str) -> int:
+    """The saving half of ``connect`` and ``login``: validate the office's token answer, then write the token (0600), the key and
+    the cloud target. ``what`` prefixes the messages. One copy, so both commands leave the same files."""
     token, key = doc.get("token"), _hub_key(doc.get("public_key"))
     if not isinstance(token, str) or not token.startswith("awoi_") or not key:
-        out("connect: the office's answer was not a valid token and key; nothing was saved")
+        out(f"{what}: the office's answer was not a valid token and key; nothing was saved")
         return 1
     cfg = _cfg_or_default(root)
     _office_name(cfg, args, out)
@@ -215,7 +226,7 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
     _enable_target(cfg, "cloud", args.privacy)
     cfg["paused"] = False
     exp = doc.get("expires_at")
-    cfg["cloud"] = {**cfg["cloud"], "url": base, "hub_key": base64.b64encode(key).decode()}
+    cfg["cloud"] = {**cfg["cloud"], "url": base, "hub_key": base64.b64encode(key).decode(), "plain": doc.get("plain") is True}
     if isinstance(exp, (int, float)) and not isinstance(exp, bool):
         cfg["cloud"]["token_expires"] = float(exp)   # a date, not a secret: lets doctor warn before the token lapses
     else:
@@ -225,7 +236,8 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
         emitter.save_config(root, cfg)
         emitter.salt(root)
     except OSError as exc:
-        out(f"connect: cannot write under {root} ({type(exc).__name__}); fix the folder and make a new connect code")
+        out(f"{what}: cannot write under {root} ({type(exc).__name__}); fix the folder and try again with a new "
+            + ("connect code" if what == "connect" else "login"))
         return 1
     when = time.strftime("%Y-%m-%d", time.gmtime(exp)) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else "unknown"
     out(f"connected  {emitter.origin(base)}   install {_printable(doc.get('install')) or 'unnamed'}   token valid until {when}")
@@ -236,25 +248,27 @@ def cmd_connect(root: Path, args, out: Callable[[str], None]) -> int:
     return 0
 
 
-def _fetch_key(base: str, token: str) -> tuple[bytes | None, str]:
-    """The office's public key, read with the stored token. ``(key, "")`` or ``(None, one readable line)``."""
+def _fetch_key(base: str, token: str) -> tuple[bytes | None, str, bool]:
+    """The office's public key and whether it accepts unsealed JSON (``plain``), read with the stored token.
+    ``(key, "", plain)`` or ``(None, one readable line, False)``."""
     if not token:
         return None, ("cloud-hosted mode needs --hub-key, or a token to fetch it with: run `agents-office-plugin connect <url> <code>` "
-                      "first (code from the office's connect page)")
+                      "first (code from the office's connect page)"), False
     status, doc = _office_call("GET", base + KEY_PATH, token=token)
     if status == 401:
         return None, ("cloud-hosted mode: the office refused the stored token (expired or revoked): make a new connect code and run "
-                      "`agents-office-plugin connect <url> <code>`")
+                      "`agents-office-plugin connect <url> <code>`"), False
     if status != 200:
-        return None, _refused(status, "cloud-hosted mode")
+        return None, _refused(status, "cloud-hosted mode"), False
     key = _hub_key(doc.get("public_key"))
-    return (key, "") if key else (None, "cloud-hosted mode: the office's answer had no valid public key; nothing was saved")
+    return (key, "", doc.get("plain") is True) if key else (None, "cloud-hosted mode: the office's answer had no valid public key; nothing was saved", False)
 
 
 def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     cfg = _cfg_or_default(root)
     fresh = not emitter.load_config(root)
     key = b""
+    plain = None   # unchanged unless the hub's key answer says
     if args.mode == "cloud":
         if not (args.cloud_url or "").startswith("https://"):
             out("cloud-hosted mode needs --cloud-url https://... (plain http is refused)")
@@ -270,7 +284,7 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
                 out("cloud-hosted setup without --hub-key only talks to the office you connected; "
                     "run `agents-office-plugin connect <url> <code>` for this one, or pass --hub-key")
                 return 2
-            got, err = _fetch_key(args.cloud_url.rstrip("/"), emitter.cloud_token(root, os.environ))
+            got, err, plain = _fetch_key(args.cloud_url.rstrip("/"), emitter.cloud_token(root, os.environ))
             if got is None:
                 out(err)
                 return 2
@@ -290,6 +304,8 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
         cfg.setdefault("local", {})["autostart"] = bool(args.autostart)
     if args.mode == "cloud":
         cfg["cloud"] = {**cfg["cloud"], "url": args.cloud_url.rstrip("/"), "hub_key": base64.b64encode(key).decode()}
+        if plain is not None:
+            cfg["cloud"]["plain"] = plain
     emitter.save_config(root, cfg)
     emitter.salt(root)
     out(f"office  {cfg['office']['name']}   mode {cfg['mode']}   privacy {cfg['privacy']['level']}")
@@ -322,6 +338,11 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     return 0 if got == "ok" else 1
 
 
+def cmd_login(root: Path, args, out) -> int:
+    from . import login
+    return login.cmd_login(root, args, out)
+
+
 def cmd_disconnect(root: Path, args, out) -> int:
     cfg = emitter.load_config(root)
     if cfg is None:
@@ -346,6 +367,9 @@ def cmd_disconnect(root: Path, args, out) -> int:
 
 
 def self_test(s: emitter.Settings) -> str:
+    """A sealed, empty batch through the hooks' path. ``unsealed`` (skipped, nothing is sent) when the sealing library is missing."""
+    if not emitter.sealing_available():
+        return "unsealed"
     blob = emitter.seal_batch(s, [])
     return "no_key" if blob is None else emitter.post(s, blob)
 
@@ -372,6 +396,7 @@ def status_info(root: Path) -> dict:
     tgs = emitter.targets(root, cfg, os.environ)
     state = emitter.read_status(root).get("targets") or {}
     per = {}
+    sealed = emitter.sealing_available()
     for t in tgs:
         st = state.get(t.target) if isinstance(state.get(t.target), dict) else {}
         body = _status_body(t.port) if t.target == "local" else None
@@ -383,7 +408,7 @@ def status_info(root: Path) -> dict:
             # the plugin option exists only in hook processes: a token seen working there is "accepted"
             "token": "present" if t.token else ("accepted" if st.get("state") == "ok" and t.target == "cloud" else
                                                  ("n/a" if t.target == "local" else "absent")),
-            "public_key": "present" if t.public_key else "absent", "spooled": len(emitter.spooled(root, t.target)),
+            "public_key": "present" if t.public_key else "absent", "sealed": sealed, "spooled": len(emitter.spooled(root, t.target)),
         }
     sessions = root / "run" / "sessions"
     body = _status_body(s.port) if s.mode == "local" else None
@@ -392,7 +417,7 @@ def status_info(root: Path) -> dict:
         "paused": s.paused, "url": _url(cfg), "hub": "running" if body is not None else ("n/a" if s.mode != "local" else "down"),
         "token": "present" if s.token else "absent", "public_key": "present" if s.public_key else "absent",
         "spooled": len(emitter.spooled(root)), "sessions": len(list(sessions.iterdir())) if sessions.is_dir() else 0,
-        "targets": per,
+        "sealed": sealed, "targets": per,
     }
 
 
@@ -412,10 +437,14 @@ def cmd_status(root: Path, args, out) -> int:
             line += f"   hub {v['hub']}   autostart {'on' if v['autostart'] else 'off'}"
         else:
             line += f"   token {v['token']}"
+        line += f"   sealed {'yes' if v['sealed'] else 'no'}"
         out(line)
+        if v["state"] == "seal_required":
+            out("             nothing is sent: this office accepts only sealed events and the cryptography library is missing "
+                "(`/agents-office:office doctor` shows how to turn sealing on)")
         if v["state"] == "unauthorized":
-            out("             the token was refused: run `agents-office-plugin connect <url> <code>` with a new code from the office's "
-                "connect page (or `claude plugin configure agents-office`)"
+            out("             the token was refused: run `/agents-office:office login` (or `agents-office-plugin connect <url> <code>` "
+                "with a new code from the office's connect page)"
                 if tg == "cloud" else "             the hub refused the token: run `/agents-office:office setup`")
     if not info["targets"]:
         out("targets  none: nothing is sent (mode off)")
@@ -456,7 +485,10 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         from .seal import xwing   # noqa: F401 - needs cryptography with ML-KEM
         checks.append(("crypto", True, "X-Wing available"))
     except Exception as exc:  # noqa: BLE001
-        checks.append(("crypto", False, f"cannot seal: {type(exc).__name__}"))
+        checks.append(("crypto", True, "sealing is off: the Python cryptography library (with ML-KEM) is not installed, so batches are "
+                       "not sealed; a self-hosted hub gets nothing, a cloud-hosted office gets events only if it accepts unsealed ones, "
+                       "hashed and over https. Turn sealing on with: "
+                       f"uv tool install --force \"agents-office @ {release_wheel_url()}\" ({type(exc).__name__})"))
     emit = shutil.which("agents-office-emit")
     checks.append(("hooks", emit is not None, emit or "agents-office-emit is not on PATH, so the hooks send nothing: "
                    "add the uv/pipx bin folder (usually ~/.local/bin) to PATH"))
@@ -514,9 +546,11 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         body = _status_body(ls.port)
         checks.append(("hub", body is not None, f"127.0.0.1:{ls.port} {'answers' if body is not None else 'does not answer'}"
                        + ("" if ls.autostart or body is not None else " (autostart off: start it with `agents-office hub serve`)")))
-        if body is not None and ls.public_key is not None and ls.token:
+        if body is not None and ls.public_key is not None and ls.token and emitter.sealing_available():
             got = self_test(ls)
             checks.append(("ingest", got == "ok", f"sealed self-test: {got}"))
+        elif body is not None and not emitter.sealing_available():
+            checks.append(("ingest", False, "sealed self-test skipped: sealing is off, so a self-hosted hub receives nothing"))
     n = len(emitter.spooled(root))
     checks.append(("spool", n == 0, f"{n} batch(es) waiting" if n else "empty"))
     checks.append(("paused", not s.paused, "paused" if s.paused else "sending"))
@@ -588,6 +622,12 @@ def parser() -> argparse.ArgumentParser:
     cn.add_argument("--name")
     cn.add_argument("--privacy", choices=emitter.PRIVACY)
     cn.set_defaults(fn=cmd_connect)
+    lg = sub.add_parser("login", help="connect to a cloud-hosted office by approving a code in a browser")
+    lg.add_argument("url", nargs="?", default="", help="the office's https:// address (default: the hosted office)")
+    lg.add_argument("--name")
+    lg.add_argument("--privacy", choices=emitter.PRIVACY)
+    lg.add_argument("--no-browser", action="store_true", help="only print the address and the code")
+    lg.set_defaults(fn=cmd_login)
     dc = sub.add_parser("disconnect")
     dc.add_argument("target", choices=("self-hosted", "cloud-hosted"))
     dc.set_defaults(fn=cmd_disconnect)
