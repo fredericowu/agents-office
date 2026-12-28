@@ -1,6 +1,6 @@
 {
   "name": "agents-office",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Watch your Claude Code sessions work, wait and leave in a small 3D office: hooks send privacy-minimal events, sealed when the cryptography library is installed, to a hub on 127.0.0.1 (self-hosted) or to a cloud-hosted office.",
   "author": {
     "name": "agents-office contributors"

@@ -119,7 +119,7 @@ What is still needed on a machine, and nothing else:
   once with `uv` or `pipx` ([how to install uv](https://docs.astral.sh/uv/getting-started/installation/)):
 
   ```bash
-  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"
+  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.1/agents_office-0.4.1-py3-none-any.whl"
   ```
 
   This installs the wheel attached to the GitHub Release; the package is not on PyPI. The plugin always runs its own bundled
@@ -164,7 +164,7 @@ A self-hosted hub on native Windows is not supported (use WSL).
 
 **Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
 Cloud-hosted needs the token (step 4); self-hosted needs the `[local]` extra
-(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"`). History is not moved between hubs.
+(`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.1/agents_office-0.4.1-py3-none-any.whl"`). History is not moved between hubs.
 
 **Verify.** `/agents-office:office status` shows the mode (`local` for self-hosted, `cloud` for cloud-hosted), the hub
 address and token and key presence. `/agents-office:office doctor` prints one line per check and every line should say
