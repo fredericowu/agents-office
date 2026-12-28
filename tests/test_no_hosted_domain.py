@@ -11,6 +11,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 WORD = "tek" + "flox"
 DOMAIN = "aw." + WORD + ".com"
@@ -31,8 +33,10 @@ TOKEN = re.compile(rb"[a-z0-9.-]*" + WORD.encode() + rb"[a-z0-9.-]*")
 
 
 def _tracked():
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
-    return [n.decode() for n in out.split(b"\0") if n]
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout (sdist or tarball)")
+    proc = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
+    return [n.decode() for n in proc.stdout.split(b"\0") if n]
 
 
 def violations(files, root=ROOT):
