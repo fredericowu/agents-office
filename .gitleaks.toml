@@ -28,6 +28,13 @@ regex = '''(?i)tek[f]lox'''
   paths = ['''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/hooks/emit$''', '''^plugins/agents-office/commands/office\.md$''', '''^plugins/agents-office/README\.md$''']
   regexes = ['''https://(agents-)?office\.aw\.te[k]flox\.com''']
 
+  [[rules.allowlists]]
+  description = "The public privacy and support contact for the directory listing, and the hosted-office hosts the plugin manifest declares under network.hosts"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^plugins/agents-office/README\.md$''']
+  regexes = ['''(info@te[k]flox\.com|"(agents-)?office\.aw\.te[k]flox\.com")''']
+
 [[rules]]
 id = "denylist-owner-name"
 description = "Account name outside the repository URL and the license"
@@ -72,3 +79,9 @@ regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
   description = "GitHub noreply addresses and RFC 2606 example domains carry no personal data"
   regexTarget = "match"
   regexes = ['''(?i)@users\.noreply\.github\.com$''', '''(?i)@(.+\.)?example\.(com|org|net)$''']
+  [[rules.allowlists]]
+  description = "The public privacy and support contact for the directory listing"
+  condition = "AND"
+  regexTarget = "match"
+  paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^plugins/agents-office/README\.md$''']
+  regexes = ['''^info@te[k]flox\.com$''']

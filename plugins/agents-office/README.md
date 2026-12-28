@@ -91,4 +91,4 @@ hold only the hub's public key.
 ## More
 
 Full guide, privacy policy and source: <https://github.com/fredericowu/agents-office>. Questions and bugs:
-<https://github.com/fredericowu/agents-office/issues>. Licensed under Apache-2.0 (see `LICENSE`).
+<https://github.com/fredericowu/agents-office/issues>. Privacy and support contact: info@tekflox.com. Licensed under Apache-2.0 (see `LICENSE`).

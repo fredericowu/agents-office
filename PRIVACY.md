@@ -70,5 +70,5 @@ names, and `~/.agents-office/config.json` can alias or exclude projects.
 
 ## Contact
 
-Questions and requests: open an issue at https://github.com/fredericowu/agents-office/issues. For a security problem,
-follow `SECURITY.md` instead. Changes to this policy are made in this file and appear in the repository history.
+Questions, privacy requests and data-deletion requests: info@tekflox.com, or open an issue at
+https://github.com/fredericowu/agents-office/issues. For a security problem, follow `SECURITY.md` instead. Changes to this policy are made in this file and appear in the repository history.
