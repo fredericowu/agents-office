@@ -23,9 +23,9 @@ Two things need more than the plugin, and the plugin never runs their commands; 
 ```text
 agents-office: a self-hosted office needs the agents-office package. Install it once, in a terminal:
 
-    uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl"
+    uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.1/agents_office-0.4.1-py3-none-any.whl"
 
-(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.0/agents_office-0.4.0-py3-none-any.whl").
+(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.1/agents_office-0.4.1-py3-none-any.whl").
 agents-office is not on PyPI yet, so this installs the wheel from the GitHub Release.
 
 Then run /agents-office:office setup again.
