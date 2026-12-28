@@ -62,6 +62,22 @@ def _hub_install_line() -> str:
     return f'uv tool install --force "agents-office[local] @ {release_wheel_url()}"'
 
 
+_BROAD_ACL = ("Everyone", "BUILTIN\\Users", "NT AUTHORITY\\Authenticated Users", "Authenticated Users")
+
+
+def acl_report(root: Path) -> tuple[bool, str]:
+    """Windows: is the data dir readable by anyone but its owner? Reads ``icacls``; True (ok) when no broad group is in the ACL."""
+    try:
+        got = subprocess.run(["icacls", str(root)], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True, "ACL not readable (icacls did not run)"
+    broad = [b for b in _BROAD_ACL if b.lower() in got.lower()]
+    if broad:
+        return False, f"{root} is readable by {', '.join(broad)}: run `icacls \"{root}\" /inheritance:r /grant:r \"%USERNAME%:(OI)(CI)F\"`"
+    return True, f"{root} is private to this user (ACL)"
+
+
 def sealing_commands(root: Path, windows: bool | None = None) -> list[str]:
     """The two commands that make ``<root>/venv`` hold the cryptography library. Printed for the user to run; the plugin never runs them."""
     win = (os.name == "nt") if windows is None else windows
@@ -536,11 +552,15 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
     if cfg is None:
         return checks
     mode = cfg.get("mode")
-    try:
-        st = (root / "config.json").stat().st_mode & 0o777
-        checks.append(("permissions", st == 0o600, f"config.json {oct(st)}"))
-    except OSError:
-        pass
+    if os.name == "nt":   # mode bits mean nothing on Windows: report who the data dir's ACL lets in
+        ok, detail = acl_report(root)
+        checks.append(("permissions", ok, detail))
+    else:
+        try:
+            st = (root / "config.json").stat().st_mode & 0o777
+            checks.append(("permissions", st == 0o600, f"config.json {oct(st)}"))
+        except OSError:
+            pass
     s = emitter.settings(root, cfg, os.environ)
     tgs = emitter.targets(root, cfg, os.environ)
     state = emitter.read_status(root).get("targets") or {}
@@ -564,7 +584,7 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
                     detail = f"the stored token is valid for {left:.0f} more day(s)"
                 checks.append((pre + "expiry", left > 7, detail))
             f = root / "cloud_token"
-            if f.is_file() and f.stat().st_mode & 0o077:
+            if os.name != "nt" and f.is_file() and f.stat().st_mode & 0o077:
                 checks.append(("cloud_token", False, f"{f} must be 0600 (it is ignored until then)"))
             checks.append((pre + "connection", st.get("state") != "unauthorized", "the hub refused the token: run "
                            "`/agents-office:office connect <url> <code>` with a new code (or `claude plugin configure agents-office`)" if st.get("state") == "unauthorized" else

@@ -14,8 +14,9 @@ nothing and never runs `pip`, `uv` or `venv`; where it needs something from you,
 ## Requirements
 
 - Claude Code 2.1.275 or later.
-- Python 3.9 or newer. Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Native Windows is not supported (use WSL). Without it the plugin sends nothing and says so once a day at session start.
-- macOS, Linux or WSL. Native Windows is not supported.
+- Python 3.9 or newer. Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). On native Windows, install it from python.org. Without it the plugin sends nothing and says so once a day at session start.
+- macOS, Linux, or native Windows 10 and 11 with [Git for Windows](https://git-scm.com/download/win) (the hooks run under Git Bash), for a cloud-hosted office. A self-hosted hub on Windows is WSL.
+- Native Windows limits: it is tested on a GitHub-hosted Windows runner (the emitter, the login child, the file locks, the ACL and the launcher under Git Bash), not yet in a real Claude Code session on Windows. If Claude Code runs hooks inside a job object that ends the detached child when the hook process exits, the send of a Stop or SessionStart event could be cut short; that is unverified. Without Git for Windows Claude Code would run the hook in PowerShell, which has no `sh`: the plugin does not support that.
 - Only for sealing: the `cryptography` library, in `~/.agents-office/venv` (see 2).
 - Only for a self-hosted hub: the package with `[local]`, installed with [`uv`](https://docs.astral.sh/uv/getting-started/installation/) or `pipx`. Network access to GitHub for that one install. The plugin itself fetches nothing.
 

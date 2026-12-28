@@ -1,6 +1,6 @@
 name: Test
 
-# Four GitHub-hosted test legs, the plugin validation and the no-pip-packages leg. No secrets, no self-hosted runner: a fork PR can read nothing here.
+# Four GitHub-hosted test legs, two native Windows legs (the emitter, the login child and the launcher under Git Bash), the plugin validation and the no-pip-packages leg. No secrets, no self-hosted runner: a fork PR can read nothing here.
 on:
   push:
     branches: [master]
@@ -50,6 +50,91 @@ jobs:
           python -m pip install --only-binary=:all: -e ".[test]"
       - name: Tests (golden vectors, X-Wing vectors, duplicate and reordered batches)
         run: python -m pytest -q --cov=agents_office --cov-report=term
+
+  windows:
+    # Native Windows (no WSL), Python 3.12 with the test dependencies. Proves the emitter, the login child, the file locks, the ACL and the
+    # launcher: the launcher runs under Git Bash exactly as a shell-form hook does. It does NOT prove a real Claude Code session on Windows.
+    name: windows-x64
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Prove the platform this leg ran on
+        run: |
+          python - <<'PY'
+          import os, platform, sys
+          got = (platform.system(), platform.machine())
+          print("runner: windows-2025 ->", got, sys.version, "os.name =", os.name)
+          assert got == ("Windows", "AMD64") and os.name == "nt", got
+          PY
+          sh --version | head -n 1
+          git --version
+          echo "hook shell on this runner: $(command -v sh)"
+      - name: Install (binary wheels only)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -e ".[test]"
+      - name: Tests (emitter, login, plugin, seal, Windows locks/ACL/paths)
+        # Left out on Windows, and why: the hub and its web app (test_contract_local, test_ingest_principal, test_push_ingest,
+        # test_interfaces_v0: a self-hosted hub on native Windows is out of scope, WSL covers it) and the tests that read the checkout
+        # as POSIX text (test_release_consistency, test_agents_office_import_boundary). test_plugin_launcher skips itself: its fake
+        # interpreters are sh scripts behind symlinks; the launcher runs for real in the two steps below.
+        run: |
+          python -m pytest -q -p no:cacheprovider tests/test_plugin_windows.py tests/test_plugin_emitter.py tests/test_plugin_login.py \
+            tests/test_plugin_connect.py tests/test_emitter_targets.py tests/test_optional_seal.py tests/test_seal.py \
+            tests/test_no_hosted_domain.py tests/test_plugin_launcher.py
+      - name: The launcher end to end under Git Bash, with the cryptography library (sealed)
+        run: python scripts/plugin_e2e.py --sealed
+      - name: The launcher end to end under Git Bash, without the cryptography library (unsealed)
+        run: |
+          python -m venv "$RUNNER_TEMP/plain"
+          plain="$RUNNER_TEMP/plain/Scripts/python.exe"
+          "$plain" -c "import sys; print(sys.executable)"
+          "$plain" -c "import cryptography" 2>/dev/null && { echo "the plain venv has cryptography"; exit 1; } || echo "no cryptography in the plain venv"
+          AGENTS_OFFICE_PYTHON="$plain" "$plain" scripts/plugin_e2e.py
+      - name: Experiment, PowerShell only (no Git for Windows on PATH)
+        # Why the shell-form hooks need Git for Windows: with it off PATH, Claude Code would run the command in PowerShell, which has no sh.
+        shell: pwsh
+        run: |
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch 'Git|msys|cygwin|usr\\bin' }) -join ';'
+          if (Get-Command sh -ErrorAction SilentlyContinue) { throw "sh is still on PATH" }
+          $ran = $true
+          try { sh "C:\x\hooks\emit" SessionStart } catch { $ran = $false; Write-Host "PowerShell said: $($_.Exception.Message)" }
+          if ($ran) { throw "the hook command ran without Git for Windows" }
+          Write-Host "confirmed: without Git for Windows the shell-form hook command cannot run (sh is not recognised)"
+
+  windows-bare:
+    # The oldest Python the plugin supports, nothing installed with pip: the bundled modules and the launcher on native Windows.
+    name: windows-x64 (Python 3.9, nothing installed)
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+      - name: Prove nothing is installed
+        run: |
+          python --version
+          extra=$(python -m pip list --format=freeze | sed 's/==.*//' | grep -viE '^(pip|setuptools|wheel)$' || true)
+          test -z "$extra" || { echo "unexpected packages: $extra"; exit 1; }
+      - name: The bundled modules import and run with the standard library only
+        run: python tests/bundle_stdlib_check.py
+      - name: The launcher end to end under Git Bash (login, then an unsealed delivery, a tool hook and Stop)
+        run: python scripts/plugin_e2e.py
 
   plugin:
     # The Claude plugin's manifest, marketplace, hooks and command, checked by Claude Code's own validator.
@@ -104,9 +189,9 @@ jobs:
 
   result:
     # One stable check name, `test`, for the review/merge loop (code-review.yml `ci_check_name`) and for
-    # the required-checks list: green only when all four legs, the plugin validation and the Python 3.9 leg passed.
+    # the required-checks list: green only when all four legs, both Windows legs, the plugin validation and the Python 3.9 leg passed.
     name: test
-    needs: [test, plugin, no-pip-packages]
+    needs: [test, windows, windows-bare, plugin, no-pip-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -116,6 +201,8 @@ jobs:
           LEGS: ${{ needs.test.result }}
           PLUGIN: ${{ needs.plugin.result }}
           BARE: ${{ needs.no-pip-packages.result }}
+          WIN: ${{ needs.windows.result }}
+          WINBARE: ${{ needs.windows-bare.result }}
         run: |
-          echo "legs=$LEGS plugin=$PLUGIN bare=$BARE"
-          test "$LEGS" = success && test "$PLUGIN" = success && test "$BARE" = success
+          echo "legs=$LEGS windows=$WIN windows-bare=$WINBARE plugin=$PLUGIN bare=$BARE"
+          test "$LEGS" = success && test "$WIN" = success && test "$WINBARE" = success && test "$PLUGIN" = success && test "$BARE" = success

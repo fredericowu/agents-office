@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 import urllib.request
 
+import os
+
 import pytest
 
 from agents_office import emitter
@@ -146,7 +148,7 @@ def test_the_sessionstart_parent_makes_no_socket_call(both, monkeypatch):
         raise AssertionError("network in the process Claude waits on")
     monkeypatch.setattr(socket, "create_connection", boom)
     monkeypatch.setattr(urllib.request, "urlopen", boom)
-    monkeypatch.setattr(emitter, "detach", lambda: False)
+    monkeypatch.setattr(emitter, "spawn_job", lambda *a, **k: True)
     assert emitter.run("SessionStart", payload(source="startup"), inline=False) == "detached"
 
 
@@ -160,6 +162,7 @@ def test_flat_spool_files_of_an_older_version_move_once_to_the_legacy_target(hom
     assert not list(d.glob("*.aos")) and b"old" in posted   # moved into spool/local/, then drained
 
 
+@pytest.mark.skipif(os.name == "nt", reason="mode bits mean nothing on Windows: its ACL guards the file (test_plugin_windows.py)")
 def test_the_cloud_token_file_is_read_only_when_private(home):
     p = home / "cloud_token"
     p.write_text(TOKEN + "\n")
@@ -180,7 +183,7 @@ def test_the_token_never_reaches_stdout_status_hub_log_or_spool_names(both, monk
     names = " ".join(str(p.relative_to(h)) for p in h.rglob("*"))
     texts = [p.read_text(errors="ignore") for p in h.rglob("*.json")] + [p.read_text(errors="ignore") for p in (h / "run").glob("*.log")]
     assert TOKEN not in seen + names + "".join(texts)
-    assert oct(emitter.status_path(h).stat().st_mode & 0o777) == "0o600"
+    assert os.name == "nt" or oct(emitter.status_path(h).stat().st_mode & 0o777) == "0o600"
 
 
 def test_a_target_uses_its_own_privacy_whether_or_not_it_is_the_legacy_mode(both):

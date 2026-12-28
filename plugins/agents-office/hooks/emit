@@ -13,15 +13,18 @@ mode=emit
 if [ "$1" = "--office" ]; then mode=office; shift; fi
 
 home="${AGENTS_OFFICE_HOME:-$HOME/.agents-office}"
-here=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
+# On Windows the hook command can hand over this script's own path with backslashes (C:\Users\me\...): sh cannot split that.
+self=$(printf '%s' "$0" | tr '\\' '/')
+here=$(cd "$(dirname "$self")" 2>/dev/null && pwd)
 lib="$here/../lib"
 
 # Python choice. First that runs and reports 3.9 or newer wins: $AGENTS_OFFICE_PYTHON, the sealing venv under the data dir
-# ($AGENTS_OFFICE_HOME/venv), python3, python. A name that resolves is not enough (the Windows Store stub resolves), so
+# ($AGENTS_OFFICE_HOME/venv), python3, python, py -3. A name that resolves is not enough (the Windows Store stub resolves), so
 # a candidate is run once. The choice is cached in run/python; the cache is read with no process started, and it is redone only
 # when the first candidate changes (the venv appears) or the cached path stops being executable.
 venv_py=""
 [ -x "$home/venv/bin/python" ] && venv_py="$home/venv/bin/python"
+[ -z "$venv_py" ] && [ -x "$home/venv/Scripts/python.exe" ] && venv_py="$home/venv/Scripts/python.exe"   # Windows venv layout
 first="auto"
 if [ -n "$AGENTS_OFFICE_PYTHON" ] && [ -x "$AGENTS_OFFICE_PYTHON" ]; then first=$AGENTS_OFFICE_PYTHON
 elif [ -n "$venv_py" ]; then first=$venv_py; fi
@@ -47,6 +50,7 @@ else:
   [ "$first" != auto ] && try "$first"
   [ -z "$py" ] && try python3
   [ -z "$py" ] && try python
+  [ -z "$py" ] && try py -3   # the Windows launcher: python3 there is often the Microsoft Store stub, which the probe rejects
   if [ -n "$py" ]; then
     (umask 077; mkdir -p "$home/run" && printf '%s\n%s\n' "$first" "$py" > "$cache") 2>/dev/null
   fi
@@ -61,7 +65,7 @@ if [ -z "$py" ]; then
     mark="$home/run/no-python"
     if [ -z "$(find "$mark" -mtime -1 2>/dev/null)" ]; then
       (umask 077; mkdir -p "${mark%/*}" && : > "$mark") 2>/dev/null
-      printf '%s\n' '{"systemMessage": "agents-office: Python 3.9 or newer is needed and none was found, so this plugin sends nothing. Install Python (Linux has it; on macOS run xcode-select --install; native Windows is not supported, use WSL), then start Claude Code again. Details: /agents-office:office doctor"}'
+      printf '%s\n' '{"systemMessage": "agents-office: Python 3.9 or newer is needed and none was found, so this plugin sends nothing. Install Python (Linux has it; on macOS run xcode-select --install; on Windows install it from python.org), then start Claude Code again. Details: /agents-office:office doctor"}'
     fi
   fi
   exit 0

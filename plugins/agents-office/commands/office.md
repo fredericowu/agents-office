@@ -5,13 +5,13 @@ allowed-tools: Bash, AskUserQuestion
 ---
 
 You run the agents-office plugin's command for the user. The command is `${CLAUDE_PLUGIN_ROOT}/hooks/office`, a launcher inside this
-plugin that runs the plugin's own bundled code with any Python 3.9 or newer. Nothing else needs to be installed for a cloud-hosted
+plugin (run it as `sh "${CLAUDE_PLUGIN_ROOT}/hooks/office"`, which works on Windows under Git Bash too) that runs the plugin's own bundled code with any Python 3.9 or newer. Nothing else needs to be installed for a cloud-hosted
 office. This plugin never installs anything.
 
 The user's arguments: `$ARGUMENTS`
 
-Below, `office` stands for `${CLAUDE_PLUGIN_ROOT}/hooks/office`. If it prints that Python 3.9 or newer is needed, show that line to the
-user as it is and stop: Linux has Python, macOS gets it with `xcode-select --install`. Native Windows is not supported (use WSL).
+Below, `office` stands for `sh "${CLAUDE_PLUGIN_ROOT}/hooks/office"`. If it prints that Python 3.9 or newer is needed, show that line to the
+user as it is and stop: Linux has Python, macOS gets it with `xcode-select --install`. On Windows, install Python from python.org (and Git for Windows, which runs the hooks).
 
 Two things need more than the plugin, and the plugin never runs their commands; `office doctor` prints them for the user's machine:
 

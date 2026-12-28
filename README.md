@@ -108,9 +108,9 @@ from a session. That is the whole setup.
 
 What is still needed on a machine, and nothing else:
 
-- **Python 3.9 or newer.** Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). Native Windows is not supported (use WSL): the emitter
-  needs POSIX fork and file locks, and the plugin says so once a day instead of failing silently. Without a Python the plugin sends nothing and
-  says so once a day at session start. The launcher is a POSIX shell script.
+- **Python 3.9 or newer.** Linux has it. macOS has it after the Command Line Tools (`xcode-select --install`). On native Windows install it from python.org and also
+  Git for Windows (the launcher is a POSIX shell script that Claude Code runs under Git Bash). Without a Python the plugin sends nothing and
+  says so once a day at session start.
 - **The `cryptography` library, only to seal events.** Run `/agents-office:office doctor`: it prints the two commands for your
   system (create `~/.agents-office/venv`, then `pip install "cryptography>=47,<49"` into it). The plugin never runs them. After
   that the next hook sends sealed batches, with no other change. Without the library a cloud-hosted office that says it accepts
@@ -160,7 +160,7 @@ Cloud-hosted starts right after the plugin install; self-hosted also needs the p
 4. To run the server by hand: `agents-office hub serve`. The next hook restarts the hub if it stopped.
 5. Open `http://127.0.0.1:9440` in a browser.
 
-Native Windows is not supported (WSL is).
+A self-hosted hub on native Windows is not supported (use WSL).
 
 **Switch between them.** Re-run `/agents-office:office setup` and choose the other one (name and privacy are kept).
 Cloud-hosted needs the token (step 4); self-hosted needs the `[local]` extra

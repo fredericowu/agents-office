@@ -5,14 +5,13 @@
 The flow (RFC 8628 shape, the office's ``/ingest/v1/device/*`` routes): start (the office answers a device code, a user code
 and an address), show or open the address, poll until the human approves it, save the token the way ``connect`` does.
 
-Standard library only at import time. ``fcntl`` and the rest of the package (``emitter``, ``plugin``) are imported inside the
-functions that need them, so this module loads on a platform without ``fcntl``.
+Standard library only at import time. The rest of the package (``emitter``, ``plugin``) is imported inside the functions that need it.
 
 Secrets: the device code lives in memory only. It is never written to disk, never logged, never printed. The token is never
 printed. Only the user code and an https address on the office's own origin are ever shown.
 
 The first-run path (``session_start``) is what a plain ``SessionStart`` does on a machine with no ``config.json``: the process
-Claude waits on does no network. It prints at most one ``{"systemMessage": ...}`` line and forks; the detached child runs the
+Claude waits on does no network. It prints at most one ``{"systemMessage": ...}`` line and starts a detached child; the child runs the
 login (or adopts a self-hosted hub that already answers on 127.0.0.1).
 """
 
@@ -357,12 +356,9 @@ def session_start(root: Path, payload: dict, env: dict, now_us: int | None, inli
         _say(OFFER_MESSAGE)
         if inline:
             return "login:" + background(root, env, base, "SessionStart", payload, now_us)
-        if not emitter.detach():
+        if emitter.spawn_job({"kind": "login", "base": base, "hook": "SessionStart", "payload": payload, "now_us": now_us}, env):
             return "detached"
-        try:   # pragma: no cover - the detached grandchild (covered by the subprocess tests)
-            background(root, env, base, "SessionStart", payload, now_us)
-        finally:   # pragma: no cover
-            os._exit(0)
+        return "login:" + background(root, env, base, "SessionStart", payload, now_us)   # no child could start: do it here
     if st.get("state") == "pending" and now - float(st.get("hint_at") or 0) >= HINT_EVERY_S:
         _write_stamp(root, hint_at=now)
         _say(PENDING_MESSAGE)

@@ -221,6 +221,7 @@ def test_receiver_refuses_a_batch_with_no_key_and_a_tampered_one(store, tmp_path
 
 
 # -- the spool ---------------------------------------------------------------------------------------------------
+@pytest.mark.skipif(os.name == "nt", reason="mode bits mean nothing on Windows: the data dir's ACL guards the files")
 def test_spool_holds_the_same_bytes_with_private_permissions(tmp_path, store):
     spool = seal.Spool(tmp_path / "spool")
     blob = seal.Sealer(store.public_key()).seal(b"x")
@@ -294,6 +295,7 @@ def test_a_batch_delivered_live_and_also_spooled_applies_once(tmp_path, store):
 
 
 # -- key custody -------------------------------------------------------------------------------------------------
+@pytest.mark.skipif(os.name == "nt", reason="mode bits mean nothing on Windows (the key store belongs to the hub, which is WSL there)")
 def test_install_generates_one_key_in_a_0600_file(store):
     info = store.ensure()
     assert store.ensure() == info and info.where == "file"

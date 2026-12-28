@@ -67,7 +67,7 @@ def test_connect_happy_path_writes_a_private_token_and_enables_cloud(home, key, 
     assert rc == 0
     assert office.calls == [("POST", URL + "/ingest/v1/connect", {"code": CODE}, "")]
     f = home / "cloud_token"
-    assert f.read_text() == TOKEN and stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert f.read_text() == TOKEN and (os.name == "nt" or stat.S_IMODE(f.stat().st_mode) == 0o600)
     cfg = emitter.load_config(home)
     assert cfg["mode"] == "cloud" and cfg["cloud"]["enabled"] is True and cfg["cloud"]["url"] == URL
     assert cfg["cloud"]["privacy"] == "metadata" and cfg["office"]["name"] == "Desk"
