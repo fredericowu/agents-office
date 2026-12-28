@@ -209,9 +209,9 @@ jobs:
 
   result:
     # One stable check name, `test`, for the review/merge loop (code-review.yml `ci_check_name`) and for
-    # the required-checks list: green only when all four legs, both Windows legs, the plugin validation and the Python 3.9 leg passed.
+    # the required-checks list: green only when the other three legs, a real macos-arm64 pass, both Windows legs, the plugin validation and the Python 3.9 leg passed.
     name: test
-    needs: [test, windows, windows-bare, plugin, no-pip-packages]
+    needs: [test, macos-arm64-a, macos-arm64-b, windows, windows-bare, plugin, no-pip-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -222,11 +222,15 @@ jobs:
           ARM_A: ${{ needs.macos-arm64-a.result }}
           ARM_B: ${{ needs.macos-arm64-b.result }}
           PLUGIN: ${{ needs.plugin.result }}
+          BARE: ${{ needs.no-pip-packages.result }}
+          WIN: ${{ needs.windows.result }}
+          WINBARE: ${{ needs.windows-bare.result }}
         run: |
-          echo "legs=$LEGS macos-arm64=$ARM_A macos-arm64-alt=$ARM_B plugin=$PLUGIN"
+          echo "legs=$LEGS macos-arm64=$ARM_A macos-arm64-alt=$ARM_B windows=$WIN windows-bare=$WINBARE plugin=$PLUGIN bare=$BARE"
           rc=0
-          test "$LEGS" = success || { echo "::error::linux-x64, linux-arm64 or macos-x64 did not pass (legs=$LEGS)"; rc=1; }
-          test "$PLUGIN" = success || { echo "::error::plugin validation did not pass (plugin=$PLUGIN)"; rc=1; }
+          for pair in "legs=$LEGS" "windows=$WIN" "windows-bare=$WINBARE" "plugin=$PLUGIN" "bare=$BARE"; do
+            test "${pair#*=}" = success || { echo "::error::${pair%%=*} did not pass (${pair})"; rc=1; }
+          done
           # macos-arm64: a real failure on either pool is a failure. Otherwise one real pass is enough.
           # Anything that is not success/failure (cancelled, skipped) on both means no runner ran the suite.
           if test "$ARM_A" = failure || test "$ARM_B" = failure; then
