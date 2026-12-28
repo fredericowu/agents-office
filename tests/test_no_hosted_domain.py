@@ -7,7 +7,6 @@ step with the allowlist of the `denylist-org-name` rule in .gitleaks.toml.
 The literals are built from parts so this file does not contain the word itself.
 """
 import re
-import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -34,11 +33,9 @@ TOKEN = re.compile(rb"[a-z0-9.-]*" + WORD.encode() + rb"[a-z0-9.-]*")
 
 
 def _tracked():
-    if shutil.which("git") is None:
-        pytest.skip("git not available")
-    proc = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True)
-    if proc.returncode != 0:
-        pytest.skip("not a git checkout")
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a git checkout (sdist or tarball)")
+    proc = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
     return [n.decode() for n in proc.stdout.split(b"\0") if n]
 
 
