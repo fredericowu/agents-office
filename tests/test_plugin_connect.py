@@ -61,11 +61,12 @@ def nothing_written(h):
 
 
 def test_connect_happy_path_writes_a_private_token_and_enables_cloud(home, key, monkeypatch):
-    office = Office({("POST", "/ingest/v1/connect"): (200, connect_ok(key))})
+    office = Office({("POST", "/ingest/v1/connect"): (200, connect_ok(key)), ("PUT", "/ingest/v1/office"): (200, {"name": "Desk"})})
     monkeypatch.setattr(plugin, "_office_call", office)
     rc, out = run(["connect", URL + "/", CODE, "--name", "Desk"])
     assert rc == 0
-    assert office.calls == [("POST", URL + "/ingest/v1/connect", {"code": CODE}, "")]
+    assert office.calls == [("POST", URL + "/ingest/v1/connect", {"code": CODE}, ""),
+                            ("PUT", URL + "/ingest/v1/office", {"name": "Desk"}, TOKEN)]   # the name reaches the hosted office with the new token
     f = home / "cloud_token"
     assert f.read_text() == TOKEN and (os.name == "nt" or stat.S_IMODE(f.stat().st_mode) == 0o600)
     cfg = emitter.load_config(home)
@@ -193,10 +194,11 @@ def test_setup_never_sends_the_stored_token_to_a_different_office(home, monkeypa
 def test_setup_without_a_hub_key_fetches_it_with_the_stored_token(home, key, monkeypatch):
     saved_office(home)
     emitter.write_private(home / "cloud_token", TOKEN)
-    office = Office({("GET", "/ingest/v1/key"): (200, {"key_id": "ab", "public_key": base64.b64encode(key).decode(), "accepted": []})})
+    office = Office({("GET", "/ingest/v1/key"): (200, {"key_id": "ab", "public_key": base64.b64encode(key).decode(), "accepted": []}),
+                     ("PUT", "/ingest/v1/office"): (200, {"name": "Desk"})})
     monkeypatch.setattr(plugin, "_office_call", office)
     rc, out = run(setup_argv("--name", "Desk"))
-    assert rc == 0 and office.calls == [("GET", URL + "/ingest/v1/key", None, TOKEN)]
+    assert rc == 0 and office.calls == [("GET", URL + "/ingest/v1/key", None, TOKEN), ("PUT", URL + "/ingest/v1/office", {"name": "Desk"}, TOKEN)]
     cfg = emitter.load_config(home)
     assert base64.b64decode(cfg["cloud"]["hub_key"]) == key and cfg["mode"] == "cloud"
     assert TOKEN not in "\n".join(out)
@@ -290,3 +292,13 @@ def test_office_call_sends_json_without_an_origin_header_and_never_follows_a_red
     assert plugin._office_call("GET", server + "/bad") == (200, {})
     assert plugin._office_call("GET", "https://127.0.0.1:1/") == (0, {})
     assert plugin._office_call("GET", "https://bad host/") == (0, {})
+
+
+def test_setup_with_a_hub_key_never_sends_the_stored_token_to_a_different_office(home, key, monkeypatch):
+    saved_office(home)
+    emitter.write_private(home / "cloud_token", TOKEN)
+    office = Office({})
+    monkeypatch.setattr(plugin, "_office_call", office)
+    rc, out = run(["setup", "--mode", "cloud-hosted", "--cloud-url", "https://other.example.com",
+                   "--hub-key", base64.b64encode(key).decode(), "--name", "X"])
+    assert rc == 0 and office.calls == [] and TOKEN not in "\n".join(out)

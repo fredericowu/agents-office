@@ -147,6 +147,10 @@ Cloud-hosted starts right after the plugin install; self-hosted also needs the p
    office's connect page shows a command to paste: `/agents-office:office connect https://OFFICE.example.com <connect code>`
    (the code is single-use and valid for 10 minutes). Either way a token is stored in `~/.agents-office/cloud_token`
    (mode `0600`), never printed and never written to the config file. Plain `http` is refused so a code or token never crosses it.
+
+   **Naming the office.** `login --name 'Mac Mini'` (and `connect ... --name`, and `setup` with a stored token) also tells a personal hosted office the name,
+   so its page shows it; without `--name` the office keeps its own name ("Your Office"). A shared workspace office keeps the name its owner set: the
+   plugin says so, and the name stays on this machine only. The hosted service must support it (it answers 404/405 otherwise, and the plugin says that too).
 3. Open the office's own address in a browser.
 
 **Self-hosted, step by step**
