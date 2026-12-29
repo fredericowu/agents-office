@@ -25,10 +25,11 @@ REAL_FAILURE = "real_failure"
 NOT_RETRYABLE = "not_retryable"
 
 
-def classify(jobs):
-    """Verdict for the jobs of one finished attempt of the Test workflow."""
+def classify(jobs, gate_running=False):
+    """Verdict for the jobs of one attempt of the Test workflow. `gate_running`: called from inside the gate job itself, whose
+    conclusion is not written yet (it is about to fail), so only its presence is required."""
     gate = [j for j in jobs if j.get("name") == GATE_JOB]
-    if not gate or gate[0].get("conclusion") != "failure":
+    if not gate or (not gate_running and gate[0].get("conclusion") != "failure"):
         return NOT_RETRYABLE  # nothing red to explain
     unacquired = 0
     for job in jobs:
@@ -63,8 +64,8 @@ def get_jobs(repo, run_id, attempt):
         page += 1
 
 
-def verdict_for(repo, run_id, attempt):
-    return classify(get_jobs(repo, run_id, attempt))
+def verdict_for(repo, run_id, attempt, gate_running=False):
+    return classify(get_jobs(repo, run_id, attempt), gate_running)
 
 
 def reattempt(repo, run_id, now=time.time, sleep=time.sleep):
@@ -102,7 +103,7 @@ def reattempt(repo, run_id, now=time.time, sleep=time.sleep):
 
 def exhausted_note(repo, run_id, attempt):
     try:
-        if attempt > MAX_EXTRA and verdict_for(repo, run_id, attempt) == ACQUISITION_ONLY:
+        if attempt > MAX_EXTRA and verdict_for(repo, run_id, attempt, gate_running=True) == ACQUISITION_ONLY:
             return (f"::error::macOS runner acquisition still failing after {MAX_EXTRA} automatic re-attempts: "
                     "auto re-attempts exhausted, re-run by hand once GitHub capacity recovers")
     except Exception as exc:  # the note is a courtesy: never change the verdict of the gate

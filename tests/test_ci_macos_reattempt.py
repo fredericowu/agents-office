@@ -67,6 +67,22 @@ def test_green_or_unexplained_gate_is_not_retried():
     assert m.classify(BASE + [gate()]) == m.NOT_RETRYABLE  # red gate, nothing explains it
 
 
+def test_gate_still_running_is_classified_by_the_other_jobs():
+    running = {"name": "test", "conclusion": None, "status": "in_progress", "runner_id": 9, "steps": [{}]}
+    jobs = BASE + [unacquired(), running]
+    assert m.classify(jobs) == m.NOT_RETRYABLE
+    assert m.classify(jobs, gate_running=True) == m.ACQUISITION_ONLY
+    bad = {"name": "linux-arm64", "conclusion": "failure", "runner_id": 1, "steps": [{}]}
+    assert m.classify(jobs + [bad], gate_running=True) == m.REAL_FAILURE
+
+
+def test_exhausted_note_prints_only_past_the_cap(monkeypatch):
+    running = {"name": "test", "conclusion": None, "runner_id": 9, "steps": [{}]}
+    monkeypatch.setattr(m, "get_jobs", lambda *a: BASE + [unacquired(), running])
+    assert "auto re-attempts exhausted" in m.exhausted_note("o/r", 1, 3)
+    assert m.exhausted_note("o/r", 1, 2) == ""
+
+
 class FakeGH:
     """Simulates one run whose macOS legs are never acquired, for every attempt."""
 
