@@ -12,6 +12,10 @@ on:
         description: "Fault injection: skip both macos-arm64 legs, as if no runner was ever acquired. `test` must go red."
         type: boolean
         default: false
+      simulate_x64_no_runner:
+        description: "Fault injection: skip the macos-x64 job, as if no runner was ever acquired. `test` must go red."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,7 +35,6 @@ jobs:
         include:
           - {os: ubuntu-24.04,     label: linux-x64,   system: Linux,  machine: x86_64}
           - {os: ubuntu-24.04-arm, label: linux-arm64, system: Linux,  machine: aarch64}
-          - {os: macos-15-intel,   label: macos-x64,   system: Darwin, machine: x86_64}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +49,36 @@ jobs:
           want = ("${{ matrix.system }}", "${{ matrix.machine }}")
           got = (platform.system(), platform.machine())
           print("runner:", "${{ matrix.os }}", "->", got, sys.version)
+          assert got == want, f"leg claims {want} but ran on {got}"
+          PY
+      - name: Install (binary wheels only)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -e ".[test]"
+      - name: Tests (golden vectors, X-Wing vectors, duplicate and reordered batches)
+        run: python -m pytest -q --cov=agents_office --cov-report=term
+
+  macos-x64:
+    # Its own job (not a matrix leg) so the fault injection can skip it with a job-level `if`, and test-reattempt.yml sees one
+    # macOS job per pool. Same steps as the matrix legs above.
+    name: macos-x64
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.simulate_x64_no_runner) }}
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Prove the platform this leg ran on
+        run: |
+          python - <<'PY'
+          import platform, sys
+          want = ("Darwin", "x86_64")
+          got = (platform.system(), platform.machine())
+          print("runner: macos-15-intel ->", got, sys.version)
           assert got == want, f"leg claims {want} but ran on {got}"
           PY
       - name: Install (binary wheels only)
@@ -211,14 +244,21 @@ jobs:
     # One stable check name, `test`, for the review/merge loop (code-review.yml `ci_check_name`) and for
     # the required-checks list: green only when the other three legs, a real macos-arm64 pass, both Windows legs, the plugin validation and the Python 3.9 leg passed.
     name: test
-    needs: [test, macos-arm64-a, macos-arm64-b, windows, windows-bare, plugin, no-pip-packages]
+    needs: [test, macos-x64, macos-arm64-a, macos-arm64-b, windows, windows-bare, plugin, no-pip-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # read-only: lets the "exhausted" note below list this run's jobs. The re-attempt itself is test-reattempt.yml.
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Every leg passed
         env:
           LEGS: ${{ needs.test.result }}
+          X64: ${{ needs.macos-x64.result }}
           ARM_A: ${{ needs.macos-arm64-a.result }}
           ARM_B: ${{ needs.macos-arm64-b.result }}
           PLUGIN: ${{ needs.plugin.result }}
@@ -226,9 +266,9 @@ jobs:
           WIN: ${{ needs.windows.result }}
           WINBARE: ${{ needs.windows-bare.result }}
         run: |
-          echo "legs=$LEGS macos-arm64=$ARM_A macos-arm64-alt=$ARM_B windows=$WIN windows-bare=$WINBARE plugin=$PLUGIN bare=$BARE"
+          echo "legs=$LEGS macos-x64=$X64 macos-arm64=$ARM_A macos-arm64-alt=$ARM_B windows=$WIN windows-bare=$WINBARE plugin=$PLUGIN bare=$BARE"
           rc=0
-          for pair in "legs=$LEGS" "windows=$WIN" "windows-bare=$WINBARE" "plugin=$PLUGIN" "bare=$BARE"; do
+          for pair in "legs=$LEGS" "macos-x64=$X64" "windows=$WIN" "windows-bare=$WINBARE" "plugin=$PLUGIN" "bare=$BARE"; do
             test "${pair#*=}" = success || { echo "::error::${pair%%=*} did not pass (${pair})"; rc=1; }
           done
           # macos-arm64: a real failure on either pool is a failure. Otherwise one real pass is enough.
@@ -241,3 +281,10 @@ jobs:
             echo "::error::macos-arm64 runner not acquired (macos-15=$ARM_A, macos-26=$ARM_B); no Darwin/arm64 pytest run completed, so this is not a pass"; rc=1
           fi
           exit $rc
+      - name: Say so when the automatic re-attempts are used up
+        # Only after a red verdict above. It never changes the verdict; it adds one line when this attempt is past the cap
+        # and the only thing wrong is macOS runner acquisition (see test-reattempt.yml).
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_macos_reattempt.py note "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"

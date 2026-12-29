@@ -1,0 +1,53 @@
+name: Test re-attempt
+
+# When a Test run fails ONLY because a hosted macOS runner (arm64 or x64) was never acquired, re-run its failed jobs: at most 2 extra
+# attempts and about 60 minutes of added wall time. Any real failure, including one mixed with an acquisition failure, is never
+# re-attempted. The decision is scripts/ci_macos_reattempt.py (unit tested). Once the cap is spent the run stays red; test.yml's gate
+# then adds an "auto re-attempts exhausted" line.
+#
+# Why one looping job and not one job per attempt: a re-run made with GITHUB_TOKEN may not fire workflow_run again, so the chain does
+# not depend on it. This job waits for each attempt itself. If workflow_run does fire for a later attempt, the concurrency group
+# queues that job behind this one, and it finds the run already past the cap (the cap is the attempt number, not a counter).
+#
+# No secret and no PAT: the job's own GITHUB_TOKEN with `actions: write`, on this one job only. No self-hosted runner. Fork PRs are
+# out of scope: the job is skipped when the head repository is not this one. workflow_run always runs the default branch's copy of
+# this file, so the workflow_dispatch arm exists to exercise a branch's copy before it merges.
+on:
+  workflow_run:
+    workflows: ["Test"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Test run id to re-attempt, as if its completion had just fired workflow_run"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: test-reattempt-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  reattempt:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       contains(fromJSON('["push","pull_request","workflow_dispatch"]'), github.event.workflow_run.event))
+    name: re-run failed macOS-acquisition jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Re-attempt while only macOS runner acquisition failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: python3 scripts/ci_macos_reattempt.py reattempt "$GITHUB_REPOSITORY" "$RUN_ID"
