@@ -91,6 +91,9 @@ characters, no `<` or `>`).
    approve it once, only if you just started Claude Code on this machine. That is the whole setup. No browser (SSH, a container)?
    Run `/agents-office:office login --no-browser`, which prints the address and the code to approve
    on any device.
+   **Naming the office.** `login --name 'Mac Mini'` (and `connect ... --name`, and `setup` with a stored token) also tells a personal hosted office the name,
+   so its page shows it; without `--name` the office keeps its own name ("Your Office"). A shared workspace office keeps the name its owner set: the
+   plugin says so, and the name stays on this machine only. The hosted service must support it (it answers 404/405 otherwise, and the plugin says that too).
 3. Fallback: open the office's connect page in a browser and copy the command it shows.
 4. Paste it in a terminal: `/agents-office:office connect https://OFFICE.example.com <connect code>`. The code is single-use and
    valid for 10 minutes. It is exchanged for a token that is stored in `~/.agents-office/cloud_token` (mode `0600`), never printed

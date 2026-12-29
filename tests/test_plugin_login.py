@@ -49,12 +49,15 @@ def home(tmp_path, monkeypatch):
 class FakeOffice:
     """Stands in for ``_office_call``. ``pending`` token polls answer authorization_pending, then the token answer."""
 
-    def __init__(self, key, pending=0, start=None, token=None, uri=None):
+    def __init__(self, key, pending=0, start=None, token=None, uri=None, rename=(200, {"name": "ok"})):
         self.key, self.pending, self.calls = key, pending, []
-        self._start, self._token, self._uri = start, token, uri
+        self._start, self._token, self._uri, self._rename = start, token, uri, rename
 
     def __call__(self, method, url, body=None, token="", timeout=15.0):
         self.calls.append((method, url, body))
+        if url.endswith("/ingest/v1/office"):
+            assert method == "PUT" and token == TOKEN
+            return self._rename
         if url.endswith("/device/start"):
             if self._start is not None:
                 return self._start
@@ -69,6 +72,9 @@ class FakeOffice:
         return 200, {"token": TOKEN, "token_id": "t1", "install": "laptop", "expires_at": time.time() + 90 * 86400,
                      "key_id": "ab", "public_key": base64.b64encode(self.key).decode(), "accepted": ["ab"],
                      "office_url": URL + "/"}
+
+    def renames(self):
+        return [c for c in self.calls if c[1].endswith("/ingest/v1/office")]
 
     def starts(self):
         return [c for c in self.calls if c[1].endswith("/device/start")]
@@ -584,3 +590,80 @@ def test_a_real_fork_returns_fast_with_one_line_and_leaves_a_stamp(tmp_path):
         time.sleep(0.1)
     assert json.loads((h / "run" / login.STAMP).read_text())["state"] == "retry_later"
     assert not (h / "config.json").exists()
+
+
+# ------------------------------------------------------------------------------------------------ the name reaches the hosted office
+
+
+def test_login_sends_the_chosen_name_to_the_hosted_office(home, key, monkeypatch):
+    office = FakeOffice(key)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    monkeypatch.setattr(login.webbrowser, "open", lambda u: True)
+    rc, out = run(["login", URL, "--name", "Mac Mini"])
+    assert rc == 0
+    assert office.renames() == [("PUT", URL + "/ingest/v1/office", {"name": "Mac Mini"})]
+    assert any("the hosted office is now called 'Mac Mini'" in line for line in out)
+    assert emitter.load_config(home)["office"]["name"] == "Mac Mini"
+
+
+def test_login_without_a_name_never_renames(home, key, monkeypatch):
+    office = FakeOffice(key)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    monkeypatch.setattr(login.webbrowser, "open", lambda u: True)
+    rc, out = run(["login", URL])
+    assert rc == 0 and office.renames() == []
+
+
+def test_a_refused_name_is_not_sent(home, key, monkeypatch):
+    office = FakeOffice(key)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    monkeypatch.setattr(login.webbrowser, "open", lambda u: True)
+    rc, out = run(["login", URL, "--name", "a<b>"])
+    assert rc == 0 and office.renames() == []
+    assert any("office name refused" in line for line in out)
+
+
+@pytest.mark.parametrize("answer,words", [((403, {"error": "not_personal"}), "shared"), ((404, {}), "does not support"),
+                                          ((405, {}), "does not support"), ((0, {}), "did not answer"), ((503, {}), "unavailable")])
+def test_a_hosted_office_that_cannot_take_the_name_leaves_the_login_connected(home, key, monkeypatch, answer, words):
+    office = FakeOffice(key, rename=answer)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    monkeypatch.setattr(login.webbrowser, "open", lambda u: True)
+    rc, out = run(["login", URL, "--name", "Mac Mini"])
+    text = "\n".join(out)
+    assert rc == 0 and "kept on this machine only" in text and words in text and "connected  " + URL in text
+    assert (home / "cloud_token").read_text() == TOKEN and emitter.load_config(home)["office"]["name"] == "Mac Mini"
+    assert TOKEN not in text
+
+
+def test_connect_sends_the_name_too(home, key, monkeypatch):
+    calls = []
+
+    def office(method, url, body=None, token="", timeout=15.0):
+        calls.append((method, url, body))
+        if url.endswith("/ingest/v1/office"):
+            return 200, {}
+        return 200, {"token": TOKEN, "install": "laptop", "expires_at": time.time() + 86400, "public_key": base64.b64encode(key).decode()}
+    monkeypatch.setattr(plugin, "_office_call", office)
+    rc, out = run(["connect", URL, "CODE-1", "--name", "Desk"])
+    assert rc == 0 and ("PUT", URL + "/ingest/v1/office", {"name": "Desk"}) in calls
+
+
+def test_setup_cloud_with_a_stored_token_sends_the_name(home, key, monkeypatch):
+    office = FakeOffice(key)
+    monkeypatch.setattr(plugin, "_office_call", office)
+    monkeypatch.setattr(login.webbrowser, "open", lambda u: True)
+    assert run(["login", URL])[0] == 0
+    seen = []
+
+    def call(method, url, body=None, token="", timeout=15.0):
+        seen.append((method, url, body))
+        return 200, {}
+    monkeypatch.setattr(plugin, "_office_call", call)
+    rc, out = run(["setup", "--mode", "cloud-hosted", "--cloud-url", URL, "--hub-key", base64.b64encode(key).decode(), "--name", "Studio"])
+    assert rc == 0 and ("PUT", URL + "/ingest/v1/office", {"name": "Studio"}) in seen
+
+
+def test_the_command_file_passes_the_name_to_login():
+    text = (PLUGIN / "commands" / "office.md").read_text(encoding="utf-8")
+    assert "run `login --name '<name>'`" in text and "login [url] [--name N]" in text

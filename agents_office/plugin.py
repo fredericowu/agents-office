@@ -113,6 +113,7 @@ def _hand_to_package(out: Callable[[str], None]) -> int:
 READY_WAIT_S = 10.0
 CONNECT_PATH = "/ingest/v1/connect"
 KEY_PATH = "/ingest/v1/key"
+OFFICE_PATH = "/ingest/v1/office"
 
 
 def _cfg_or_default(root: Path) -> dict:
@@ -175,6 +176,23 @@ def _office_name(cfg: dict, args, out: Callable[[str], None]) -> None:
     if args.name is not None and not name:
         out(f"office name refused (1-40 characters, no markup or control characters); using {emitter.DEFAULT_NAME!r}")
     cfg["office"] = {"name": name or (cfg.get("office") or {}).get("name") or emitter.DEFAULT_NAME}
+
+
+def _push_office_name(base: str, token: str, args, out: Callable[[str], None]) -> None:
+    """Tell the hosted office the name the user chose (``PUT /ingest/v1/office``), so its page shows it. Only a name given on the command
+    line is sent, never the default. The local name is already saved; this adds one line saying whether the hosted office took it."""
+    name = clean_tower_name(args.name) if getattr(args, "name", None) is not None else ""
+    if not name or not token:
+        return
+    status, _ = _office_call("PUT", base + OFFICE_PATH, {"name": name}, token=token)
+    if status == 200:
+        out(f"renamed    the hosted office is now called {name!r}")
+    elif status == 403:
+        out("name       kept on this machine only: this hosted office is shared, so its name is set by its owner in the office settings")
+    elif status in (404, 405):
+        out("name       kept on this machine only: this hosted office does not support naming from the plugin yet")
+    else:
+        out(f"name       kept on this machine only: the hosted office was not told ({_refused(status, 'rename')}); run `/agents-office:office setup` again to retry")
 
 
 def _enable_target(cfg: dict, mode: str, privacy: str | None) -> None:
@@ -296,6 +314,7 @@ def _store_connection(root: Path, args, base: str, doc: dict, out: Callable[[str
     when = time.strftime("%Y-%m-%d", time.gmtime(exp)) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else "unknown"
     out(f"connected  {emitter.origin(base)}   install {_printable(doc.get('install')) or 'unnamed'}   token valid until {when}")
     out(f"office     {cfg['office']['name']}   privacy {cfg['cloud']['privacy']}")
+    _push_office_name(base, token, args, out)
     if _enabled(cfg, "local"):
         out("kept       the self-hosted target stays on; every launch sends to both")
     out("next       start a Claude Code session")
@@ -369,8 +388,10 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     if _enabled(cfg, other):
         out(f"kept    the {'self-hosted' if other == 'local' else 'cloud-hosted'} target stays on; every launch sends to both")
     if args.mode == "cloud":
-        if emitter.cloud_token(root, os.environ):
+        tok = emitter.cloud_token(root, os.environ)
+        if tok:
             out("cloud-hosted   a token is stored; start a Claude Code session")
+            _push_office_name(args.cloud_url.rstrip("/"), tok, args, out)
         else:
             out("cloud-hosted   no token yet: run `/agents-office:office connect <url> <code>` (code from the office's connect page), "
                 "or set it with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")
