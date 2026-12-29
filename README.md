@@ -125,7 +125,7 @@ What is still needed on a machine, and nothing else:
   This installs the wheel attached to the GitHub Release; the package is not on PyPI. The plugin always runs its own bundled
   copy, so the package only supplies the hub (and its `agents-office-plugin` command for the self-hosted setup).
 
-Self-hosted setup: `/agents-office:office setup` in a session asks **self-hosted or cloud-hosted** and the office name; the
+Self-hosted setup: `/agents-office:office setup` in a session asks **Self-hosted** or **Cloud-hosted (free or premium)** and the office name; the
 terminal form is `agents-office-plugin setup --mode self-hosted --name 'My Office'`.
 To try a checkout without installing the plugin: `claude --plugin-dir /path/to/agents-office/plugins/agents-office`.
 

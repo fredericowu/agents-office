@@ -44,7 +44,7 @@ What to run:
 
 - No arguments: `office open`, then give the user the URL it prints. If it says setup has not run, offer `setup`.
 - `setup`:
-  1. Ask the user with AskUserQuestion: self-hosted (the office runs on this machine, on 127.0.0.1) or cloud-hosted (the hub is run by the service: URL and token).
+  1. Ask the user with AskUserQuestion: self-hosted (the office runs on this machine, on 127.0.0.1) or **Cloud-hosted (free or premium)** (the hub is run by the service: URL and token). Use exactly these two option labels: `Self-hosted` and `Cloud-hosted (free or premium)`.
   2. Ask for the office name. Default: `AW's Office`. At most 40 characters, no `<` or `>`.
   3. Self-hosted: run `office setup --mode self-hosted --name '<name>' --open`. Put the name in single quotes and write any single quote inside it as `'\''`.
      Cloud-hosted: run `login` as below; that is the whole setup. If the user has a connect page instead, they can paste the command it shows (`connect <url> <code>`, with `office` in front of it here). Only without a connect page: ask for the hub URL (https only) and the hub's public key (base64, from the hub operator), then run `office setup --mode cloud-hosted --name '<name>' --cloud-url '<url>' --hub-key '<key>'`, and tell the user to set the token with `claude plugin configure agents-office`.
