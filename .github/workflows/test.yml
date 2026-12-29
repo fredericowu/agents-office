@@ -12,6 +12,10 @@ on:
         description: "Fault injection: skip both macos-arm64 legs, as if no runner was ever acquired. `test` must go red."
         type: boolean
         default: false
+      simulate_x64_no_runner:
+        description: "Fault injection: skip the macos-x64 leg, as if no runner was ever acquired. `test` must go red."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ concurrency:
 jobs:
   test:
     name: ${{ matrix.label }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.simulate_x64_no_runner && matrix.label == 'macos-x64') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -215,7 +220,18 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # read-only: lets the "exhausted" note below list this run's jobs. The re-attempt itself is test-reattempt.yml.
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fault injection, macos-x64 never acquired
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_x64_no_runner }}
+        run: |
+          echo "::error::macos-x64 runner not acquired (simulated by workflow_dispatch); no Darwin/x86_64 pytest run completed, so this is not a pass"
+          exit 1
       - name: Every leg passed
         env:
           LEGS: ${{ needs.test.result }}
@@ -241,3 +257,10 @@ jobs:
             echo "::error::macos-arm64 runner not acquired (macos-15=$ARM_A, macos-26=$ARM_B); no Darwin/arm64 pytest run completed, so this is not a pass"; rc=1
           fi
           exit $rc
+      - name: Say so when the automatic re-attempts are used up
+        # Only after a red verdict above. It never changes the verdict; it adds one line when this attempt is past the cap
+        # and the only thing wrong is macOS runner acquisition (see test-reattempt.yml).
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_macos_reattempt.py note "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
