@@ -341,6 +341,7 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
     if args.mode == "local" and emitter.bundled():   # nothing is saved here: the package's own command does the whole setup
         return _hand_to_package(out)
     cfg = _cfg_or_default(root)
+    connected = (cfg.get("cloud") or {}).get("url")   # the office the stored token belongs to, before this run rewrites it
     fresh = not emitter.load_config(root)
     key = b""
     plain = None   # unchanged unless the hub's key answer says
@@ -391,7 +392,8 @@ def cmd_setup(root: Path, args, out: Callable[[str], None]) -> int:
         tok = emitter.cloud_token(root, os.environ)
         if tok:
             out("cloud-hosted   a token is stored; start a Claude Code session")
-            _push_office_name(args.cloud_url.rstrip("/"), tok, args, out)
+            if connected and emitter.origin(args.cloud_url) == emitter.origin(connected):   # never hand the token to another origin
+                _push_office_name(args.cloud_url.rstrip("/"), tok, args, out)
         else:
             out("cloud-hosted   no token yet: run `/agents-office:office connect <url> <code>` (code from the office's connect page), "
                 "or set it with `claude plugin configure agents-office` (cloud_token); it is never typed in chat")

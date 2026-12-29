@@ -292,3 +292,13 @@ def test_office_call_sends_json_without_an_origin_header_and_never_follows_a_red
     assert plugin._office_call("GET", server + "/bad") == (200, {})
     assert plugin._office_call("GET", "https://127.0.0.1:1/") == (0, {})
     assert plugin._office_call("GET", "https://bad host/") == (0, {})
+
+
+def test_setup_with_a_hub_key_never_sends_the_stored_token_to_a_different_office(home, key, monkeypatch):
+    saved_office(home)
+    emitter.write_private(home / "cloud_token", TOKEN)
+    office = Office({})
+    monkeypatch.setattr(plugin, "_office_call", office)
+    rc, out = run(["setup", "--mode", "cloud-hosted", "--cloud-url", "https://other.example.com",
+                   "--hub-key", base64.b64encode(key).decode(), "--name", "X"])
+    assert rc == 0 and office.calls == [] and TOKEN not in "\n".join(out)
