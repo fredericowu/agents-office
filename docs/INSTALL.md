@@ -81,7 +81,7 @@ Upgrade later with `uv tool upgrade agents-office` (or `pipx upgrade agents-offi
 
 ## 3. Set up
 
-Choose a mode. Cloud-hosted first: with the plugin installed there is nothing more to run, the first launch offers a browser approval. Otherwise run `/agents-office:office setup`; it asks two things: **self-hosted or cloud-hosted**, and the office name (default `AW's Office`, 1 to 40
+Choose a mode. Cloud-hosted first: with the plugin installed there is nothing more to run, the first launch offers a browser approval. Otherwise run `/agents-office:office setup`; it asks two things: **Self-hosted** or **Cloud-hosted (free or premium)**, and the office name (default `AW's Office`, 1 to 40
 characters, no `<` or `>`).
 
 ### Cloud-hosted, step by step
@@ -235,7 +235,7 @@ new events go: it does not move history from one hub to the other. To stop sendi
 
 | Command | Does |
 |---|---|
-| `setup` | Choose self-hosted or cloud-hosted (re-run any time to change mode, name or privacy). |
+| `setup` | Choose Self-hosted or Cloud-hosted (free or premium) (re-run any time to change mode, name or privacy). |
 | `status` | Mode, privacy, hub address, token and key presence, spooled batches. |
 | `pause` / `resume` | Stop or restart sending. Nothing is sent while paused. |
 | `doctor` | One line per check; exit status is non-zero if any fails. |
