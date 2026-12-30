@@ -17,14 +17,6 @@
     "sessions",
     "monitoring"
   ],
-  "network": {
-    "hosts": [
-      "office.aw.tekflox.com",
-      "agents-office.aw.tekflox.com",
-      "127.0.0.1",
-      "localhost"
-    ]
-  },
   "userConfig": {
     "mode": {
       "type": "string",

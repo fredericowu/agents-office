@@ -29,7 +29,7 @@ regex = '''(?i)tek[f]lox'''
   regexes = ['''https://(agents-)?office\.aw\.te[k]flox\.com''']
 
   [[rules.allowlists]]
-  description = "The public privacy and support contact for the directory listing, and the hosted-office hosts the plugin manifest declares under network.hosts"
+  description = "The public privacy and support contact for the directory listing, and the hosted-office hosts the plugin README lists under Hosts"
   condition = "AND"
   regexTarget = "line"
   paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/README\.md$''']

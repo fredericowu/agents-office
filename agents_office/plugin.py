@@ -2,7 +2,7 @@
 
 The Claude plugin (``plugins/agents-office``) installs nothing and needs no package for a cloud-hosted office: it runs its own copy of
 this module (``plugins/agents-office/lib``, written by ``scripts/sync_plugin_lib.py``) through ``hooks/office``. Only a self-hosted hub
-needs the package (``uv tool install "agents-office[local] @ <release wheel URL>"``, see ``release_wheel_url``). The lines below use the
+needs the package (the install guide, docs/INSTALL.md, has the command). The lines below use the
 console script's name; the plugin command is the same words after ``/agents-office:office``.
 
     agents-office-plugin [open]                    print the office URL (``--open``: also open a browser)
@@ -58,8 +58,11 @@ def release_wheel_url(version: str | None = None) -> str:
             return "https://github.com/fredericowu/agents-office/releases/latest"
     return f"https://github.com/fredericowu/agents-office/releases/download/v{version}/agents_office-{version}-py3-none-any.whl"
 
+_INSTALL_GUIDE = "https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md"
+
+
 def _hub_install_line() -> str:
-    return f'uv tool install --force "agents-office[local] @ {release_wheel_url()}"'
+    return f"see {_INSTALL_GUIDE}"
 
 
 _BROAD_ACL = ("Everyone", "BUILTIN\\Users", "NT AUTHORITY\\Authenticated Users", "Authenticated Users")
@@ -91,7 +94,7 @@ def sealing_commands(root: Path, windows: bool | None = None) -> list[str]:
 
 def _need_package(out: Callable[[str], None]) -> int:
     out("a self-hosted office needs the agents-office package (the hub is in it); the plugin never installs it. Install it once, "
-        f"in a terminal: {_hub_install_line()}")
+        f"following the install guide: {_INSTALL_GUIDE}")
     return 1
 
 

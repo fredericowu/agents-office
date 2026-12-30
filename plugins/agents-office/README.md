@@ -25,13 +25,7 @@ What is still needed on the machine:
 - **The `cryptography` library, only to seal events.** `/agents-office:office doctor` prints the two commands for your system
   (a venv at `~/.agents-office/venv` holding `cryptography`). The plugin never runs them. Without the library a cloud-hosted
   office that accepts unsealed events still works (hashed project names, https only); a self-hosted hub gets nothing.
-- **The `agents-office` package with `[local]`, only for a self-hosted hub.** Install it once with `uv` or `pipx`:
-
-  ```bash
-  uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"
-  ```
-
-  It installs the wheel from the GitHub Release; the package is not on PyPI.
+- **The `agents-office` package with `[local]`, only for a self-hosted hub.** Install it once, following [docs/INSTALL.md](https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md).
 
 ## Self-hosted or cloud-hosted
 
@@ -80,8 +74,9 @@ the launcher chose and the two commands that turn sealing on.
   exception) and always exits 0, so it never blocks or alters a session. The command runs the same code through `hooks/office`.
 - **Fetches.** Nothing. The plugin downloads and installs no code and runs no `pip`, `uv` or `venv` command; it only prints
   commands for you to run.
-- **Hosts.** `network.hosts` in `plugin.json` lists the default hosted office and the loopback names of a self-hosted hub. An address you set
-  yourself with the `cloud_url` option, or a self-hosted hub on another machine, is your own choice and is not on that list.
+- **Hosts.** The plugin talks only to `https://office.aw.tekflox.com` and `https://agents-office.aw.tekflox.com` (the default hosted office) and to
+  `127.0.0.1` and `localhost` (a self-hosted hub). An address you set yourself with the `cloud_url` option, or a self-hosted hub on
+  another machine, is your own choice and is not on that list.
 - **Sends.** One small sealed event per hook, only to the hub you configured. Each event carries a kind, a salted hash
   of the session id, a timestamp, a project label, the tool name, and for subagents their type. Prompts, tool input or
   output, errors, assistant text, the transcript path, the full working directory, notification text and the raw
