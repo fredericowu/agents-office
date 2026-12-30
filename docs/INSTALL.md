@@ -66,14 +66,14 @@ Run them yourself in a terminal; the plugin never does. The next hook uses that 
 **The package, for a self-hosted hub only.** In a terminal, once per machine:
 
 ```bash
-uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"
+uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"
 ```
 
-`pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"` works the same way.
+`pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"` works the same way.
 
 These commands install the wheel attached to the GitHub Release. The package is not on PyPI yet.
-Each release also carries a `SHA256SUMS` file for its wheel and sdist. Pick another version by changing both `v0.4.2`
-and `0.4.2` in the URL; the [releases page](https://github.com/fredericowu/agents-office/releases) lists them.
+Each release also carries a `SHA256SUMS` file for its wheel and sdist. Pick another version by changing both `v0.4.3`
+and `0.4.3` in the URL; the [releases page](https://github.com/fredericowu/agents-office/releases) lists them.
 
 The package supplies the hub (and an `agents-office-plugin` command that runs the self-hosted setup). The plugin's hooks keep running
 the bundled copy. A bin folder that is not on `PATH` (`uv tool update-shell` or `pipx ensurepath` adds it) only matters for starting the hub.
@@ -218,7 +218,7 @@ returns at once and a detached process does the sending, so a launch is never sl
 Run `/agents-office:office setup` again and choose the other one, or run the matching `agents-office-plugin setup --mode ...`
 line above. Name, privacy level and the other settings are kept, and the first target stays on (see Auto-connect: use
 `disconnect` to stop it). Going to cloud-hosted still needs the token (step 4);
-going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"`). Setup only changes where
+going back to self-hosted needs the `[local]` extra (`uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"`). Setup only changes where
 new events go: it does not move history from one hub to the other. To stop sending for a while, use `/agents-office:office pause`.
 
 ### Verify
@@ -313,8 +313,8 @@ answers, a sealed self-test, then the spool and the paused flag. Each line says 
 | The plugin sends nothing and said "Python 3.9 or newer is needed" | No Python 3.9 or newer was found. Install one (macOS: `xcode-select --install`), or point `AGENTS_OFFICE_PYTHON` at one, then start a new session. Delete `~/.agents-office/run/python` if the launcher keeps an old choice. |
 | `crypto` says sealing is off | The launcher's Python has no usable `cryptography` (47 or newer, with ML-KEM). Run the two commands `doctor` prints for your system (venv at `~/.agents-office/venv`, then `pip install "cryptography>=47,<49"` into it). The plugin never runs them. |
 | `ImportError: cannot import name 'mlkem'` | The Python in use has an older `cryptography`. Use the sealing venv above, or `AGENTS_OFFICE_PYTHON`. |
-| `hub package FAIL` or "a self-hosted office needs the agents-office package" | Only self-hosted needs the package. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"` (step 2), then `/agents-office:office setup` again. |
-| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"`. |
+| `hub package FAIL` or "a self-hosted office needs the agents-office package" | Only self-hosted needs the package. Run `uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"` (step 2), then `/agents-office:office setup` again. |
+| `hub deps FAIL` | The package was installed without the local extras. Run `uv tool install --force "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"`. |
 | `hub ... does not answer` | The port is busy or the hub failed to start. Read `~/.agents-office/run/hub.log`; try `setup --port 9500`. |
 | `token missing` in cloud-hosted mode | Run `/agents-office:office connect <url> <code>` with a code from the office's connect page, or `claude plugin configure agents-office` and set `cloud_token`. |
 | `connect: the code was refused` | The code is wrong, already used or older than 10 minutes. Make a new one on the connect page. |

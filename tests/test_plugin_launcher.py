@@ -396,7 +396,7 @@ def test_the_command_file_runs_the_launcher_and_the_install_line_is_only_for_sel
     cmd = (PLUGIN / "commands" / "office.md").read_text()
     assert "${CLAUDE_PLUGIN_ROOT}/hooks/office" in cmd and "command -v agents-office-plugin" not in cmd
     assert "agents-office-plugin" not in cmd and "—" not in cmd
-    install = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.2/agents_office-0.4.2-py3-none-any.whl"'
+    install = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"'
     assert install in cmd and "self-hosted office needs the agents-office package" in cmd
     assert "Never run that install command yourself" in cmd
     for rule in ("Never ask for, print or pass a cloud-hosted token", "never ask for or repeat a token", "not a secret and may be shown"):
