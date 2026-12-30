@@ -45,8 +45,9 @@ lives in a separate private repository, which this repository does not name. Two
 - `smoke-dispatch` in `release.yml` runs after `Attach to the GitHub Release`, with the tag as the ref. It runs only for a tag
   push, on the first attempt: a `workflow_dispatch` run (dry run or a re-run for an existing tag) and "Re-run jobs" skip it.
   Nothing waits on it; the PyPI jobs do not depend on it.
-- `.github/workflows/smoke-dispatch.yml` runs on every push to `master` that touches `plugins/**`, with `ref=master`: the
-  marketplace serves the default branch, so a plugin change reaches users on merge, not on the tag.
+- `.github/workflows/smoke-dispatch.yml` runs on every push to `master` that touches `plugins/**` or
+  `.claude-plugin/marketplace.json`, with `ref=master`: the marketplace serves the default branch, so a plugin or
+  marketplace change reaches users on merge, not on the tag.
 
 Both call `scripts/smoke_dispatch.sh`, which reads two repository **secrets** (Settings, Secrets and variables, Actions,
 Secrets):
