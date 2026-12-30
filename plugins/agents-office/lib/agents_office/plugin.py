@@ -61,10 +61,6 @@ def release_wheel_url(version: str | None = None) -> str:
 _INSTALL_GUIDE = "https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md"
 
 
-def _hub_install_line() -> str:
-    return f"see {_INSTALL_GUIDE}"
-
-
 _BROAD_ACL = ("Everyone", "BUILTIN\\Users", "NT AUTHORITY\\Authenticated Users", "Authenticated Users")
 
 
@@ -621,14 +617,14 @@ def doctor(root: Path) -> list[tuple[str, bool, str]]:
         ls = next(tg for tg in tgs if tg.target == "local")
         if emitter.bundled():   # the hub is the installed package's job
             exe = shutil.which("agents-office")
-            checks.append(("hub package", exe is not None, exe or f"a self-hosted office needs the package: {_hub_install_line()}"))
+            checks.append(("hub package", exe is not None, exe or f"a self-hosted office needs the package, install guide: {_INSTALL_GUIDE}"))
         else:
             try:
                 import fastapi  # noqa: F401
                 import uvicorn  # noqa: F401
                 checks.append(("hub deps", True, "fastapi, uvicorn"))
             except ImportError:
-                checks.append(("hub deps", False, f"fastapi/uvicorn missing: {_hub_install_line()}"))
+                checks.append(("hub deps", False, f"fastapi/uvicorn missing: reinstall the package with the [local] extra, install guide: {_INSTALL_GUIDE}"))
         body = _status_body(ls.port)
         checks.append(("hub", body is not None, f"127.0.0.1:{ls.port} {'answers' if body is not None else 'does not answer'}"
                        + ("" if ls.autostart or body is not None else " (autostart off: start it with `agents-office hub serve`)")))

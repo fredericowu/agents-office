@@ -687,7 +687,7 @@ def test_install_docs_show_the_release_wheel_of_the_current_version_not_bare_pyp
                 assert "PyPI" in line or "published" in line, f"{doc}: bare PyPI install line: {line}"
 
 
-def test_doctor_hub_deps_hint_prints_the_release_wheel(monkeypatch):
+def test_release_wheel_url_names_the_release_asset(monkeypatch):
     from agents_office import plugin
     assert plugin.release_wheel_url("1.2.3") == "https://github.com/fredericowu/agents-office/releases/download/v1.2.3/agents_office-1.2.3-py3-none-any.whl"
     src = Path(plugin.__file__).read_text()
