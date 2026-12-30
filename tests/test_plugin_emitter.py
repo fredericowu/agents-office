@@ -678,7 +678,7 @@ def test_install_docs_show_the_release_wheel_of_the_current_version_not_bare_pyp
     version = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["version"]
     wheel = release_wheel_url(version)
     assert wheel.endswith(f"/v{version}/agents_office-{version}-py3-none-any.whl")
-    for doc in (PLUGIN / "README.md", PLUGIN / "commands" / "office.md", REPO / "README.md", REPO / "docs" / "INSTALL.md"):
+    for doc in (REPO / "README.md", REPO / "docs" / "INSTALL.md"):
         text = doc.read_text()
         assert wheel in text, f"{doc}: the wheel URL is stale or missing (bump it with the version)"
         # a bare PyPI install command fails until the package is published, so it must never be the line a user is told to run
@@ -691,4 +691,4 @@ def test_doctor_hub_deps_hint_prints_the_release_wheel(monkeypatch):
     from agents_office import plugin
     assert plugin.release_wheel_url("1.2.3") == "https://github.com/fredericowu/agents-office/releases/download/v1.2.3/agents_office-1.2.3-py3-none-any.whl"
     src = Path(plugin.__file__).read_text()
-    assert 'install --force \\"agents-office[local]\\""' not in src and "release_wheel_url()" in src
+    assert 'install --force \\"agents-office[local]\\""' not in src

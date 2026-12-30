@@ -374,7 +374,7 @@ def test_a_self_hosted_setup_without_the_package_says_what_to_install(tmp_path, 
     from agents_office import emitter
     emitter.save_config(tmp_path, {**emitter.default_config(), "mode": "local"})
     assert plugin.cmd_key_rotate(tmp_path, None, out.append) == 1
-    assert "needs the agents-office package" in out[0] and "uv tool install" in out[0] and "—" not in out[0]
+    assert "needs the agents-office package" in out[0] and "docs/INSTALL.md" in out[0] and "—" not in out[0]
 
 
 def test_a_bundled_self_hosted_setup_is_handed_to_the_installed_command_unchanged(tmp_path, monkeypatch):
@@ -397,11 +397,11 @@ def test_the_command_file_runs_the_launcher_and_the_install_line_is_only_for_sel
     assert "${CLAUDE_PLUGIN_ROOT}/hooks/office" in cmd and "command -v agents-office-plugin" not in cmd
     assert "agents-office-plugin" not in cmd and "—" not in cmd
     install = 'uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"'
-    assert install in cmd and "self-hosted office needs the agents-office package" in cmd
-    assert "Never run that install command yourself" in cmd
+    assert install not in cmd and "docs/INSTALL.md" in cmd and "allowed-tools" not in cmd
+    assert "Never install anything for the user" in cmd
     for rule in ("Never ask for, print or pass a cloud-hosted token", "never ask for or repeat a token", "not a secret and may be shown"):
         assert rule in cmd
-    for listing in (PLUGIN / "README.md", ROOT / "README.md", ROOT / "docs" / "INSTALL.md"):
+    for listing in (ROOT / "README.md", ROOT / "docs" / "INSTALL.md"):
         assert install in listing.read_text(), listing
 
 

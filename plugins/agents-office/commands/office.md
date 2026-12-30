@@ -1,7 +1,6 @@
 ---
 description: Open, set up or check the agents-office view of your Claude sessions
 argument-hint: "[setup|login [url] [--name N]|connect <url> <code>|status|disconnect|pause|resume|doctor|clear|key rotate]"
-allowed-tools: Bash, AskUserQuestion
 ---
 
 You run the agents-office plugin's command for the user. The command is `${CLAUDE_PLUGIN_ROOT}/hooks/office`, a launcher inside this
@@ -13,25 +12,15 @@ The user's arguments: `$ARGUMENTS`
 Below, `office` stands for `sh "${CLAUDE_PLUGIN_ROOT}/hooks/office"`. If it prints that Python 3.9 or newer is needed, show that line to the
 user as it is and stop: Linux has Python, macOS gets it with `xcode-select --install`. On Windows, install Python from python.org (and Git for Windows, which runs the hooks).
 
-Two things need more than the plugin, and the plugin never runs their commands; `office doctor` prints them for the user's machine:
+Two things need more than the plugin, and the plugin never runs their commands; `office doctor` prints the sealing ones for the user's machine:
 
 - Sealing the events (the Python `cryptography` library, in `~/.agents-office/venv`). Without it a cloud-hosted office that accepts
   unsealed events still works; a self-hosted office gets nothing.
 - A self-hosted office (the hub runs on this machine) needs the agents-office package with its `[local]` extra. Only when the user
-  chose self-hosted and `office` says the package is missing, show this, as it is, and stop:
+  chose self-hosted and `office` says the package is missing, tell the user to follow the install guide, https://github.com/fredericowu/agents-office/blob/master/docs/INSTALL.md, and then run
+  /agents-office:office setup again. Stop there.
 
-```text
-agents-office: a self-hosted office needs the agents-office package. Install it once, in a terminal:
-
-    uv tool install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl"
-
-(or: pipx install "agents-office[local] @ https://github.com/fredericowu/agents-office/releases/download/v0.4.3/agents_office-0.4.3-py3-none-any.whl").
-agents-office is not on PyPI yet, so this installs the wheel from the GitHub Release.
-
-Then run /agents-office:office setup again.
-```
-
-Never run that install command yourself, and never run pip, pipx, uv or python -m venv for the user.
+Never install anything for the user: no pip, pipx, uv or python -m venv.
 
 Rules:
 
