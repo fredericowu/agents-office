@@ -1,14 +1,14 @@
 name: Smoke dispatch
 
 # A plugin change ships on merge to master, not on a tag: the marketplace serves the default branch's plugins/ folder.
-# So every push to master that touches plugins/** starts the external smoke with ref=master (an unpinned marketplace add,
-# exactly what a user gets now). Alert only, never a gate: the step warns and passes when the secrets are absent or the
+# So every push to master that touches plugins/** or .claude-plugin/marketplace.json starts the external smoke with
+# ref=master (an unpinned marketplace add, exactly what a user gets now). Alert only, never a gate: the step warns and passes when the secrets are absent or the
 # dispatch fails. The smoke repository is not named here; see docs/RELEASING.md, "Release smoke".
 # Never pull_request or pull_request_target: a fork can reach none of this, and no secret is exposed to a PR.
 on:
   push:
     branches: [master]
-    paths: ["plugins/**"]
+    paths: ["plugins/**", ".claude-plugin/marketplace.json"]
 
 permissions: {}   # the job token is not used; the dispatch uses SMOKE_DISPATCH_TOKEN
 
