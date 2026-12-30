@@ -6,6 +6,8 @@ name: Release
 # PYPI_PUBLISH is 'true'. Otherwise both jobs are skipped and the release still succeeds. Publishing uses PyPI Trusted
 # Publishing (OIDC): no token or password is stored anywhere.
 # workflow_dispatch re-runs the GitHub Release path for an existing tag (dry_run builds and lists, uploads nothing).
+# smoke-dispatch starts the external release smoke after the GitHub Release exists: tag pushes only, first attempt only,
+# alert only. It warns and passes when its secrets are absent or the dispatch fails; it never fails a release.
 # Never pull_request_target: nothing here runs for a pull request, so a fork can reach none of it.
 on:
   push:
@@ -177,3 +179,27 @@ jobs:
       - name: Keep only the distributions
         run: rm dist/SHA256SUMS
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  smoke-dispatch:
+    name: Start the release smoke (alert only)
+    needs: [build, github-release]
+    # Tag pushes only: a workflow_dispatch run (dry_run or a re-run for an existing tag) and a "Re-run jobs" attempt never
+    # page the smoke again. Not a needs: of the PyPI jobs, and nothing waits on it: the smoke cannot block a release.
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}   # the job token is not used; the dispatch uses SMOKE_DISPATCH_TOKEN
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.build.outputs.tag }}
+          persist-credentials: false
+          sparse-checkout: scripts/smoke_dispatch.sh
+          sparse-checkout-cone-mode: false
+      - name: Dispatch the smoke for the tag
+        continue-on-error: true   # the script already exits 0 on every path; this keeps a runner fault from failing the release
+        env:
+          SMOKE_DISPATCH_TOKEN: ${{ secrets.SMOKE_DISPATCH_TOKEN }}
+          SMOKE_REPO: ${{ secrets.SMOKE_REPO }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: bash scripts/smoke_dispatch.sh "$TAG" "agents-office release $TAG"

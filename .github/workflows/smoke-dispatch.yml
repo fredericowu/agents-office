@@ -1,0 +1,37 @@
+name: Smoke dispatch
+
+# A plugin change ships on merge to master, not on a tag: the marketplace serves the default branch's plugins/ folder.
+# So every push to master that touches plugins/** starts the external smoke with ref=master (an unpinned marketplace add,
+# exactly what a user gets now). Alert only, never a gate: the step warns and passes when the secrets are absent or the
+# dispatch fails. The smoke repository is not named here; see docs/RELEASING.md, "Release smoke".
+# Never pull_request or pull_request_target: a fork can reach none of this, and no secret is exposed to a PR.
+on:
+  push:
+    branches: [master]
+    paths: ["plugins/**"]
+
+permissions: {}   # the job token is not used; the dispatch uses SMOKE_DISPATCH_TOKEN
+
+concurrency:
+  group: smoke-dispatch
+  cancel-in-progress: false
+
+jobs:
+  smoke-dispatch:
+    name: Start the smoke for master (alert only)
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/smoke_dispatch.sh
+          sparse-checkout-cone-mode: false
+      - name: Dispatch the smoke for master
+        continue-on-error: true   # the script already exits 0 on every path; this keeps a runner fault from going red
+        env:
+          SMOKE_DISPATCH_TOKEN: ${{ secrets.SMOKE_DISPATCH_TOKEN }}
+          SMOKE_REPO: ${{ secrets.SMOKE_REPO }}
+          SHA: ${{ github.sha }}
+        run: bash scripts/smoke_dispatch.sh master "agents-office master push $SHA"

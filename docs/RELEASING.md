@@ -36,6 +36,31 @@ pinned keeps matching; to re-publish a file, delete it from the release first.
 
 A version that reached PyPI can never be re-uploaded. Fix forward with a new version.
 
+## Release smoke (alert only)
+
+An external smoke suite installs the published plugin into a throwaway environment and checks the production office. It
+lives in a separate private repository, which this repository does not name. Two jobs here start it with a
+`workflow_dispatch`; neither is a gate:
+
+- `smoke-dispatch` in `release.yml` runs after `Attach to the GitHub Release`, with the tag as the ref. It runs only for a tag
+  push, on the first attempt: a `workflow_dispatch` run (dry run or a re-run for an existing tag) and "Re-run jobs" skip it.
+  Nothing waits on it; the PyPI jobs do not depend on it.
+- `.github/workflows/smoke-dispatch.yml` runs on every push to `master` that touches `plugins/**`, with `ref=master`: the
+  marketplace serves the default branch, so a plugin change reaches users on merge, not on the tag.
+
+Both call `scripts/smoke_dispatch.sh`, which reads two repository **secrets** (Settings, Secrets and variables, Actions,
+Secrets):
+
+| Secret | Value |
+|---|---|
+| `SMOKE_DISPATCH_TOKEN` | A fine-grained personal access token. Resource owner: the smoke repository's owner. Repository access: **only** the smoke repository. Repository permissions: **Actions: Read and write** (Metadata: Read is added automatically). Nothing else. |
+| `SMOKE_REPO` | The smoke repository as `owner/name`. A secret rather than a variable on purpose: a variable's value is printed in the step's `env:` block in the public log, a secret is masked. |
+
+When either secret is absent, or the dispatch is refused (an expired token, a missing permission), the step prints a
+warning and passes. A red smoke never fails a release or a push here; it reports in the smoke repository. The token
+expires: rotate it before its expiry date, or the dispatch starts warning. While the secrets are unset, the smoke
+repository's own release poll still picks up new releases, with more delay.
+
 ## Owner-only checklist (done once, by the project owner, never by automation)
 
 - [ ] PyPI account with 2FA enabled (authenticator app or security key); recovery codes stored offline.
@@ -49,6 +74,7 @@ A version that reached PyPI can never be re-uploaded. Fix forward with a new ver
 - [ ] GitHub repository, Settings, Actions: leave "Send write tokens to workflows from fork pull requests" off.
 - [ ] Before the first tag: confirm the repository is public, or accept that the plugin marketplace install needs GitHub access to a private repo.
 - [ ] Optional, post launch: the Anthropic directory submission described in `docs/INSTALL.md`.
+- [ ] Optional: the release smoke secrets `SMOKE_DISPATCH_TOKEN` and `SMOKE_REPO` (see "Release smoke" above).
 
 Private repositories on a free GitHub plan do not support environment required reviewers. If the repository is still
 private on such a plan, make it public first (E18) or the `pypi` gate cannot be enforced.
