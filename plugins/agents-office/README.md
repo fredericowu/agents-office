@@ -67,6 +67,13 @@ continues; sending happens in a detached process.
 `clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including which Python
 the launcher chose and the two commands that turn sealing on.
 
+### Codex CLI (proof of concept)
+
+The same plugin folder can also send Codex CLI sessions to the office. `hooks/office codex install [--codex-home DIR]` adds
+hooks to `$CODEX_HOME/hooks.json` (default `~/.codex`), keeping any hooks already there; `codex status` and `codex uninstall`
+check and remove them. Each Codex hook runs the same bundled emitter, with the same privacy rules, sealing and hub, so
+nothing extra is sent. Codex asks you to review new hooks before it runs them: approve them once in Codex. Run `setup` first.
+
 ## What this plugin runs, sends and fetches
 
 - **Runs.** Twelve hook events each run `hooks/emit`, a short shell launcher that finds a Python 3.9 or newer and runs the
