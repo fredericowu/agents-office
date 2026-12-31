@@ -223,8 +223,8 @@ def test_one_changed_byte_in_the_real_copy_fails_the_cli_check():
 def test_the_copy_has_an_empty_init_and_no_hub_side_modules():
     assert (LIB / "agents_office" / "__init__.py").read_bytes() == b""
     names = {p.relative_to(LIB / "agents_office").as_posix() for p in (LIB / "agents_office").rglob("*.py")}
-    assert names == {"__init__.py", "emitter.py", "plugin.py", "login.py", "transcript.py", "tower.py", "seal/__init__.py",
-                     "seal/envelope.py", "seal/keys.py", "seal/spool.py", "seal/xwing.py"}
+    assert names == {"__init__.py", "emitter.py", "plugin.py", "login.py", "transcript.py", "tower.py", "antigravity.py",
+                     "seal/__init__.py", "seal/envelope.py", "seal/keys.py", "seal/spool.py", "seal/xwing.py"}
 
 
 def test_the_bundled_modules_import_with_only_the_standard_library():
@@ -235,7 +235,7 @@ def test_the_bundled_modules_import_with_only_the_standard_library():
         "for m in ('cryptography', 'fastapi', 'uvicorn', 'starlette', 'keyring', 'httpx', 'agents_office_pkg'):\n"
         "    sys.modules[m] = None\n"
         "import importlib\n"
-        "for m in ('emitter', 'plugin', 'login', 'transcript', 'tower'):\n"
+        "for m in ('emitter', 'plugin', 'login', 'transcript', 'tower', 'antigravity'):\n"
         "    importlib.import_module('agents_office.' + m)\n"
         "from agents_office import emitter\n"
         "assert emitter.bundled() and not emitter.sealing_available()\n"
