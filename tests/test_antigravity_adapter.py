@@ -120,14 +120,19 @@ def test_install_keeps_the_users_hooks_and_is_idempotent(tmp_path):
     cd.mkdir()
     mine = {"PostToolUse": [{"matcher": "run_command", "hooks": [{"command": "./lint.sh"}]}]}
     (cd / "hooks.json").write_text(json.dumps({"lint-checker": mine}))
-    office = Path("/opt/x y/plugins/agents-office/hooks/office")
+    office = tmp_path / "x y" / "hooks" / "office"
+    with pytest.raises(ValueError):   # no launcher there yet: refuse rather than wire hooks to nothing
+        antigravity.install(cd, office)
+    assert json.loads((cd / "hooks.json").read_text()) == {"lint-checker": mine}
+    office.parent.mkdir(parents=True)
+    office.write_text("")
     antigravity.install(cd, office)
     antigravity.install(cd, office)
     doc = json.loads((cd / "hooks.json").read_text())
     assert doc["lint-checker"] == mine and set(doc) == {"lint-checker", "agents-office"}
     assert antigravity.wired(cd) == list(antigravity.EVENTS)
     ours = doc["agents-office"]
-    assert ours["Stop"][0]["command"] == "sh '/opt/x y/plugins/agents-office/hooks/office' antigravity hook Stop"
+    assert ours["Stop"][0]["command"] == f"sh '{office}' antigravity hook Stop"
     assert ours["PreToolUse"][0]["matcher"] == "*" and ours["PreToolUse"][0]["hooks"][0]["timeout"] == 5
     assert antigravity.uninstall(cd) is True and antigravity.uninstall(cd) is False
     assert json.loads((cd / "hooks.json").read_text()) == {"lint-checker": mine}
@@ -135,6 +140,14 @@ def test_install_keeps_the_users_hooks_and_is_idempotent(tmp_path):
     with pytest.raises(ValueError):
         antigravity.install(cd, office)
     assert (cd / "hooks.json").read_text() == "[]"
+
+
+def test_install_from_outside_the_plugin_copy_refuses(tmp_path, monkeypatch):
+    """The pip package has no ``hooks/office`` next to it: ``install`` must say so, not write hooks that fail on every event."""
+    monkeypatch.setattr(antigravity, "launcher", lambda: tmp_path / "missing" / "hooks" / "office")
+    with pytest.raises(ValueError, match="no plugin launcher"):
+        antigravity.install(tmp_path)
+    assert not (tmp_path / "hooks.json").exists()
 
 
 def test_the_hook_command_answers_an_empty_object_and_exits_0(home):  # noqa: F811

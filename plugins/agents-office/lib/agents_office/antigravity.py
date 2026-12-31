@@ -132,9 +132,12 @@ def entry(office: Path) -> dict:
 
 def install(cdir: Path, office: Path | None = None) -> list[str]:
     """Write our named entry (an earlier one is replaced); every other named hook in the file is kept. Returns the events."""
+    office = office or launcher()
+    if not office.is_file():   # e.g. run from the pip package, which ships no hooks/office: hooks would point at nothing
+        raise ValueError(f"no plugin launcher at {office}; run `office antigravity install` from the agents-office plugin; nothing changed")
     path = cdir / HOOKS_FILE
     doc = _load(path)
-    doc[NAME] = entry(office or launcher())
+    doc[NAME] = entry(office)
     _save(path, doc)
     return list(EVENTS)
 
