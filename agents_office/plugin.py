@@ -17,7 +17,8 @@ console script's name; the plugin command is the same words after ``/agents-offi
     agents-office-plugin doctor                    exits 1 when anything is broken, naming it
     agents-office-plugin clear                     end every session this machine still shows (stuck figures)
     agents-office-plugin key rotate
-    agents-office-plugin codex install|uninstall|status [--codex-home DIR]   Codex CLI sessions in the same office (proof of concept)
+    agents-office-plugin codex install|uninstall|status [--codex-home DIR]   Codex CLI sessions in the same office (proof of concept;
+                                                   install only through the plugin's hooks/office, the command Codex runs)
 
 Setup writes ``config.json`` (0600, no secrets), makes the salt, and in self-hosted (local) mode prepares the hub's key and ingest token, starts
 the hub on 127.0.0.1 and sends a sealed, empty self-test batch through the same path the hooks use. A cloud-hosted token is never an

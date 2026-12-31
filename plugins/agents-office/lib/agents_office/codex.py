@@ -136,7 +136,10 @@ def _save(path: Path, doc: dict) -> None:
 
 def install(home: Path, office: Path | None = None) -> list[str]:
     """Wire every event in ``EVENTS``; an earlier install of ours is replaced, anything else in the file is kept. Returns the events."""
-    office = office or launcher()
+    if office is None:
+        office = launcher()
+        if not office.is_file():   # the source package or a pip install: no plugin launcher next to it for Codex to run
+            raise ValueError(f"no plugin launcher at {office}: run `codex install` through the plugin's hooks/office; nothing changed")
     path = home / HOOKS_FILE
     doc = _load(path)
     _strip(doc)

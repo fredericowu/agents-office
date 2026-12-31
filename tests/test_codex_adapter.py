@@ -127,3 +127,17 @@ def test_what_the_emitter_prints_never_reaches_codex(home, monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(cpayload("SessionStart", source="startup"))))
     assert plugin.main(["codex", "hook", "SessionStart"]) == 0
     assert capsys.readouterr().out == ""
+
+
+def test_install_refuses_without_a_plugin_launcher(tmp_path, monkeypatch):
+    """From the source package or a pip install there is no ``hooks/office`` next to the module: wiring it would be a dead hook."""
+    monkeypatch.setattr(codex, "launcher", lambda: tmp_path / "no" / "hooks" / "office")
+    with pytest.raises(ValueError):
+        codex.install(tmp_path)
+    assert not (tmp_path / "hooks.json").exists()
+
+
+def test_the_plugins_own_copy_finds_its_launcher(tmp_path):
+    r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from agents_office import codex; "
+                        "print(codex.launcher())", str(PLUGIN / "lib")], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0 and Path(r.stdout.strip()) == (PLUGIN / "hooks" / "office").resolve()
