@@ -67,6 +67,14 @@ continues; sending happens in a detached process.
 `clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including which Python
 the launcher chose and the two commands that turn sealing on.
 
+### OpenCode (proof of concept)
+
+The same plugin folder can also send OpenCode sessions to the office. `hooks/office opencode install [--config-dir DIR]` writes
+one plugin file, `plugins/agents-office.js`, into OpenCode's config dir (default `$OPENCODE_CONFIG_DIR`, else
+`$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`); `opencode status` and `opencode uninstall` check and remove it. The file
+passes only ids, the session's directory, tool names and a timestamp to the same bundled emitter, with the same privacy rules,
+sealing and hub, so nothing extra is sent. OpenCode loads it on its next start. Run `setup` first.
+
 ## What this plugin runs, sends and fetches
 
 - **Runs.** Twelve hook events each run `hooks/emit`, a short shell launcher that finds a Python 3.9 or newer and runs the
