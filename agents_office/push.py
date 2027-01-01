@@ -129,6 +129,12 @@ def cli_slug(cli: str, name: str) -> str:
     return push_id(f"{cli}.{name}" if name else cli)
 
 
+def _bare_name(slug: str, cli: str) -> str:
+    """The display name a slug falls back to: ``cc:codex.proj`` in Codex is ``proj`` (the CLI is shown apart), ``cc:proj`` is ``proj``."""
+    bare = slug[len(PUSH_PREFIX):]
+    return bare[len(cli) + 1:] if cli and bare.startswith(cli + ".") else bare
+
+
 def normalize(raw: Any, now: float) -> dict | None:
     """One posted event reduced to the fields the office uses, or ``None`` when it is not a valid event. Default deny: a fresh
     dict naming each kept field; every other key of ``raw`` is never read."""
@@ -496,10 +502,9 @@ class PushState:
             questions: list[dict] = []
             closed: dict[str, str] = {}
             for s in self.sessions.values():   # every session in the map was folded when its first event was applied
-                agents.setdefault(s.agent, s.name or s.agent[len(PUSH_PREFIX):])
+                agents.setdefault(s.agent, s.name or _bare_name(s.agent, s.cli))
                 for r in s.fold["runs"].values():
-                    bare = r["agent"][len(PUSH_PREFIX):]
-                    agents.setdefault(r["agent"], bare[len(s.cli) + 1:] if s.cli and bare.startswith(s.cli + ".") else bare)
+                    agents.setdefault(r["agent"], _bare_name(r["agent"], s.cli))
                     if s.cli:
                         clis.setdefault(r["agent"], s.cli)
                     runs.append(_run_row(r))
