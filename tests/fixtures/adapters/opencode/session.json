@@ -1,0 +1,258 @@
+{
+ "about": "A forwarded OpenCode session in the shape the generated plugin file sends (from a scripted OpenCode 1.19 session in PoC PR #40; every value a canary, plus fields the plugin file never sends, to prove the adapter drops them too). Each entry is [forwarded type, forwarded event].",
+ "canaries": [
+  "PROMPT-CANARY",
+  "INPUT-CANARY",
+  "OUTPUT-CANARY",
+  "ERROR-CANARY",
+  "ASSISTANT-CANARY",
+  "TRANSCRIPT-CANARY",
+  "SECRETDIR-CANARY",
+  "SESSION-CANARY",
+  "AGENTID-CANARY",
+  "TOOLUSE-CANARY"
+ ],
+ "events": [
+  [
+   "session.created",
+   {
+    "type": "session.created",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000000000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "chat.message",
+   {
+    "type": "chat.message",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000001000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "tool.execute.before",
+   {
+    "type": "tool.execute.before",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000002000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl",
+    "tool": "bash",
+    "call_id": "call_TOOLUSE-CANARY"
+   }
+  ],
+  [
+   "permission.asked",
+   {
+    "type": "permission.asked",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000003000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl",
+    "tool": "bash",
+    "call_id": "call_TOOLUSE-CANARY"
+   }
+  ],
+  [
+   "tool.execute.after",
+   {
+    "type": "tool.execute.after",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000004000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl",
+    "tool": "bash",
+    "call_id": "call_TOOLUSE-CANARY"
+   }
+  ],
+  [
+   "session.created",
+   {
+    "type": "session.created",
+    "session_id": "ses_AGENTID-CANARY-02",
+    "parent_id": "ses_SESSION-CANARY-01",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000005000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "tool.execute.before",
+   {
+    "type": "tool.execute.before",
+    "session_id": "ses_AGENTID-CANARY-02",
+    "parent_id": "ses_SESSION-CANARY-01",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000006000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl",
+    "tool": "grep",
+    "call_id": "call_TOOLUSE-CANARY-2"
+   }
+  ],
+  [
+   "tool.error",
+   {
+    "type": "tool.error",
+    "session_id": "ses_AGENTID-CANARY-02",
+    "parent_id": "ses_SESSION-CANARY-01",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000007000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl",
+    "tool": "srv_do_it",
+    "call_id": "call_TOOLUSE-CANARY-2"
+   }
+  ],
+  [
+   "session.idle",
+   {
+    "type": "session.idle",
+    "session_id": "ses_AGENTID-CANARY-02",
+    "parent_id": "ses_SESSION-CANARY-01",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000008000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "session.idle",
+   {
+    "type": "session.idle",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000009000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "session.error",
+   {
+    "type": "session.error",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000010000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ],
+  [
+   "session.end",
+   {
+    "type": "session.end",
+    "session_id": "ses_SESSION-CANARY-01",
+    "parent_id": "",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "ts_us": 1800000000011000,
+    "prompt": "PROMPT-CANARY",
+    "args": {
+     "command": "INPUT-CANARY"
+    },
+    "output": "OUTPUT-CANARY",
+    "error": "ERROR-CANARY",
+    "message": "ASSISTANT-CANARY",
+    "transcript_path": "/x/TRANSCRIPT-CANARY.jsonl"
+   }
+  ]
+ ],
+ "kinds": [
+  "session_start",
+  "prompt",
+  "tool_start",
+  "permission",
+  "notification",
+  "tool_end",
+  "subagent_start",
+  "tool_start",
+  "tool_fail",
+  "subagent_stop",
+  "stop",
+  "stop_fail",
+  "session_end"
+ ]
+}
