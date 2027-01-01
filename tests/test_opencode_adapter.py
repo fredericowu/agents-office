@@ -103,6 +103,20 @@ def test_every_event_is_sent_inline(oc, home, monkeypatch):  # noqa: F811
     assert jobs == []
 
 
+def test_a_slow_office_hands_the_rest_of_the_batch_to_detached_senders(oc, home, monkeypatch):  # noqa: F811
+    """The plugin file kills a hook at 10 s and has already dropped the batch: past the deadline the rest is detached, not lost."""
+    from agents_office.adapters import opencode
+    monkeypatch.delenv("AGENTS_OFFICE_INLINE")
+    sent = _capture(monkeypatch)
+    jobs = []
+    monkeypatch.setattr(emitter, "spawn_job", lambda job, env=None: jobs.append(job) or True)
+    clock = iter([0.0, 0.0, 0.0] + [100.0] * 50)   # the deadline is set, two events are sent inline, then time is up
+    monkeypatch.setattr(opencode.time, "monotonic", lambda: next(clock))
+    assert oc.hook([], batch(SESSION[:5])) == 0
+    assert len(sent) == 2 and [j["events"][0][1]["kind"] for j in jobs] == ["tool_start", "permission", "tool_end"]
+    assert oc.detaches("session.idle", []) is False   # the deadline ends with the hook
+
+
 def _office(home, events, monkeypatch, oc):  # noqa: F811
     sent = _capture(monkeypatch)
     oc.hook([], batch(events))
@@ -239,7 +253,8 @@ def test_the_plugin_file_forwards_only_its_fields(oc, tmp_path, home, monkeypatc
     assert {k for e in fwds for k in e} <= {"type", "session_id", "parent_id", "cwd", "ts_us", "tool", "call_id"}
     assert [e["type"] for e in fwds] == ["session.created", "chat.message", "tool.execute.before", "permission.asked", "tool.error",
                                          "session.created", "tool.execute.after", "session.idle", "session.idle", "session.end"]
-    assert [e["ts_us"] for e in fwds] == sorted({e["ts_us"] for e in fwds})
+    stamps = [e["ts_us"] for e in fwds]
+    assert all(b - a >= 2 for a, b in zip(stamps, stamps[1:])), stamps   # a permission's notification (stamp + 1) never ties
     sent = _capture(monkeypatch)
     for b in batches:
         oc.hook([], io.StringIO(b))

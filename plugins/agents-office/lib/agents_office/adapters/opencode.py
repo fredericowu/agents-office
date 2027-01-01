@@ -28,7 +28,9 @@ plugin's copy (``scripts/sync_plugin_lib.py``) and the stable copy take ``*.py``
 - ``seq`` is the plugin's own microsecond stamp (strictly increasing), not this process's start time, and every send is inline:
   the plugin file runs one hook process at a time, off OpenCode's path, so the hub receives the events in the order they happened
   (OpenCode fires a prompt and its first tool milliseconds apart; racing processes or a detached sender would land outside the
-  hub's reorder window).
+  hub's reorder window). The stamps are at least 2 µs apart, so a permission's notification (its stamp + 1) never ties with the
+  next event. A hook still running after ``DEADLINE_S`` (a slow or unreachable office) hands the rest of its batch to detached
+  senders instead, because the plugin file kills it at 10 s.
 
 Gaps (``caps``): the session end is sent only on a clean exit (``opencode run`` ends right after its last event; the plugin file
 waits for the running hook, then sends what is left plus a ``session.end`` per root session). A server or TUI killed by a signal
@@ -43,6 +45,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 from .. import emitter
@@ -82,6 +85,7 @@ TOOL_NAMES = {
 }
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_BATCH = 500   # the plugin file keeps at most this many unsent events; a longer batch is cut here too
+DEADLINE_S = 7.0   # the plugin file kills a hook after 10 s: past this, the rest of the batch goes to detached senders
 
 PLUGIN_JS = MARK + r"""
 // It sends OpenCode session events to the agents-office plugin on this machine (`office opencode uninstall` removes this file).
@@ -101,7 +105,7 @@ export const AgentsOffice = async ({ directory }) => {
   const add = (type, sid, fields) => {
     if (!str(sid)) return;
     const now = Date.now() * 1000;
-    last = now > last ? now : last + 1;
+    last = now >= last + 2 ? now : last + 2;   // 2 us apart: a permission is two events (seq, seq + 1), the next may not tie
     const r = root(sid);
     pending.push({ type, session_id: sid, parent_id: r === sid ? "" : r, cwd: str(directory), ts_us: last, ...fields });
     if (pending.length > 500) pending.shift();
@@ -191,7 +195,7 @@ class OpenCode(Adapter):
     label = "OpenCode"
     caps = Capabilities(session_end="partial")
     hook_reply = ""   # the plugin file ignores the hook's output
-    inline = True     # see the module docstring: the plugin's stamps are the order, a detached send would break it
+    inline = True     # see the module docstring: the plugin's stamps are the order; detached only past DEADLINE_S
 
     PLUGIN_FILE = PLUGIN_FILE
     MARK = MARK
@@ -225,6 +229,21 @@ class OpenCode(Adapter):
         if not isinstance(evs, list):
             return []
         return [(e["type"], e) for e in evs[:MAX_BATCH] if isinstance(e, dict) and isinstance(e.get("type"), str)]
+
+    _deadline = float("inf")
+
+    def hook(self, argv, stdin=None, stdout=None, env=None) -> int:
+        """The base hook, with a deadline: a slow or unreachable office must not keep the batch past the plugin file's 10 s kill,
+        which would lose its tail (``pending`` is already cleared). Past ``DEADLINE_S`` each remaining event is handed to a
+        detached sender (``detaches``), which the kill does not reach."""
+        self._deadline = time.monotonic() + DEADLINE_S
+        try:
+            return super().hook(argv, stdin, stdout, env)
+        finally:
+            self._deadline = float("inf")
+
+    def detaches(self, name, events) -> bool:
+        return time.monotonic() > self._deadline   # inline until the deadline (see the module docstring)
 
     def run(self, name, payload, env=None, now_us=None, inline=None) -> str:
         if now_us is None:   # the plugin's own stamp, so the events keep the order they happened in
