@@ -10,3 +10,4 @@ build/
 .scan-bin/
 .scan-out/
 node_modules/
+smoke-artefacts/

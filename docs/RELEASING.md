@@ -62,6 +62,26 @@ warning and passes. A red smoke never fails a release or a push here; it reports
 expires: rotate it before its expiry date, or the dispatch starts warning. While the secrets are unset, the smoke
 repository's own release poll still picks up new releases, with more delay.
 
+## CLI smoke (per adapter)
+
+`.github/workflows/cli-smoke.yml` smokes every non-Claude CLI adapter (codex, antigravity, opencode) in this repository, on
+every release tag, daily, by hand, and on a pull request that touches an adapter. It needs no secret and no credential: for
+each CLI, `scripts/cli_smoke.py` makes a throwaway HOME, seeds a config file of the user's own, runs `office setup` for a
+self-hosted office and starts it, runs `office <cli> install`, feeds the adapter's recorded session
+(`tests/fixtures/adapters/<cli>/session.json`) through the stable copy `$AGENTS_OFFICE_HOME/bundle/hooks/office`, checks the
+batches reached the office sealed and that the office shows `cc:<cli>.<project>` with `cli=<cli>`, runs `status`, then
+`uninstall`, and checks every file in that HOME is byte for byte what it was. Each leg uploads `cli-smoke-<cli>` (a JSON
+report and a screenshot of the office, after checking the page shows no token or seed; kept 14 days).
+
+A CLI whose adapter is not in the build is a skipped job, with the reason in the `plan` job's summary; a new adapter gets
+its leg by being registered (`agents_office.adapters.NAMES`) with a fixture, and an entry in `scripts/cli_smoke.py`'s `CLIS`
+(`tests/test_cli_smoke.py` fails until it has one). The real-binary step (a real session against a committed mock model)
+runs only when the CLI's binary is on the runner, and is a skipped step otherwise. No mock model is committed yet, so when
+a binary is present that step fails rather than pass having run nothing.
+
+Run one leg locally with `python scripts/cli_smoke.py antigravity --screenshot` after `pip install -e ".[local]" playwright`
+and `python -m playwright install chromium`.
+
 ## Owner-only checklist (done once, by the project owner, never by automation)
 
 - [ ] PyPI account with 2FA enabled (authenticator app or security key); recovery codes stored offline.

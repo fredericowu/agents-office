@@ -1,0 +1,81 @@
+name: CLI smoke
+
+# Per-CLI smoke of every non-Claude adapter (codex, antigravity, opencode): install in a throwaway HOME, a recorded session through
+# the stable copy, sealed delivery to a real local office, the figure cc:<cli>.<project> with cli=<cli>, status, and an uninstall
+# that restores the config byte for byte, plus a screenshot of the office per CLI. See scripts/cli_smoke.py.
+# No secrets and no network office: every config folder is a throwaway one, the fixtures are canaries. Runs on every release tag,
+# daily, by hand, and on a pull request that touches an adapter or this smoke.
+# A CLI whose adapter is not in this build is a skipped job (grey, with the reason in the plan summary), never a green one; so is a
+# real-binary session when the binary is absent (see the leg workflow).
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "agents_office/adapters/**"
+      - "agents_office/bundle.py"
+      - "agents_office/emitter.py"
+      - "plugins/agents-office/**"
+      - "tests/fixtures/adapters/**"
+      - "scripts/cli_smoke.py"
+      - ".github/workflows/cli-smoke*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Which CLI adapters this build has
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      present: ${{ steps.list.outputs.present }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - id: list
+        name: List the registered adapters
+        run: |
+          present=$(python scripts/cli_smoke.py --list)
+          echo "present=$present" >> "$GITHUB_OUTPUT"
+          python - "$present" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          print("### CLI smoke legs\n")
+          for cli, has in json.loads(sys.argv[1]).items():
+              print(f"- **{cli}**: " + ("runs" if has else "SKIPPED: this build has no adapter for it (agents_office.adapters.NAMES)"))
+          PY
+
+  codex:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.present).codex
+    uses: ./.github/workflows/cli-smoke-leg.yml
+    with:
+      cli: codex
+      binary: codex
+
+  antigravity:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.present).antigravity
+    uses: ./.github/workflows/cli-smoke-leg.yml
+    with:
+      cli: antigravity
+      binary: agy
+
+  opencode:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.present).opencode
+    uses: ./.github/workflows/cli-smoke-leg.yml
+    with:
+      cli: opencode
+      binary: opencode
