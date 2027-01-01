@@ -6,7 +6,8 @@ name: CLI smoke
 # No secrets and no network office: every config folder is a throwaway one, the fixtures are canaries. Runs on every release tag,
 # daily, by hand, and on a pull request that touches an adapter or this smoke.
 # A CLI whose adapter is not in this build is a skipped job (grey, with the reason in the plan summary), never a green one; so is a
-# real-binary session when the binary is absent (see the leg workflow).
+# real-binary session when the binary is absent and the leg does not require it (see the leg workflow). The real-binary session
+# runs the CLI's own binary (installed pinned, or by its vendor's installer) against the committed mock model, scripts/mock_model.py.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
@@ -20,6 +21,7 @@ on:
       - "plugins/agents-office/**"
       - "tests/fixtures/adapters/**"
       - "scripts/cli_smoke.py"
+      - "scripts/mock_model.py"
       - ".github/workflows/cli-smoke*.yml"
 
 permissions:
@@ -62,6 +64,7 @@ jobs:
     with:
       cli: codex
       binary: codex
+      require_binary: true
 
   antigravity:
     needs: plan
@@ -78,3 +81,4 @@ jobs:
     with:
       cli: opencode
       binary: opencode
+      require_binary: true

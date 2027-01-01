@@ -75,12 +75,23 @@ report and a screenshot of the office, after checking the page shows no token or
 
 A CLI whose adapter is not in the build is a skipped job, with the reason in the `plan` job's summary; a new adapter gets
 its leg by being registered (`agents_office.adapters.NAMES`) with a fixture, and an entry in `scripts/cli_smoke.py`'s `CLIS`
-(`tests/test_cli_smoke.py` fails until it has one). The real-binary step (a real session against a committed mock model)
-runs only when the CLI's binary is on the runner, and is a skipped step otherwise. No mock model is committed yet, so when
-a binary is present that step fails rather than pass having run nothing.
+(`tests/test_cli_smoke.py` fails until it has one).
 
-Run one leg locally with `python scripts/cli_smoke.py antigravity --screenshot` after `pip install -e ".[local]" playwright`
-and `python -m playwright install chromium`.
+Each leg then runs a real session of the CLI's own binary (`--real-session`): the leg installs it (Codex
+`@openai/codex@0.180.0` and OpenCode `opencode-linux-x64@1.19.6` from npm, pinned; Antigravity `agy` from its vendor's
+installer script, unpinned), and `scripts/cli_smoke.py` points it at the committed mock model `scripts/mock_model.py`
+(deterministic, local, accepts any key, logs no key and no prompt), which speaks OpenAI Responses (Codex), OpenAI Chat
+Completions (OpenCode) and Gemini (Antigravity in its API-key mode). The provider config is written into the throwaway HOME
+before the install, one prompt runs in a project folder outside HOME, and the mock answers with one shell tool call and then
+a reply. The same checks run on the real hooks (sealed delivery, `cc:<cli>.agents-office-smoke` with `cli=<cli>`, status,
+byte for byte uninstall of the files there before the install and of the ones the install wrote; files the CLI wrote for
+itself are listed, not compared), plus: the CLI exited 0, the mock served the tool call and the reply, and the CLI fired the
+office's hooks. `<cli>-real-report.json` records the hook names the real CLI fired (`fired`) and the wired ones it did not
+(`not_fired`, events this session does not provoke, such as permission prompts or subagents). Codex and OpenCode legs
+require the binary (`require_binary`): a failed install fails the leg. An Antigravity install that fails is a skipped step.
+
+Run one leg locally with `python scripts/cli_smoke.py antigravity --screenshot` (add `--real-session` with the binary on PATH)
+after `pip install -e ".[local]" playwright` and `python -m playwright install chromium`.
 
 ## Owner-only checklist (done once, by the project owner, never by automation)
 

@@ -42,5 +42,18 @@ def test_a_cli_without_an_adapter_or_binary_is_skipped_never_passed(monkeypatch,
     assert "SKIPPED" in capsys.readouterr().out
     monkeypatch.setattr(cli_smoke.shutil, "which", lambda b: None)
     assert cli_smoke.main(["antigravity", "--real-session"]) == cli_smoke.SKIP
+    assert cli_smoke.main(["antigravity", "--real-session", "--require-binary"]) == cli_smoke.FAIL   # required: never grey
     monkeypatch.setattr(cli_smoke.shutil, "which", lambda b: "/usr/bin/" + b)
-    assert cli_smoke.main(["antigravity", "--real-session"]) == cli_smoke.FAIL   # present, nothing run: never green
+    assert cli_smoke.main(["antigravity", "--real-session"]) == cli_smoke.SKIP   # a binary, but no adapter in this build
+
+
+def test_every_smoke_entry_has_a_real_session_recipe():
+    for cli, spec_ in cli_smoke.CLIS.items():
+        assert "{prompt}" in spec_["argv"] and isinstance(spec_["env"], dict)
+        if spec_["config"]:
+            rel, text = spec_["config"]
+            assert not rel.startswith("/") and ".." not in rel and "{url}" in text
+        else:
+            assert any("{url}" in v for v in spec_["env"].values())   # the mock's address reaches the CLI one way or the other
+    leg = (ROOT / ".github" / "workflows" / "cli-smoke-leg.yml").read_text(encoding="utf-8")
+    assert "--real-session --require-binary" in leg and "inputs.require_binary" in leg

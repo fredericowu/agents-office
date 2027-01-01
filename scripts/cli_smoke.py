@@ -24,9 +24,15 @@ For ``<cli>`` (codex, antigravity, opencode) it:
 Exit 0 when every check passed, 1 when one failed, 3 when this build has no adapter for ``<cli>`` (skipped, never a pass). A JSON
 report goes to ``<out>/<cli>-report.json`` and, under GitHub Actions, a summary to ``$GITHUB_STEP_SUMMARY``.
 
-``--real-session`` is the leg that would drive the CLI's real binary against a committed mock model. No mock model is committed for
-any CLI yet, so it exits 3 (skipped) with the reason when the binary is absent and 1 (failed, not green) when it is present: a runner
-that suddenly has the binary must not pass a leg that ran nothing.
+``--real-session`` runs the same leg with the CLI's real binary instead of the recorded session: the committed mock model
+(``scripts/mock_model.py``: deterministic, local, no key) is the CLI's model provider, set in the throwaway HOME before the install
+(Codex: a ``model_providers`` entry in ``config.toml``; OpenCode: an OpenAI-compatible provider in ``opencode.json``; Antigravity:
+its Gemini API-key mode pointed at the mock). One real prompt runs in a project folder outside HOME; the mock answers with one
+shell tool call, then a reply. On top of the checks above it checks the CLI exited 0, the mock served a tool call and the final
+reply, and that the real hooks reached the office; it records which hook names the CLI actually fired (``AGENTS_OFFICE_HOOK_TRACE``,
+names only) in the report as ``fired`` and ``not_fired``. The byte for byte check covers the files there before the install and the
+ones the install wrote; files the CLI itself created while it ran (its logs, session store) are listed, not compared. Binary absent:
+exit 3 (skipped, with the reason), or 1 with ``--require-binary`` (a leg the workflow installs the binary for must not go grey).
 
 Nothing here contacts the network, and every value in the fixtures is a canary.
 """
@@ -52,6 +58,9 @@ OFFICE = PLUGIN / "hooks" / "office"
 FIXTURES = ROOT / "tests" / "fixtures" / "adapters"
 
 PASS, FAIL, SKIP = 0, 1, 3
+PROJECT = "agents-office-smoke"   # the real session's project folder: the figure is cc:<cli>.agents-office-smoke
+PROMPT = "Run the shell command `echo agents-office-smoke`, then say done."
+MOCK_KEY = "mock-model-accepts-any-key"   # not a secret: the mock model takes any key, and nothing else is ever dialled
 
 # Per CLI: the real binary, how the CLI hands a hook its payload ("argv": one process per event, the event name in argv, the payload on
 # stdin; "batch": one process, {"events": [{"type": <name>, ...}]} on stdin), and a config file of the user's own, written before the
@@ -60,17 +69,38 @@ PASS, FAIL, SKIP = 0, 1, 3
 CLIS = {
     "codex": {
         "binary": "codex", "feed": "argv",
+        # A provider named mock on the Responses API, the key from an env var; hook trust is bypassed for this run only (the flag).
+        "config": (".codex/config.toml", 'model = "mock-model"\nmodel_provider = "mock"\n\n[model_providers.mock]\nname = "mock"\n'
+                   'base_url = "{url}/v1"\nenv_key = "AGENTS_OFFICE_MOCK_KEY"\nwire_api = "responses"\n'
+                   'request_max_retries = 0\nstream_max_retries = 0\n'),
+        "argv": ["exec", "--skip-git-repo-check", "--ephemeral", "--dangerously-bypass-approvals-and-sandbox",
+                 "--dangerously-bypass-hook-trust", "{prompt}"],
+        "env": {"AGENTS_OFFICE_MOCK_KEY": MOCK_KEY},
         "seed": (".codex/hooks.json", json.dumps({"hooks": {"PostToolUse": [
             {"matcher": "shell", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}, "zz": 1},
             indent="\t").replace("\n", "\r\n") + "\r\n"),
     },
     "antigravity": {
         "binary": "agy", "feed": "argv",
+        # Antigravity's Gemini API-key mode (modelProvider "gemini", for this run only) with the Gemini base URL on the mock.
+        "config": None,
+        "argv": ["-p", "{prompt}", "--settings", '{"modelProvider": "gemini"}', "--dangerously-skip-permissions", "--no-server",
+                 "--print-timeout", "90s"],
+        "env": {"GEMINI_API_KEY": MOCK_KEY, "GOOGLE_GEMINI_BASE_URL": "{url}", "AGY_CLI_DISABLE_AUTO_UPDATE": "1"},
         "seed": (".gemini/config/hooks.json", json.dumps({"lint-checker": {"PostToolUse": [
             {"matcher": "run_command", "hooks": [{"type": "command", "command": "./lint-é.sh"}]}]}}, indent=4, ensure_ascii=False)),
     },
     "opencode": {
         "binary": "opencode", "feed": "batch",
+        # An OpenAI-compatible provider named mock, every tool allowed, no sharing and no self-update.
+        "config": (".config/opencode/opencode.json", json.dumps({
+            "$schema": "https://opencode.ai/config.json", "model": "mock/mock-model", "share": "disabled", "autoupdate": False,
+            "permission": {"bash": "allow", "edit": "allow"},
+            "provider": {"mock": {"npm": "@ai-sdk/openai-compatible", "name": "mock",
+                                  "options": {"baseURL": "{url}/v1", "apiKey": MOCK_KEY},
+                                  "models": {"mock-model": {"name": "mock-model", "tool_call": True}}}}}, indent=2) + "\n"),
+        "argv": ["run", "{prompt}"],
+        "env": {},
         "seed": (".config/opencode/plugins/mine.js", "export const Mine = async () => ({});\n"),
     },
 }
@@ -125,7 +155,7 @@ def read_snapshot(port: int, timeout: float = 10.0) -> dict:
 
 class Leg:
     def __init__(self, cli: str):
-        self.cli, self.checks = cli, []
+        self.cli, self.checks, self.extra = cli, [], {}
 
     def check(self, name: str, ok: bool, detail: str = "") -> bool:
         self.checks.append({"check": name, "ok": bool(ok), "detail": detail})
@@ -137,16 +167,22 @@ class Leg:
         return bool(self.checks) and all(c["ok"] for c in self.checks)
 
 
-def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
+def run_leg(cli: str, out: Path, screenshot: bool, binary: str = "") -> Leg:
+    """The leg. ``binary`` (the real CLI's path) set: the real session against the mock model instead of the recorded one."""
     from agents_office import adapters, bundle
     a = adapters.get(cli)
     spec = CLIS[cli]
-    fx = json.loads((FIXTURES / cli / "session.json").read_text(encoding="utf-8"))
     leg = Leg(cli)
-    events = [(n, p) for n, p in fx["events"]]
-    cwds = [e.cwd for n, p in events for e in a.translate(n, p) if e.cwd]
-    project = PurePosixPath(cwds[0]).name if cwds else ""
+    events = []
+    if binary:
+        project = PROJECT
+    else:
+        fx = json.loads((FIXTURES / cli / "session.json").read_text(encoding="utf-8"))
+        events = [(n, p) for n, p in fx["events"]]
+        cwds = [e.cwd for n, p in events for e in a.translate(n, p) if e.cwd]
+        project = PurePosixPath(cwds[0]).name if cwds else ""
     slug = f"cc:{cli}.{project}"
+    tag = "-real" if binary else ""
 
     with tempfile.TemporaryDirectory(prefix=f"agents-office-smoke-{cli}-") as tmp:
         home = Path(tmp) / "home"
@@ -159,6 +195,18 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
         rel, text = spec["seed"]
         (home / rel).parent.mkdir(parents=True, exist_ok=True)
         (home / rel).write_bytes(text.encode("utf-8"))   # as it is: no newline translation
+        mock = None
+        if binary:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import mock_model
+            mock_log = out / f"{cli}-mock-model.jsonl"   # one line per request: path, protocol, tools offered, answer; no key, no prompt
+            mock_log.write_text("", encoding="utf-8")
+            mock = mock_model.serve(0, str(mock_log))
+            url = f"http://127.0.0.1:{mock.server_address[1]}"
+            if spec["config"]:   # the CLI's provider config is the user's own: written before the install, compared after the uninstall
+                crel, ctext = spec["config"]
+                (home / crel).parent.mkdir(parents=True, exist_ok=True)
+                (home / crel).write_text(ctext.replace("{url}", url), encoding="utf-8")
         before = snapshot_files(home, data)
 
         def office(*argv: str) -> subprocess.CompletedProcess:
@@ -193,7 +241,9 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
             leg.check("no wired command runs the plugin folder itself", not foreign, ", ".join(foreign))
 
             replies = []
-            if spec["feed"] == "batch":
+            if binary:
+                real_run(leg, cli, a, spec, binary, env, Path(tmp), url, mock_log)
+            elif spec["feed"] == "batch":
                 body = json.dumps({"events": [{**p, "type": n} for n, p in events]})
                 replies.append(subprocess.run(["sh", str(launcher), cli, "hook"], input=body, env=env, capture_output=True,
                                               text=True, timeout=60))
@@ -201,8 +251,9 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
                 for n, p in events:
                     replies.append(subprocess.run(["sh", str(launcher), cli, "hook", n], input=json.dumps(p), env=env,
                                                   capture_output=True, text=True, timeout=60))
-            bad = [r.stdout for r in replies if r.returncode != 0 or r.stdout != a.hook_reply]
-            leg.check(f"every hook exits 0 and answers exactly {a.hook_reply!r}", not bad, f"{len(replies)} hook run(s)")
+            if not binary:
+                bad = [r.stdout for r in replies if r.returncode != 0 or r.stdout != a.hook_reply]
+                leg.check(f"every hook exits 0 and answers exactly {a.hook_reply!r}", not bad, f"{len(replies)} hook run(s)")
 
             st = {}
             try:
@@ -232,13 +283,15 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
 
             if screenshot:
                 try:
-                    shoot(leg, port, data, out / f"{cli}-office.png")
+                    shoot(leg, port, data, out / f"{cli}{tag}-office.png")
                 except Exception as exc:  # noqa: BLE001 - a browser that cannot start is a failed check, not a lost report
                     leg.check("screenshot", False, f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"[:200])
 
             r = office(cli, "status")
             leg.check(f"office {cli} status exits 0", r.returncode == 0, " | ".join(r.stdout.strip().splitlines()))
         finally:
+            if mock is not None:
+                mock.shutdown()
             hub.terminate()
             try:
                 hub.wait(timeout=10)
@@ -249,10 +302,61 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
         r = office(cli, "uninstall")
         leg.check(f"office {cli} uninstall", r.returncode == 0, " | ".join(r.stdout.strip().splitlines()))
         after = snapshot_files(home, data)
+        if binary:   # what the CLI wrote for itself while it ran (logs, its session store) is not config the install touched
+            own = sorted(k for k in set(after) - set(before) - set(wired_files))
+            tops: dict = {}
+            for k in own:   # reported per folder, two levels deep: a CLI's skills or node_modules are thousands of files
+                top = "/".join(k.split("/")[:2])
+                tops[top] = tops.get(top, 0) + 1
+            leg.extra["created_by_the_cli"] = tops
+            after = {k: v for k, v in after.items() if k not in own}
         diff = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
         leg.check("the config is byte for byte what it was before the install", not diff, ", ".join(diff))
         leg.check("the stable copy is removed", not bundle.dest(data).exists())
     return leg
+
+
+def real_run(leg: Leg, cli: str, a, spec: dict, binary: str, env: dict, tmp: Path, url: str, mock_log: Path) -> None:
+    """One real session of the CLI in ``tmp/PROJECT``, its model the mock; then what the mock served and which hooks fired."""
+    proj = tmp / PROJECT
+    proj.mkdir(exist_ok=True)
+    trace = tmp / "hook-trace.log"   # outside HOME: it is not config
+    run_env = {**env, "AGENTS_OFFICE_HOOK_TRACE": str(trace), "NO_COLOR": "1", "TERM": "dumb",
+               "PATH": os.pathsep.join([str(Path(binary).parent), env["PATH"]]),
+               **{k: v.replace("{url}", url) for k, v in spec["env"].items()}}
+    argv = [binary, *[x.replace("{prompt}", PROMPT) for x in spec["argv"]]]
+    t0 = time.time()
+    try:
+        r = subprocess.run(argv, cwd=str(proj), env=run_env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+        code, tail = r.returncode, (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
+    except subprocess.TimeoutExpired:
+        code, tail = None, ["timed out after 300 s"]
+    leg.check(f"the real {spec['binary']} session exits 0", code == 0, f"exit {code} in {time.time() - t0:.0f} s: {tail[0][:160]}")
+    served = []
+    for line in mock_log.read_text(encoding="utf-8").splitlines():
+        try:
+            served.append(json.loads(line))
+        except ValueError:
+            pass
+    answers = [s.get("answer", "") for s in served]
+    leg.check("the mock model served the tool call and the final reply",
+              any(x.startswith("tool:") for x in answers) and "text" in answers,
+              f"{len(served)} request(s): {', '.join(sorted(set(answers)))}")
+    fired: list = []
+    try:
+        for line in trace.read_text(encoding="utf-8").splitlines():
+            c, _, name = line.partition(" ")
+            if c == cli and name not in fired:
+                fired.append(name)
+    except OSError:
+        pass
+    wired = list(getattr(a, "HOOKS", None) or [])
+    if not wired:
+        from agents_office.adapters import antigravity, opencode
+        wired = list(antigravity.EVENTS) if cli == "antigravity" else list(opencode.FORWARDED) if cli == "opencode" else []
+    leg.extra.update({"fired": fired, "not_fired": [n for n in wired if n not in fired], "binary": Path(binary).name,
+                      "mock_requests": len(served)})
+    leg.check("the real CLI fired the office's hooks", bool(fired), "fired: " + (", ".join(fired) or "none"))
 
 
 def secret_files(data: Path) -> list:
@@ -292,11 +396,8 @@ def shoot(leg: Leg, port: int, data: Path, png: Path) -> None:
     leg.check("screenshot", png.is_file() and png.stat().st_size > 0, png.name)
 
 
-def real_session(cli: str) -> tuple[int, str]:
-    binary = CLIS[cli]["binary"]
-    if shutil.which(binary) is None:
-        return SKIP, f"the {binary} binary is not on PATH"
-    return FAIL, f"{binary} is on PATH but no mock model is committed for {cli} yet: nothing was run, so this leg cannot pass"
+def find_binary(cli: str) -> str:
+    return shutil.which(CLIS[cli]["binary"]) or ""
 
 
 def summary(lines: list[str]) -> None:
@@ -313,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default=str(ROOT / "smoke-artefacts"))
     ap.add_argument("--screenshot", action="store_true")
     ap.add_argument("--real-session", action="store_true")
+    ap.add_argument("--require-binary", action="store_true", help="with --real-session: an absent binary fails the leg")
     args = ap.parse_args(argv)
     names = registered()
     if args.list:
@@ -321,11 +423,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.cli:
         ap.error("name a CLI, or pass --list")
     cli = args.cli
+    binary = ""
     if args.real_session:
-        code, why = real_session(cli)
-        print(f"{'SKIPPED' if code == SKIP else 'FAIL'}  {cli}: real session: {why}")
-        summary([f"**{cli} real session: {'SKIPPED' if code == SKIP else 'FAIL'}**: {why}"])
-        return code
+        binary = find_binary(cli)
+        if not binary:
+            code = FAIL if args.require_binary else SKIP
+            why = f"the {CLIS[cli]['binary']} binary is not on PATH" + (" and this leg requires it" if code == FAIL else "")
+            print(f"{'FAIL' if code == FAIL else 'SKIPPED'}  {cli}: real session: {why}")
+            summary([f"**{cli} real session: {'FAIL' if code == FAIL else 'SKIPPED'}**: {why}"])
+            return code
     if cli not in names:
         why = f"this build has no {cli} adapter (agents_office.adapters.NAMES is {', '.join(names)})"
         print(f"SKIPPED  {cli}: {why}")
@@ -333,11 +439,16 @@ def main(argv: list[str] | None = None) -> int:
         return SKIP
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    leg = run_leg(cli, out, args.screenshot)
-    (out / f"{cli}-report.json").write_text(json.dumps({"cli": cli, "ok": leg.ok, "checks": leg.checks}, indent=2) + "\n",
-                                            encoding="utf-8")
-    summary([f"### {cli}: {'PASS' if leg.ok else 'FAIL'}", "", "| check | result | detail |", "|---|---|---|",
-             *[f"| {c['check']} | {'PASS' if c['ok'] else 'FAIL'} | {c['detail'].replace('|', '/')[:200]} |" for c in leg.checks], ""])
+    leg = run_leg(cli, out, args.screenshot, binary)
+    tag = "-real" if binary else ""
+    (out / f"{cli}{tag}-report.json").write_text(json.dumps({"cli": cli, "real_session": bool(binary), "ok": leg.ok,
+                                                             "checks": leg.checks, **leg.extra}, indent=2) + "\n", encoding="utf-8")
+    title = f"{cli} real session ({leg.extra.get('binary', '')})" if binary else cli
+    extra = [f"Hooks the real CLI fired: {', '.join(leg.extra.get('fired') or []) or 'none'}; wired but not fired: "
+             f"{', '.join(leg.extra.get('not_fired') or []) or 'none'}", ""] if binary else []
+    summary([f"### {title}: {'PASS' if leg.ok else 'FAIL'}", "", "| check | result | detail |", "|---|---|---|",
+             *[f"| {c['check']} | {'PASS' if c['ok'] else 'FAIL'} | {c['detail'].replace('|', '/')[:200]} |" for c in leg.checks], "",
+             *extra])
     return PASS if leg.ok else FAIL
 
 

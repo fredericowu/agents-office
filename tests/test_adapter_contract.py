@@ -292,6 +292,20 @@ def test_the_base_hook_prints_only_its_reply_even_when_the_emitter_prints(home, 
     assert capsys.readouterr().out == "{}{}"
 
 
+def test_the_hook_trace_records_event_names_only_and_only_when_asked(home, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setattr(emitter, "emit", lambda *a, **k: "ok")
+    trace = tmp_path / "trace.log"
+    f = Fake()
+    monkeypatch.delenv("AGENTS_OFFICE_HOOK_TRACE", raising=False)
+    assert f.hook(["ask"], io.StringIO('{"sid": "SID-CANARY"}')) == 0 and not trace.exists()
+    monkeypatch.setenv("AGENTS_OFFICE_HOOK_TRACE", str(trace))
+    assert f.hook(["ask"], io.StringIO('{"sid": "SID-CANARY"}')) == 0
+    assert f.hook([], io.StringIO('{"hook_event_name": "begin", "sid": "SID-CANARY"}')) == 0
+    assert trace.read_text() == "fake ask\nfake begin\n"   # the name, never the payload
+    monkeypatch.setenv("AGENTS_OFFICE_HOOK_TRACE", str(tmp_path / "no" / "such" / "dir" / "t"))
+    assert f.hook(["ask"], io.StringIO("{}")) == 0   # an unwritable trace never fails the hook
+
+
 def test_the_base_command_reports_wiring_gaps_and_exit_codes(home, monkeypatch, tmp_path):  # noqa: F811
     import argparse
     from agents_office import bundle

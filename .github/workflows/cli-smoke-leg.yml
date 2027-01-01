@@ -11,6 +11,11 @@ on:
         description: "The CLI's real binary; its session step runs only when it is on PATH"
         required: true
         type: string
+      require_binary:
+        description: "true: the binary's install is pinned and must work, so an absent binary fails the leg instead of skipping it"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ jobs:
   smoke:
     name: ${{ inputs.cli }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,23 +41,51 @@ jobs:
         env:
           CLI: ${{ inputs.cli }}
         run: python scripts/cli_smoke.py "$CLI" --screenshot --out smoke-artefacts
+      # The real binary, pinned where its vendor publishes versions (npm); Antigravity has only its vendor's installer script, so
+      # its leg does not require it. A failed install is not red here: the next step decides (skipped, or failed when required).
+      - name: Install the real ${{ inputs.binary }} binary
+        continue-on-error: true
+        env:
+          CLI: ${{ inputs.cli }}
+        run: |
+          bin="$RUNNER_TEMP/cli-bin"
+          mkdir -p "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          case "$CLI" in
+            codex)
+              npm install --prefix "$RUNNER_TEMP/cli-npm" --no-fund --no-audit "@openai/codex@0.180.0"
+              ln -sf "$RUNNER_TEMP/cli-npm/node_modules/.bin/codex" "$bin/codex" ;;
+            opencode)   # the platform package itself: the wrapper's postinstall picks a variant and can fail on a runner
+              npm install --prefix "$RUNNER_TEMP/cli-npm" --no-fund --no-audit "opencode-linux-x64@1.19.6"
+              ln -sf "$RUNNER_TEMP/cli-npm/node_modules/opencode-linux-x64/bin/opencode" "$bin/opencode" ;;
+            antigravity)
+              curl -fsSL https://antigravity.google/cli/install.sh -o "$RUNNER_TEMP/agy-install.sh"
+              HOME="$RUNNER_TEMP/agy-home" bash "$RUNNER_TEMP/agy-install.sh" --dir "$bin" ;;
+            *)
+              echo "no install recipe for $CLI" ;;
+          esac
       - id: bin
         name: Is the real ${{ inputs.binary }} binary here
         env:
           BIN: ${{ inputs.binary }}
           CLI: ${{ inputs.cli }}
+          REQUIRED: ${{ inputs.require_binary }}
         run: |
           if command -v "$BIN" >/dev/null 2>&1; then
             echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [ "$REQUIRED" = "true" ]; then
+            echo "**$CLI real session: FAIL**: the $BIN binary is not on PATH, and this leg requires it (its install failed)." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::the $BIN binary is not on PATH and the $CLI leg requires it"
+            exit 1
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "**$CLI real session: SKIPPED**: the $BIN binary is not on PATH on this runner." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Real ${{ inputs.binary }} session against a committed mock model
+      - name: Real ${{ inputs.binary }} session against the committed mock model (scripts/mock_model.py)
         if: steps.bin.outputs.present == 'true'
         env:
           CLI: ${{ inputs.cli }}
-        run: python scripts/cli_smoke.py "$CLI" --real-session
+        run: python scripts/cli_smoke.py "$CLI" --real-session --require-binary --screenshot --out smoke-artefacts
       - name: Upload the smoke artefacts (report and screenshot)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
