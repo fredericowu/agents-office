@@ -19,6 +19,8 @@ dependencies = []
 seal = ["cryptography>=47,<49"]
 # The HTTP ingest route (agents_office.ingest) and the contract suite's test client.
 web = ["fastapi", "cryptography>=47,<49"]
+# The Agents Platform source (agents_office.sources.agents_platform): a poll of the platform's REST API.
+ap = ["httpx"]
 # Linear-time regexes for world rules; the engine falls back to ``re`` without it.
 re2 = ["google-re2"]
 # Private-key custody in the OS keyring (agents_office.seal.keys); a key file works without it.

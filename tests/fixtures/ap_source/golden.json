@@ -1,0 +1,8903 @@
+{
+ "ap": {
+  "ticks": [
+   {
+    "at": 0,
+    "events": [],
+    "label": "first",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r3",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "p9",
+         "retry_origin": "",
+         "session_id": "sess-r3",
+         "started_at": "2027-01-15T07:59:40+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "add_lineage",
+      [
+       "p9",
+       {
+        "agent": "ship",
+        "auto_retry_fire_at": "",
+        "auto_retry_state": "",
+        "category": "work",
+        "dismissed": false,
+        "dispatch_attempts": 0,
+        "dispatch_queue": null,
+        "dispatch_recovering_since": "",
+        "ended_at": "",
+        "failure_class": "",
+        "id": "p9",
+        "initiator_kind": "other",
+        "kind": "workflow",
+        "parent_run_id": "",
+        "retry_origin": "",
+        "session_id": "sess-p9",
+        "started_at": "2027-01-15T07:59:20+00:00",
+        "status": "running",
+        "target": "card-x",
+        "workspace": "ws1"
+       }
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [
+        {
+         "agent": "coder",
+         "created_at": "2027-01-15T07:59:50+00:00",
+         "id": "q1",
+         "kind": "ask",
+         "run_id": "r1",
+         "session_id": "sess-r1",
+         "stalled": false,
+         "status": "pending",
+         "workspace": "ws1"
+        }
+       ],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "id": "w1",
+         "kind": "wakeup"
+        },
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r3",
+       [
+        {
+         "id": "e2",
+         "kind": "tool_call",
+         "tool": "Read",
+         "tool_use_id": "u2",
+         "ts": "2027-01-15T07:59:56+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r1",
+       [
+        {
+         "id": "e1",
+         "kind": "tool_call",
+         "tool": "Bash",
+         "tool_use_id": "u1",
+         "ts": "2027-01-15T07:59:55+00:00"
+        }
+       ]
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/p9",
+      [
+       [
+        "metadata",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r3/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T07:59:50+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r1/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T07:59:50+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "spot": {
+        "h": 0,
+        "k": 0
+       },
+       "stag": "668",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 1,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 1,
+       "slug": "coder",
+       "stag": "0f3",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [
+      {
+       "busy": true,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 3,
+      "runs_active": 2,
+      "shipped": 0,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      2,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 2,
+    "events": [
+     {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "agent": "coder",
+      "fx": "19568787",
+      "id": "live-2",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 2,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Run finished",
+      "type": "task_done"
+     },
+     {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "c",
+      "fx": "91e642da",
+      "id": "live-3",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 3,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "text": "Goes to wait for a human",
+      "type": "relocate",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "id": "live-4",
+      "queue": [
+       {
+        "_b": "main",
+        "busy": false,
+        "kind": "ask",
+        "occ": "sb0e10e5da9a0",
+        "since": "2027-01-15T07:59:50+00:00",
+        "stale": false
+       }
+      ],
+      "seq": 4,
+      "type": "queue"
+     }
+    ],
+    "label": "r1 done, r3 gone",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "forget_run",
+      [
+       "r3"
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T08:00:01+00:00",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r3",
+      [
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r1",
+      [
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "spot": {
+        "h": 0,
+        "k": 0
+       },
+       "stag": "668",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "blocked",
+       "task": "",
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      }
+     ],
+     "queue": [
+      {
+       "busy": false,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 3,
+      "runs_active": 0,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 4,
+    "events": [
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "_ub": "main",
+      "agent": "reviewer",
+      "b": "main",
+      "f": "lab",
+      "fx": "b0becac4",
+      "id": "live-5",
+      "occ": "s05c85731231e",
+      "reuses": "s50510381f0a5",
+      "runs": 1,
+      "seq": 5,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "text": "Arrives",
+      "type": "agent_spawn"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "d8f19619",
+      "id": "live-6",
+      "occ": "s50510381f0a5",
+      "seq": 6,
+      "stag": "668",
+      "t_ms": 0,
+      "text": "Takes over a lounge seat",
+      "type": "agent_home"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "f1e01d52",
+      "id": "live-7",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 7,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "New run",
+      "type": "task_assigned"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "05ca281b",
+      "id": "live-8",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 8,
+      "stag": "cd8",
+      "state": "thinking",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Calls a tool",
+      "tool": "Grep",
+      "type": "tool_call"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "6317070d",
+      "id": "live-9",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 9,
+      "stag": "cd8",
+      "state": "thinking",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Tool error",
+      "tool": "Grep",
+      "type": "tool_result"
+     }
+    ],
+    "label": "r4 starts",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       [
+        {
+         "id": "e4",
+         "kind": "tool_call",
+         "tool": "Grep",
+         "tool_use_id": "u4",
+         "ts": "2027-01-15T08:00:03+00:00"
+        },
+        {
+         "id": "e5",
+         "is_error": true,
+         "kind": "tool_result",
+         "tool_use_id": "u4",
+         "ts": "2027-01-15T08:00:03.500000+00:00"
+        }
+       ]
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "blocked",
+       "task": "",
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "thinking",
+       "task": "card-x",
+       "tool": "Grep"
+      }
+     ],
+     "queue": [
+      {
+       "busy": false,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 12,
+    "events": [
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "agent": "coder",
+      "fx": "0e1c0425",
+      "id": "live-10",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 10,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Got an answer",
+      "type": "agent_idle",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "lab",
+      "fx": "5bf6be3a",
+      "id": "live-11",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 11,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Back to work",
+      "type": "relocate"
+     },
+     {
+      "id": "live-12",
+      "queue": [],
+      "seq": 12,
+      "type": "queue"
+     },
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "418665dd",
+      "id": "live-13",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 13,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Calls a tool",
+      "tool": "Edit",
+      "type": "tool_call"
+     }
+    ],
+    "label": "q1 answered",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       [
+        {
+         "id": "e6",
+         "kind": "tool_call",
+         "tool": "Edit",
+         "tool_use_id": "u6",
+         "ts": "2027-01-15T08:00:11+00:00"
+        }
+       ]
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e5"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:03.500000+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 16,
+    "events": [],
+    "label": "wakeups fire",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 18,
+    "events": [],
+    "label": "outage",
+    "reducer": [],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "down"
+   },
+   {
+    "at": 20,
+    "events": [],
+    "label": "refused",
+    "reducer": [],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "unauthorized"
+   },
+   {
+    "at": 22,
+    "events": [],
+    "label": "recovered",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 62,
+    "events": [],
+    "label": "roster grows",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship",
+      "tester"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 64,
+    "events": [],
+    "label": "tenant B",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       [
+        {
+         "id": "e9",
+         "kind": "tool_call",
+         "tool": "Write",
+         "tool_use_id": "u9",
+         "ts": "2027-01-15T08:01:01+00:00"
+        }
+       ]
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T08:00:54+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   },
+   {
+    "at": 66,
+    "events": [],
+    "label": "tenant B again",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "after_id",
+        "e9"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:01:01+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   },
+   {
+    "at": 68,
+    "events": [],
+    "label": "no credential",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ]
+    ],
+    "requests": [],
+    "snapshot": {
+     "agents": [],
+     "occupants": [],
+     "queue": [],
+     "stats": {
+      "present": 0,
+      "runs_active": 0,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "unconfigured"
+   },
+   {
+    "at": 70,
+    "events": [],
+    "label": "still none",
+    "reducer": [],
+    "requests": [],
+    "snapshot": {
+     "agents": [],
+     "occupants": [],
+     "queue": [],
+     "stats": {
+      "present": 0,
+      "runs_active": 0,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "unconfigured"
+   },
+   {
+    "at": 72,
+    "events": [],
+    "label": "back to A",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T08:01:02+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "coder",
+      "reviewer",
+      "ship",
+      "tester"
+     ],
+     "occupants": [
+      {
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "spot": {
+        "h": 0,
+        "k": 0
+       },
+       "stag": "668",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 2,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 74,
+    "events": [],
+    "label": "bad token",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "?"
+     ]
+    ],
+    "snapshot": {
+     "agents": [],
+     "occupants": [],
+     "queue": [],
+     "stats": {
+      "present": 0,
+      "runs_active": 0,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "unauthorized"
+   },
+   {
+    "at": 76,
+    "events": [],
+    "label": "platform unreachable",
+    "reducer": [],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [],
+     "occupants": [],
+     "queue": [],
+     "stats": {
+      "present": 0,
+      "runs_active": 0,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "down"
+   },
+   {
+    "at": 78,
+    "events": [],
+    "label": "reachable",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       []
+      ],
+      {}
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T08:01:08+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   }
+  ]
+ },
+ "ap_and_push": {
+  "ticks": [
+   {
+    "at": 0,
+    "events": [],
+    "label": "first",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r3",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "p9",
+         "retry_origin": "",
+         "session_id": "sess-r3",
+         "started_at": "2027-01-15T07:59:40+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "add_lineage",
+      [
+       "p9",
+       {
+        "agent": "ship",
+        "auto_retry_fire_at": "",
+        "auto_retry_state": "",
+        "category": "work",
+        "dismissed": false,
+        "dispatch_attempts": 0,
+        "dispatch_queue": null,
+        "dispatch_recovering_since": "",
+        "ended_at": "",
+        "failure_class": "",
+        "id": "p9",
+        "initiator_kind": "other",
+        "kind": "workflow",
+        "parent_run_id": "",
+        "retry_origin": "",
+        "session_id": "sess-p9",
+        "started_at": "2027-01-15T07:59:20+00:00",
+        "status": "running",
+        "target": "card-x",
+        "workspace": "ws1"
+       }
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [
+        {
+         "agent": "coder",
+         "created_at": "2027-01-15T07:59:50+00:00",
+         "id": "q1",
+         "kind": "ask",
+         "run_id": "r1",
+         "session_id": "sess-r1",
+         "stalled": false,
+         "status": "pending",
+         "workspace": "ws1"
+        }
+       ],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "id": "w1",
+         "kind": "wakeup"
+        },
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r3",
+       [
+        {
+         "id": "e2",
+         "kind": "tool_call",
+         "tool": "Read",
+         "tool_use_id": "u2",
+         "ts": "2027-01-15T07:59:56+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r1",
+       [
+        {
+         "id": "e1",
+         "kind": "tool_call",
+         "tool": "Bash",
+         "tool_use_id": "u1",
+         "ts": "2027-01-15T07:59:55+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [
+        {
+         "agent": "coder",
+         "created_at": "2027-01-15T07:59:50+00:00",
+         "id": "q1",
+         "kind": "ask",
+         "run_id": "r1",
+         "session_id": "sess-r1",
+         "stalled": false,
+         "status": "pending",
+         "workspace": "ws1"
+        }
+       ],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/p9",
+      [
+       [
+        "metadata",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r3/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T07:59:50+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r1/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T07:59:50+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "spot": {
+        "h": 0,
+        "k": 0
+       },
+       "stag": "668",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 1,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 1,
+       "slug": "coder",
+       "stag": "0f3",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [
+      {
+       "busy": true,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 4,
+      "runs_active": 3,
+      "shipped": 0,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 2,
+    "events": [
+     {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "agent": "coder",
+      "fx": "19568787",
+      "id": "live-2",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 2,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Run finished",
+      "type": "task_done"
+     },
+     {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "c",
+      "fx": "91e642da",
+      "id": "live-3",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 3,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "text": "Goes to wait for a human",
+      "type": "relocate",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "id": "live-4",
+      "queue": [
+       {
+        "_b": "main",
+        "busy": false,
+        "kind": "ask",
+        "occ": "sb0e10e5da9a0",
+        "since": "2027-01-15T07:59:50+00:00",
+        "stale": false
+       }
+      ],
+      "seq": 4,
+      "type": "queue"
+     }
+    ],
+    "label": "r1 done, r3 gone",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "forget_run",
+      [
+       "r3"
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "coder",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T08:00:01+00:00",
+         "failure_class": "",
+         "id": "r1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [
+        {
+         "agent": "coder",
+         "created_at": "2027-01-15T07:59:50+00:00",
+         "id": "q1",
+         "kind": "ask",
+         "run_id": "r1",
+         "session_id": "sess-r1",
+         "stalled": false,
+         "status": "pending",
+         "workspace": "ws1"
+        }
+       ],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r3",
+      [
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r1",
+      [
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "spot": {
+        "h": 0,
+        "k": 0
+       },
+       "stag": "668",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "blocked",
+       "task": "",
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [
+      {
+       "busy": false,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 4,
+      "runs_active": 1,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 4,
+    "events": [
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "_ub": "main",
+      "agent": "reviewer",
+      "b": "main",
+      "f": "lab",
+      "fx": "b0becac4",
+      "id": "live-5",
+      "occ": "s05c85731231e",
+      "reuses": "s50510381f0a5",
+      "runs": 1,
+      "seq": 5,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "text": "Arrives",
+      "type": "agent_spawn"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "d8f19619",
+      "id": "live-6",
+      "occ": "s50510381f0a5",
+      "seq": 6,
+      "stag": "668",
+      "t_ms": 0,
+      "text": "Takes over a lounge seat",
+      "type": "agent_home"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "f1e01d52",
+      "id": "live-7",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 7,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "New run",
+      "type": "task_assigned"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "05ca281b",
+      "id": "live-8",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 8,
+      "stag": "cd8",
+      "state": "thinking",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Calls a tool",
+      "tool": "Grep",
+      "type": "tool_call"
+     },
+     {
+      "_at": 1800000004.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "6317070d",
+      "id": "live-9",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 9,
+      "stag": "cd8",
+      "state": "thinking",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Tool error",
+      "tool": "Grep",
+      "type": "tool_result"
+     }
+    ],
+    "label": "r4 starts",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       [
+        {
+         "id": "e4",
+         "kind": "tool_call",
+         "tool": "Grep",
+         "tool_use_id": "u4",
+         "ts": "2027-01-15T08:00:03+00:00"
+        },
+        {
+         "id": "e5",
+         "is_error": true,
+         "kind": "tool_result",
+         "tool_use_id": "u4",
+         "ts": "2027-01-15T08:00:03.500000+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [
+        {
+         "agent": "coder",
+         "created_at": "2027-01-15T07:59:50+00:00",
+         "id": "q1",
+         "kind": "ask",
+         "run_id": "r1",
+         "session_id": "sess-r1",
+         "stalled": false,
+         "status": "pending",
+         "workspace": "ws1"
+        }
+       ],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "blocked",
+       "task": "",
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "thinking",
+       "task": "card-x",
+       "tool": "Grep"
+      }
+     ],
+     "queue": [
+      {
+       "busy": false,
+       "kind": "ask",
+       "occ": "sb0e10e5da9a0",
+       "since": "2027-01-15T07:59:50+00:00",
+       "stale": false
+      }
+     ],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 1,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 12,
+    "events": [
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "agent": "coder",
+      "fx": "0e1c0425",
+      "id": "live-10",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 10,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Got an answer",
+      "type": "agent_idle",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "lab",
+      "fx": "5bf6be3a",
+      "id": "live-11",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 11,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Back to work",
+      "type": "relocate"
+     },
+     {
+      "id": "live-12",
+      "queue": [],
+      "seq": 12,
+      "type": "queue"
+     },
+     {
+      "_at": 1800000012.0,
+      "_b": "main",
+      "agent": "reviewer",
+      "fx": "418665dd",
+      "id": "live-13",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 13,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Calls a tool",
+      "tool": "Edit",
+      "type": "tool_call"
+     }
+    ],
+    "label": "q1 answered",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       [
+        {
+         "id": "e6",
+         "kind": "tool_call",
+         "tool": "Edit",
+         "tool_use_id": "u6",
+         "ts": "2027-01-15T08:00:11+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e5"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:03.500000+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 1
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 16,
+    "events": [],
+    "label": "wakeups fire",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 18,
+    "events": [],
+    "label": "outage",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "down"
+   },
+   {
+    "at": 20,
+    "events": [],
+    "label": "refused",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "unauthorized"
+   },
+   {
+    "at": 22,
+    "events": [],
+    "label": "recovered",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 62,
+    "events": [],
+    "label": "roster grows",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_id",
+        "e6"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:00:11+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship",
+      "tester"
+     ],
+     "occupants": [
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "sb0e10e5da9a0",
+       "runs": 0,
+       "slug": "coder",
+       "stag": "81f",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "c",
+       "occ": "s88efc1c61851",
+       "runs": 0,
+       "slug": "coder",
+       "spot": {
+        "h": 0,
+        "k": 1
+       },
+       "stag": "0f3",
+       "state": "idle",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "b": "main",
+       "f": "lab",
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Edit"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 4,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 64,
+    "events": [],
+    "label": "tenant B",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       [
+        {
+         "id": "e9",
+         "kind": "tool_call",
+         "tool": "Write",
+         "tool_use_id": "u9",
+         "ts": "2027-01-15T08:01:01+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T08:00:54+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "occ": "sc2a62c7068f5",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "00d",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 2,
+      "runs_active": 2,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   },
+   {
+    "at": 66,
+    "events": [],
+    "label": "tenant B again",
+    "reducer": [
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       []
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        },
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "after_id",
+        "e9"
+       ],
+       [
+        "after_ts",
+        "2027-01-15T08:01:01+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "occ": "sc2a62c7068f5",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "00d",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 2,
+      "runs_active": 2,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   },
+   {
+    "at": 68,
+    "events": [],
+    "label": "no credential",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [],
+    "snapshot": {
+     "agents": [
+      "cc:alpha"
+     ],
+     "occupants": [
+      {
+       "occ": "sc2a62c7068f5",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "00d",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "ok"
+   },
+   {
+    "at": 70,
+    "events": [],
+    "label": "still none",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [],
+    "snapshot": {
+     "agents": [
+      "cc:alpha"
+     ],
+     "occupants": [
+      {
+       "occ": "sc2a62c7068f5",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "00d",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "ok"
+   },
+   {
+    "at": 72,
+    "events": [
+     {
+      "_at": 1800000072.0,
+      "_b": null,
+      "agent": "reviewer",
+      "fx": "3571b541",
+      "id": "live-18",
+      "occ": "s50510381f0a5",
+      "runs": 0,
+      "seq": 18,
+      "stag": "668",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Arrives",
+      "type": "agent_spawn"
+     },
+     {
+      "_at": 1800000072.0,
+      "_b": null,
+      "agent": "reviewer",
+      "fx": "5b70efa3",
+      "id": "live-19",
+      "occ": "s50510381f0a5",
+      "runs": 0,
+      "seq": 19,
+      "stag": "668",
+      "state": "done",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "New run",
+      "type": "task_assigned"
+     },
+     {
+      "_at": 1800000072.0,
+      "_b": null,
+      "agent": "reviewer",
+      "fx": "e99eb8cb",
+      "id": "live-20",
+      "occ": "s50510381f0a5",
+      "runs": 0,
+      "seq": 20,
+      "stag": "668",
+      "state": "done",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Run finished",
+      "type": "task_done"
+     },
+     {
+      "_at": 1800000072.0,
+      "_b": null,
+      "agent": "reviewer",
+      "fx": "b0becac4",
+      "id": "live-21",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 21,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "text": "Arrives",
+      "type": "agent_spawn"
+     },
+     {
+      "_at": 1800000072.0,
+      "_b": null,
+      "agent": "reviewer",
+      "fx": "f1e01d52",
+      "id": "live-22",
+      "occ": "s05c85731231e",
+      "runs": 1,
+      "seq": 22,
+      "stag": "cd8",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "New run",
+      "type": "task_assigned"
+     }
+    ],
+    "label": "back to A",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "2027-01-15T07:59:00+00:00",
+         "failure_class": "",
+         "id": "r2",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r2",
+         "started_at": "2027-01-15T07:58:30+00:00",
+         "status": "success",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "reviewer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "r4",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-r4",
+         "started_at": "2027-01-15T08:00:03+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       [
+        {
+         "agent": "coder",
+         "id": "w2",
+         "kind": "supervision"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "r4",
+       []
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Coder",
+         "slug": "coder"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "devteam",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Reviewer",
+         "slug": "reviewer"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "qa",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Tester",
+         "slug": "tester"
+        }
+       ],
+       [
+        {
+         "name": "Dev Team",
+         "slug": "devteam"
+        },
+        {
+         "name": "QA",
+         "slug": "qa"
+        }
+       ],
+       [
+        {
+         "name": "Ship",
+         "slug": "ship"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "A"
+     ],
+     [
+      "GET",
+      "/api/runs/r4/events",
+      [
+       [
+        "after_ts",
+        "2027-01-15T08:01:02+00:00"
+       ],
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "A"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "coder",
+      "reviewer",
+      "ship",
+      "tester"
+     ],
+     "occupants": [
+      {
+       "occ": "sc2a62c7068f5",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "00d",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "occ": "s50510381f0a5",
+       "runs": 0,
+       "slug": "reviewer",
+       "stag": "668",
+       "state": "done",
+       "task": "",
+       "tool": ""
+      },
+      {
+       "occ": "s05c85731231e",
+       "runs": 1,
+       "slug": "reviewer",
+       "stag": "cd8",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 3,
+      "runs_active": 2,
+      "shipped": 1,
+      "supervising": 1,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:A",
+    "upstream": "ok"
+   },
+   {
+    "at": 74,
+    "events": [],
+    "label": "bad token",
+    "reducer": [
+     [
+      "reset",
+      [],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "?"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha"
+     ],
+     "occupants": [
+      {
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "ok"
+   },
+   {
+    "at": 76,
+    "events": [],
+    "label": "platform unreachable",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        }
+       ],
+       [],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha"
+     ],
+     "occupants": [
+      {
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 1,
+      "runs_active": 1,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "",
+    "upstream": "ok"
+   },
+   {
+    "at": 78,
+    "events": [
+     {
+      "_at": 1800000078.0,
+      "_b": null,
+      "agent": "writer",
+      "fx": "6235b8e1",
+      "id": "live-25",
+      "occ": "sa7946774387a",
+      "runs": 1,
+      "seq": 25,
+      "stag": "a27",
+      "state": "working",
+      "t_ms": 0,
+      "text": "Arrives",
+      "type": "agent_spawn"
+     },
+     {
+      "_at": 1800000078.0,
+      "_b": null,
+      "agent": "writer",
+      "fx": "375e29b7",
+      "id": "live-26",
+      "occ": "sa7946774387a",
+      "runs": 1,
+      "seq": 26,
+      "stag": "a27",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "New run",
+      "type": "task_assigned"
+     },
+     {
+      "_at": 1800000078.0,
+      "_b": null,
+      "agent": "writer",
+      "fx": "b7998090",
+      "id": "live-27",
+      "occ": "sa7946774387a",
+      "runs": 1,
+      "seq": 27,
+      "stag": "a27",
+      "state": "working",
+      "t_ms": 0,
+      "task": "card-x",
+      "text": "Calls a tool",
+      "tool": "Write",
+      "type": "tool_call"
+     }
+    ],
+    "label": "reachable",
+    "reducer": [
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        },
+        {
+         "agent": "writer",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "b1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "sess-b1",
+         "started_at": "2027-01-15T08:01:00+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ],
+     [
+      "apply_wakeups",
+      [
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_run_events",
+      [
+       "b1",
+       [
+        {
+         "id": "e9",
+         "kind": "tool_call",
+         "tool": "Write",
+         "tool_use_id": "u9",
+         "ts": "2027-01-15T08:01:01+00:00"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "set_roster",
+      [
+       [
+        {
+         "color": "",
+         "group": "",
+         "name": "alpha",
+         "slug": "cc:alpha"
+        },
+        {
+         "color": "#58a6ff",
+         "group": "docs",
+         "icon": "bot",
+         "model": "m1",
+         "name": "Writer",
+         "slug": "writer"
+        }
+       ],
+       [
+        {
+         "name": "Docs",
+         "slug": "docs"
+        }
+       ],
+       []
+      ],
+      {}
+     ],
+     [
+      "apply_runs",
+      [
+       [
+        {
+         "agent": "cc:alpha",
+         "auto_retry_fire_at": "",
+         "auto_retry_state": "",
+         "category": "work",
+         "dismissed": false,
+         "dispatch_attempts": 0,
+         "dispatch_queue": null,
+         "dispatch_recovering_since": "",
+         "ended_at": "",
+         "failure_class": "",
+         "id": "cc:run-1",
+         "initiator_kind": "other",
+         "kind": "agent",
+         "parent_run_id": "",
+         "retry_origin": "",
+         "session_id": "cc:s1",
+         "started_at": "2027-01-15T07:59:30+00:00",
+         "status": "running",
+         "target": "card-x",
+         "workspace": "ws1"
+        }
+       ]
+      ],
+      {}
+     ],
+     [
+      "apply_questions",
+      [
+       [],
+       true
+      ],
+      {
+       "answered": [],
+       "dismissed": []
+      }
+     ]
+    ],
+    "requests": [
+     [
+      "GET",
+      "/api/me",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agents",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/agent-groups",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/workflows",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "100"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs",
+      [
+       [
+        "category",
+        "work"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "running"
+       ],
+       [
+        "summary",
+        "true"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/human-questions",
+      [
+       [
+        "kind",
+        "all"
+       ],
+       [
+        "limit",
+        "500"
+       ],
+       [
+        "status",
+        "pending"
+       ]
+      ],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/wakeups/scheduled",
+      [],
+      "B"
+     ],
+     [
+      "GET",
+      "/api/runs/b1/events",
+      [
+       [
+        "kinds",
+        "tool_call,tool_result"
+       ],
+       [
+        "limit",
+        "200"
+       ]
+      ],
+      "B"
+     ]
+    ],
+    "snapshot": {
+     "agents": [
+      "cc:alpha",
+      "writer"
+     ],
+     "occupants": [
+      {
+       "occ": "s501911d6c1cb",
+       "runs": 1,
+       "slug": "cc:alpha",
+       "stag": "e57",
+       "state": "working",
+       "task": "card-x",
+       "tool": ""
+      },
+      {
+       "occ": "sa7946774387a",
+       "runs": 1,
+       "slug": "writer",
+       "stag": "a27",
+       "state": "working",
+       "task": "card-x",
+       "tool": "Write"
+      }
+     ],
+     "queue": [],
+     "stats": {
+      "present": 2,
+      "runs_active": 2,
+      "shipped": 0,
+      "supervising": 0,
+      "waiting_human": 0,
+      "waiting_overflow": false,
+      "wakeups_armed": 0
+     }
+    },
+    "tail": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "tenant": "tenant:B",
+    "upstream": "ok"
+   }
+  ]
+ }
+}

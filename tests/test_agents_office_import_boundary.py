@@ -1,5 +1,8 @@
 """The extracted ``agents_office`` package is a pure engine: it imports nothing from the_aw_office_app, httpx or sqlalchemy.
 
+One exception: the Agents Platform source (``sources/agents_platform/``, the ``ap`` extra) is an HTTP poll and may import httpx.
+Nothing else may, and nothing outside it imports that subpackage at module level, so the engine still loads without httpx.
+
 Skipped until the package exists (``agents_office/`` at the repo root, or under ``src/``). Same shape as
 test_broadcast_import_graph.py: walk every module's imports statically and fail naming the offender.
 """
@@ -11,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN = ("the_aw_office_app", "httpx", "sqlalchemy")
+HTTP_OK = ("sources", "agents_platform")   # the one subpackage that may import httpx (the ``ap`` extra)
 
 
 def _package_dir() -> Path | None:
@@ -35,8 +39,10 @@ def _imports(path: Path) -> set[str]:
 def _violations(pkg: Path) -> list[str]:
     out = []
     for f in sorted(pkg.rglob("*.py")):
+        http_ok = f.relative_to(pkg).parts[: len(HTTP_OK)] == HTTP_OK
         for mod in sorted(_imports(f)):
-            if mod.split(".")[0] in FORBIDDEN:
+            top = mod.split(".")[0]
+            if top in FORBIDDEN and not (top == "httpx" and http_ok):
                 out.append(f"{f.relative_to(pkg.parent)} imports {mod}")
     return out
 
@@ -60,6 +66,12 @@ def test_the_walk_flags_each_forbidden_import(tmp_path):
     (pkg / "c.py").write_text("from the_aw_office_app.hub import OfficeHub\n")
     (pkg / "d.py").write_text("import the_aw_office_app\n")
     assert len(_violations(pkg)) == 4
+    src = pkg / "sources" / "agents_platform"
+    src.mkdir(parents=True)
+    (src / "client.py").write_text("import httpx\n")                       # the ap extra: allowed here only
+    (src / "bad.py").write_text("from sqlalchemy import x\n")              # still forbidden here
+    (pkg / "sources" / "other.py").write_text("import httpx\n")            # a sibling is not the ap source
+    assert len(_violations(pkg)) == 6
 
 
 def test_the_real_package_dir_is_found_when_present(tmp_path, monkeypatch):
