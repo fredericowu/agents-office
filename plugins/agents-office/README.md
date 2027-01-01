@@ -76,6 +76,15 @@ passes only ids, the session's folder, tool names and a timestamp to the stable 
 privacy rules, sealing and hub, and the figure is `cc:opencode.<project>`. The office will not show a session end when OpenCode
 is killed rather than exiting cleanly. Run `setup` first.
 
+### Codex CLI
+
+The same plugin folder can also send Codex CLI sessions to the office, as their own figures. `hooks/office codex install
+[--config-dir DIR]` adds hooks to `$CODEX_HOME/hooks.json` (default `~/.codex`), keeping any hooks already there, and points
+them at the stable copy described below; `codex status` and `codex uninstall` check and remove them. Each Codex hook runs the
+same bundled emitter, with the same privacy rules, sealing and hub. Codex asks you to review new hooks before it runs them:
+approve them once in Codex. Run `setup` first. The office does not show a Codex tool or turn failure, and a refused Codex
+prompt clears only on the next prompt.
+
 ## What this plugin runs, sends and fetches
 
 - **Runs.** Twelve hook events each run `hooks/emit`, a short shell launcher that finds a Python 3.9 or newer and runs the
