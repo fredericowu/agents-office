@@ -162,3 +162,10 @@ def test_a_stale_sidecar_is_ignored_and_removed(tmp_path, cli):
 
 def test_dumps_defaults_to_indent_2_with_a_newline():
     assert base.dumps({"a": 1}, None) == base.dumps({"a": 1}, "") == '{\n  "a": 1\n}\n'
+
+
+def test_separators_inside_string_values_do_not_count():
+    like = json.dumps({"k": 'v": x, y', "z": 1}, separators=(",", ":"))
+    assert base.dumps({"a": "x", "b": 1}, like) == '{"a":"x","b":1}'
+    like = json.dumps({"k": 'v":x,y', "z": 1})
+    assert base.dumps({"a": "x", "b": 1}, like) == '{"a": "x", "b": 1}'

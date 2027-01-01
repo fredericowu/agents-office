@@ -162,7 +162,8 @@ def dumps(doc: object, like: str | None) -> str:
     nl = "\r\n" if "\r\n" in like else "\n"
     body = like.strip()
     ascii_only = all(ord(c) < 128 for c in like)
-    colon = ": " if re.search(r'"\s*:[ \t]', body) else ":"
+    bare = re.sub(r'"(?:[^"\\]|\\.)*"', '""', body)   # separators only: nothing inside a string value counts
+    colon = ": " if re.search(r'"\s*:[ \t]', bare) else ":"
     m = re.search(r"\n([ \t]+)\S", body.replace("\r\n", "\n"))
     if m:   # multi-line: the first indented line carries one level of indent
         ws = m.group(1)
@@ -171,7 +172,7 @@ def dumps(doc: object, like: str | None) -> str:
     elif "\n" in body:   # multi-line with no indent at all
         out = json.dumps(doc, indent=0, separators=(",", colon), ensure_ascii=ascii_only)
     else:
-        comma = ", " if re.search(r",[ \t]", body) else ","
+        comma = ", " if re.search(r",[ \t]", bare) else ","
         out = json.dumps(doc, separators=(comma, colon), ensure_ascii=ascii_only)
     out = out.replace("\n", nl)
     lead = like[: len(like) - len(like.lstrip())]
