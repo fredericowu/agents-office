@@ -184,6 +184,10 @@ class Hub:
         self.sources: list[Source] = list(sources)
         if len({s.name for s in self.sources}) != len(self.sources):
             raise ValueError("every source of a hub needs its own name: the ReducerPort merges by it")
+        for s in self.sources:   # a source that acts on the hub itself (the platform poll flushes it) is handed the hub
+            bind = getattr(s, "bind", None)
+            if callable(bind):
+                bind(self)
         self._merge = _Merge()
         self._ports: dict[str, ReducerPort] = {}
         self.reducer = Reducer(now=clock)
