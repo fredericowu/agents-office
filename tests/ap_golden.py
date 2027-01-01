@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl
 
 import httpx
 
-from agents_office import sanitize
+from agents_office import placement, sanitize, static
 
 T0 = 1_800_000_000.0
 CANARY = "CANARY-DO-NOT-LEAK"
@@ -60,6 +60,14 @@ def question(qid: str, who: str, rid: str, created: float) -> dict:
 
 def wakeup(wid: str, who: str, kind: str = "wakeup") -> dict:
     return {"id": wid, "kind": kind, "origin": {"agent_slug": who}, "prompt": CANARY, "destination": CANARY}
+
+
+def lineage_world() -> dict:
+    """The bundled seed plus one rule on the workflow above a run, so ``missing_ancestors`` has something to ask for."""
+    doc = json.loads((static.bundled_dir() / "world_and_rules.json").read_text(encoding="utf-8"))
+    rule = {"id": "ship-lab", "name": "Ship runs in the lab", "enabled": True, "match": {"workflow": {"glob": "ship"}},
+            "place": {"building": "main", "floor": "c"}}
+    return {**doc, "rules": [rule, *doc["rules"]]}
 
 
 class Platform:
@@ -236,6 +244,7 @@ def run_script(make_hub: Callable, push: bool = False) -> dict:
     hub = make_hub(lambda: (creds[0], creds[1]), p.factory(), lambda: t[0], (FakePush(),) if push else ())
     calls: list = []
     r = hub.reducer
+    r.set_world(placement.compile(lineage_world()))   # a rule that reads lineage: the poll then reads missing ancestors
     for name in RECORDED:
         orig = getattr(r, name)
 

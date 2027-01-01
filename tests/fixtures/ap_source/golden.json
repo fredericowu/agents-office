@@ -139,6 +139,35 @@
       {}
      ],
      [
+      "add_lineage",
+      [
+       "p9",
+       {
+        "agent": "ship",
+        "auto_retry_fire_at": "",
+        "auto_retry_state": "",
+        "category": "work",
+        "dismissed": false,
+        "dispatch_attempts": 0,
+        "dispatch_queue": null,
+        "dispatch_recovering_since": "",
+        "ended_at": "",
+        "failure_class": "",
+        "id": "p9",
+        "initiator_kind": "other",
+        "kind": "workflow",
+        "parent_run_id": "",
+        "retry_origin": "",
+        "session_id": "sess-p9",
+        "started_at": "2027-01-15T07:59:20+00:00",
+        "status": "running",
+        "target": "card-x",
+        "workspace": "ws1"
+       }
+      ],
+      {}
+     ],
+     [
       "apply_questions",
       [
        [
@@ -281,6 +310,17 @@
      ],
      [
       "GET",
+      "/api/runs/p9",
+      [
+       [
+        "metadata",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
       "/api/human-questions",
       [
        [
@@ -351,6 +391,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s50510381f0a5",
        "runs": 0,
        "slug": "reviewer",
@@ -364,6 +406,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 1,
        "slug": "coder",
@@ -373,6 +417,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 1,
        "slug": "coder",
@@ -415,7 +461,7 @@
     "events": [
      {
       "_at": 1800000002.0,
-      "_b": null,
+      "_b": "main",
       "agent": "coder",
       "fx": "19568787",
       "id": "live-2",
@@ -430,10 +476,31 @@
       "type": "task_done"
      },
      {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "c",
+      "fx": "91e642da",
       "id": "live-3",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 3,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "text": "Goes to wait for a human",
+      "type": "relocate",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "id": "live-4",
       "queue": [
        {
-        "_b": null,
+        "_b": "main",
         "busy": false,
         "kind": "ask",
         "occ": "sb0e10e5da9a0",
@@ -441,7 +508,7 @@
         "stale": false
        }
       ],
-      "seq": 3,
+      "seq": 4,
       "type": "queue"
      }
     ],
@@ -589,6 +656,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s50510381f0a5",
        "runs": 0,
        "slug": "reviewer",
@@ -602,15 +671,22 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
        "stag": "81f",
        "state": "blocked",
        "task": "",
-       "tool": ""
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -657,15 +733,17 @@
     "events": [
      {
       "_at": 1800000004.0,
-      "_b": null,
-      "_ub": null,
+      "_b": "main",
+      "_ub": "main",
       "agent": "reviewer",
+      "b": "main",
+      "f": "lab",
       "fx": "b0becac4",
-      "id": "live-4",
+      "id": "live-5",
       "occ": "s05c85731231e",
       "reuses": "s50510381f0a5",
       "runs": 1,
-      "seq": 4,
+      "seq": 5,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -674,12 +752,12 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "d8f19619",
-      "id": "live-5",
+      "id": "live-6",
       "occ": "s50510381f0a5",
-      "seq": 5,
+      "seq": 6,
       "stag": "668",
       "t_ms": 0,
       "text": "Takes over a lounge seat",
@@ -687,13 +765,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "f1e01d52",
-      "id": "live-6",
+      "id": "live-7",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 6,
+      "seq": 7,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -703,13 +781,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "05ca281b",
-      "id": "live-7",
+      "id": "live-8",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 7,
+      "seq": 8,
       "stag": "cd8",
       "state": "thinking",
       "t_ms": 0,
@@ -720,13 +798,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "6317070d",
-      "id": "live-8",
+      "id": "live-9",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 8,
+      "seq": 9,
       "stag": "cd8",
       "state": "thinking",
       "t_ms": 0,
@@ -903,15 +981,22 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "c",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
        "stag": "81f",
        "state": "blocked",
        "task": "",
-       "tool": ""
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -925,6 +1010,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -967,34 +1054,55 @@
     "events": [
      {
       "_at": 1800000012.0,
-      "_b": null,
+      "_b": "main",
       "agent": "coder",
-      "fx": "dca2a3b9",
-      "id": "live-9",
+      "fx": "0e1c0425",
+      "id": "live-10",
       "occ": "sb0e10e5da9a0",
       "runs": 0,
-      "seq": 9,
+      "seq": 10,
       "stag": "81f",
       "state": "done",
       "t_ms": 0,
       "text": "Got an answer",
-      "type": "agent_idle"
+      "type": "agent_idle",
+      "wait": {
+       "k": 0
+      }
      },
      {
-      "id": "live-10",
+      "_at": 1800000012.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "lab",
+      "fx": "5bf6be3a",
+      "id": "live-11",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 11,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Back to work",
+      "type": "relocate"
+     },
+     {
+      "id": "live-12",
       "queue": [],
-      "seq": 10,
+      "seq": 12,
       "type": "queue"
      },
      {
       "_at": 1800000012.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "418665dd",
-      "id": "live-11",
+      "id": "live-13",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 11,
+      "seq": 13,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -1202,6 +1310,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -1211,6 +1321,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -1224,6 +1336,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -1435,6 +1549,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -1444,6 +1560,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -1457,6 +1575,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -1543,6 +1663,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -1552,6 +1674,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -1565,6 +1689,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -1651,6 +1777,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -1660,6 +1788,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -1673,6 +1803,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -1895,6 +2027,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -1904,6 +2038,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -1917,6 +2053,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -2225,6 +2363,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -2234,6 +2374,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -2247,6 +2389,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -3572,6 +3716,35 @@
       {}
      ],
      [
+      "add_lineage",
+      [
+       "p9",
+       {
+        "agent": "ship",
+        "auto_retry_fire_at": "",
+        "auto_retry_state": "",
+        "category": "work",
+        "dismissed": false,
+        "dispatch_attempts": 0,
+        "dispatch_queue": null,
+        "dispatch_recovering_since": "",
+        "ended_at": "",
+        "failure_class": "",
+        "id": "p9",
+        "initiator_kind": "other",
+        "kind": "workflow",
+        "parent_run_id": "",
+        "retry_origin": "",
+        "session_id": "sess-p9",
+        "started_at": "2027-01-15T07:59:20+00:00",
+        "status": "running",
+        "target": "card-x",
+        "workspace": "ws1"
+       }
+      ],
+      {}
+     ],
+     [
       "apply_questions",
       [
        [
@@ -3809,6 +3982,17 @@
      ],
      [
       "GET",
+      "/api/runs/p9",
+      [
+       [
+        "metadata",
+        "true"
+       ]
+      ],
+      "A"
+     ],
+     [
+      "GET",
       "/api/human-questions",
       [
        [
@@ -3880,6 +4064,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s50510381f0a5",
        "runs": 0,
        "slug": "reviewer",
@@ -3893,6 +4079,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 1,
        "slug": "coder",
@@ -3902,6 +4090,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 1,
        "slug": "coder",
@@ -3911,6 +4101,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -3957,7 +4149,7 @@
     "events": [
      {
       "_at": 1800000002.0,
-      "_b": null,
+      "_b": "main",
       "agent": "coder",
       "fx": "19568787",
       "id": "live-2",
@@ -3972,10 +4164,31 @@
       "type": "task_done"
      },
      {
+      "_at": 1800000002.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "c",
+      "fx": "91e642da",
       "id": "live-3",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 3,
+      "stag": "81f",
+      "state": "blocked",
+      "t_ms": 0,
+      "text": "Goes to wait for a human",
+      "type": "relocate",
+      "wait": {
+       "k": 0
+      }
+     },
+     {
+      "id": "live-4",
       "queue": [
        {
-        "_b": null,
+        "_b": "main",
         "busy": false,
         "kind": "ask",
         "occ": "sb0e10e5da9a0",
@@ -3983,7 +4196,7 @@
         "stale": false
        }
       ],
-      "seq": 3,
+      "seq": 4,
       "type": "queue"
      }
     ],
@@ -4227,6 +4440,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s50510381f0a5",
        "runs": 0,
        "slug": "reviewer",
@@ -4240,15 +4455,22 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
        "stag": "81f",
        "state": "blocked",
        "task": "",
-       "tool": ""
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -4262,6 +4484,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -4308,15 +4532,17 @@
     "events": [
      {
       "_at": 1800000004.0,
-      "_b": null,
-      "_ub": null,
+      "_b": "main",
+      "_ub": "main",
       "agent": "reviewer",
+      "b": "main",
+      "f": "lab",
       "fx": "b0becac4",
-      "id": "live-4",
+      "id": "live-5",
       "occ": "s05c85731231e",
       "reuses": "s50510381f0a5",
       "runs": 1,
-      "seq": 4,
+      "seq": 5,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -4325,12 +4551,12 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "d8f19619",
-      "id": "live-5",
+      "id": "live-6",
       "occ": "s50510381f0a5",
-      "seq": 5,
+      "seq": 6,
       "stag": "668",
       "t_ms": 0,
       "text": "Takes over a lounge seat",
@@ -4338,13 +4564,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "f1e01d52",
-      "id": "live-6",
+      "id": "live-7",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 6,
+      "seq": 7,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -4354,13 +4580,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "05ca281b",
-      "id": "live-7",
+      "id": "live-8",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 7,
+      "seq": 8,
       "stag": "cd8",
       "state": "thinking",
       "t_ms": 0,
@@ -4371,13 +4597,13 @@
      },
      {
       "_at": 1800000004.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "6317070d",
-      "id": "live-8",
+      "id": "live-9",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 8,
+      "seq": 9,
       "stag": "cd8",
       "state": "thinking",
       "t_ms": 0,
@@ -4650,15 +4876,22 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "c",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
        "stag": "81f",
        "state": "blocked",
        "task": "",
-       "tool": ""
+       "tool": "",
+       "wait": {
+        "k": 0
+       }
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -4672,6 +4905,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -4681,6 +4916,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -4727,34 +4964,55 @@
     "events": [
      {
       "_at": 1800000012.0,
-      "_b": null,
+      "_b": "main",
       "agent": "coder",
-      "fx": "dca2a3b9",
-      "id": "live-9",
+      "fx": "0e1c0425",
+      "id": "live-10",
       "occ": "sb0e10e5da9a0",
       "runs": 0,
-      "seq": 9,
+      "seq": 10,
       "stag": "81f",
       "state": "done",
       "t_ms": 0,
       "text": "Got an answer",
-      "type": "agent_idle"
+      "type": "agent_idle",
+      "wait": {
+       "k": 0
+      }
      },
      {
-      "id": "live-10",
+      "_at": 1800000012.0,
+      "_b": "main",
+      "_lb": "main",
+      "agent": "coder",
+      "b": "main",
+      "f": "lab",
+      "fx": "5bf6be3a",
+      "id": "live-11",
+      "occ": "sb0e10e5da9a0",
+      "runs": 0,
+      "seq": 11,
+      "stag": "81f",
+      "state": "done",
+      "t_ms": 0,
+      "text": "Back to work",
+      "type": "relocate"
+     },
+     {
+      "id": "live-12",
       "queue": [],
-      "seq": 10,
+      "seq": 12,
       "type": "queue"
      },
      {
       "_at": 1800000012.0,
-      "_b": null,
+      "_b": "main",
       "agent": "reviewer",
       "fx": "418665dd",
-      "id": "live-11",
+      "id": "live-13",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 11,
+      "seq": 13,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -5046,6 +5304,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -5055,6 +5315,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -5068,6 +5330,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -5077,6 +5341,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -5376,6 +5642,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -5385,6 +5653,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -5398,6 +5668,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -5407,6 +5679,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -5582,6 +5856,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -5591,6 +5867,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -5604,6 +5882,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -5613,6 +5893,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -5788,6 +6070,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -5797,6 +6081,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -5810,6 +6096,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -5819,6 +6107,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -6129,6 +6419,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -6138,6 +6430,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -6151,6 +6445,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -6160,6 +6456,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -6574,6 +6872,8 @@
      ],
      "occupants": [
       {
+       "b": "main",
+       "f": "lab",
        "occ": "sb0e10e5da9a0",
        "runs": 0,
        "slug": "coder",
@@ -6583,6 +6883,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "c",
        "occ": "s88efc1c61851",
        "runs": 0,
        "slug": "coder",
@@ -6596,6 +6898,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s501911d6c1cb",
        "runs": 1,
        "slug": "cc:alpha",
@@ -6605,6 +6909,8 @@
        "tool": ""
       },
       {
+       "b": "main",
+       "f": "lab",
        "occ": "s05c85731231e",
        "runs": 1,
        "slug": "reviewer",
@@ -7465,10 +7771,10 @@
       "_b": null,
       "agent": "reviewer",
       "fx": "3571b541",
-      "id": "live-16",
+      "id": "live-18",
       "occ": "s50510381f0a5",
       "runs": 0,
-      "seq": 16,
+      "seq": 18,
       "stag": "668",
       "state": "done",
       "t_ms": 0,
@@ -7480,10 +7786,10 @@
       "_b": null,
       "agent": "reviewer",
       "fx": "5b70efa3",
-      "id": "live-17",
+      "id": "live-19",
       "occ": "s50510381f0a5",
       "runs": 0,
-      "seq": 17,
+      "seq": 19,
       "stag": "668",
       "state": "done",
       "t_ms": 0,
@@ -7496,10 +7802,10 @@
       "_b": null,
       "agent": "reviewer",
       "fx": "e99eb8cb",
-      "id": "live-18",
+      "id": "live-20",
       "occ": "s50510381f0a5",
       "runs": 0,
-      "seq": 18,
+      "seq": 20,
       "stag": "668",
       "state": "done",
       "t_ms": 0,
@@ -7512,10 +7818,10 @@
       "_b": null,
       "agent": "reviewer",
       "fx": "b0becac4",
-      "id": "live-19",
+      "id": "live-21",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 19,
+      "seq": 21,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -7527,10 +7833,10 @@
       "_b": null,
       "agent": "reviewer",
       "fx": "f1e01d52",
-      "id": "live-20",
+      "id": "live-22",
       "occ": "s05c85731231e",
       "runs": 1,
-      "seq": 20,
+      "seq": 22,
       "stag": "cd8",
       "state": "working",
       "t_ms": 0,
@@ -8203,10 +8509,10 @@
       "_b": null,
       "agent": "writer",
       "fx": "6235b8e1",
-      "id": "live-23",
+      "id": "live-25",
       "occ": "sa7946774387a",
       "runs": 1,
-      "seq": 23,
+      "seq": 25,
       "stag": "a27",
       "state": "working",
       "t_ms": 0,
@@ -8218,10 +8524,10 @@
       "_b": null,
       "agent": "writer",
       "fx": "375e29b7",
-      "id": "live-24",
+      "id": "live-26",
       "occ": "sa7946774387a",
       "runs": 1,
-      "seq": 24,
+      "seq": 26,
       "stag": "a27",
       "state": "working",
       "t_ms": 0,
@@ -8234,10 +8540,10 @@
       "_b": null,
       "agent": "writer",
       "fx": "b7998090",
-      "id": "live-25",
+      "id": "live-27",
       "occ": "sa7946774387a",
       "runs": 1,
-      "seq": 25,
+      "seq": 27,
       "stag": "a27",
       "state": "working",
       "t_ms": 0,
