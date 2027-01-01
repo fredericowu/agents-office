@@ -181,3 +181,17 @@ def test_the_wired_command_runs_silently_through_the_plugin_launcher(home):  # n
 
 def test_every_kind_the_table_names_is_a_wire_kind():
     assert {k for kinds in CODEX.HOOKS.values() for k in kinds} <= events.KINDS
+
+
+def test_a_users_command_sharing_a_group_with_ours_is_kept(tmp_path):
+    """Only our commands go: a group that also holds the user's own command keeps it (and stays)."""
+    ch = tmp_path / "codex"
+    ch.mkdir()
+    mine = {"type": "command", "command": "my-linter"}
+    ours = {"type": "command", "command": CODEX.hook_command(LAUNCHER, "Stop"), "timeout": 2}
+    (ch / "hooks.json").write_text(json.dumps({"hooks": {"Stop": [{"matcher": "x", "hooks": [ours, mine]}]}}))
+    CODEX.install(ch, LAUNCHER)
+    stops = json.loads((ch / "hooks.json").read_text())["hooks"]["Stop"]
+    assert stops[0] == {"matcher": "x", "hooks": [mine]} and stops[1]["hooks"] == [ours]
+    assert CODEX.uninstall(ch) == len(CODEX.HOOKS)
+    assert json.loads((ch / "hooks.json").read_text()) == {"hooks": {"Stop": [{"matcher": "x", "hooks": [mine]}]}}

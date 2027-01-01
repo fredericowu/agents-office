@@ -55,11 +55,14 @@ def _str(payload: dict, key: str) -> str:
     return v if isinstance(v, str) else ""
 
 
+def _is_ours(h: object) -> bool:
+    c = h.get("command") if isinstance(h, dict) else None
+    return isinstance(c, str) and bool(_OURS.fullmatch(c) or _POC.fullmatch(c))
+
+
 def _ours(group: object) -> bool:
     hooks = group.get("hooks") if isinstance(group, dict) else None
-    return isinstance(hooks, list) and any(
-        isinstance(h, dict) and isinstance(h.get("command"), str) and (_OURS.fullmatch(h["command"]) or _POC.fullmatch(h["command"]))
-        for h in hooks)
+    return isinstance(hooks, list) and any(_is_ours(h) for h in hooks)
 
 
 def _load(path: Path) -> dict:
@@ -77,17 +80,25 @@ def _load(path: Path) -> dict:
 
 
 def _strip(doc: dict) -> int:
-    """Drop every group of ours; a hook left with no group goes too. Returns how many groups went."""
+    """Drop every command of ours. A group left with no command goes, and so does a hook left with no group; anything else in a
+    group (the user's own command, a matcher) stays. Returns how many commands went."""
     n = 0
     for name in list(doc["hooks"]):
         groups = doc["hooks"][name]
         if not isinstance(groups, list):
             continue
-        kept = [g for g in groups if not _ours(g)]
-        n += len(groups) - len(kept)
+        kept = []
+        for g in groups:
+            if not _ours(g):
+                kept.append(g)
+                continue
+            rest = [h for h in g["hooks"] if not _is_ours(h)]
+            n += len(g["hooks"]) - len(rest)
+            if rest:
+                kept.append({**g, "hooks": rest})
         if kept:
             doc["hooks"][name] = kept
-        elif len(kept) != len(groups):
+        elif groups:
             del doc["hooks"][name]
     return n
 
