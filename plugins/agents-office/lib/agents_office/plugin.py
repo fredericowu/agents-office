@@ -18,6 +18,7 @@ console script's name; the plugin command is the same words after ``/agents-offi
     agents-office-plugin doctor                    exits 1 when anything is broken, naming it
     agents-office-plugin clear                     end every session this machine still shows (stuck figures)
     agents-office-plugin key rotate
+    agents-office-plugin clis [--json]             every registered CLI: on PATH or not, wired or not, capabilities and gaps
     agents-office-plugin <cli> install|uninstall|status [--config-dir DIR]   wire one coding CLI (agents_office.adapters.NAMES)
     agents-office-plugin <cli> hook [<event>]      what that CLI runs per hook: payload on stdin, always exits 0
 
@@ -672,6 +673,50 @@ def cmd_clear(root: Path, args, out) -> int:
     return 0
 
 
+def clis(env: dict | None = None) -> list[dict]:
+    """One entry per registered CLI adapter (``agents_office.adapters.NAMES``): where its command is on PATH, whether its hooks are
+    wired to this office in its default config folder, what it can report (``Capabilities``) and what the office will not show."""
+    from dataclasses import asdict
+
+    from . import adapters
+    env = os.environ if env is None else env
+    rows = []
+    for a in adapters.each():
+        try:
+            home = a.config_home(None, env)
+            w = a.wired(home)
+            wired = "yes" if w.wired and not w.missing else "partial" if w.wired else "no"
+        except (OSError, ValueError) as exc:
+            home, wired = None, f"unknown ({exc})"
+        rows.append({"cli": a.name, "label": a.label, "binary": a.binary,
+                     "path": shutil.which(a.binary, path=env.get("PATH")) if a.binary else None,
+                     "wired": wired, "wired_by": "plugin" if a.self_wired else "office", "config_dir": str(home) if home else None,
+                     "capabilities": asdict(a.caps), "gaps": a.caps.gaps(), "note": a.note})
+    return rows
+
+
+def cmd_clis(root: Path, args, out) -> int:
+    """``office clis``: every CLI the office can show, whether it is installed and wired, and its declared gaps. Reads only."""
+    rows = clis()
+    if getattr(args, "json", False):
+        out(json.dumps(rows, indent=2))
+        return 0
+    for r in rows:
+        found = r["path"] or f"not found ({r['binary']} is not on PATH)"
+        where = f" in {r['config_dir']}" if r["wired_by"] == "office" and r["config_dir"] else ""
+        how = "the Claude Code plugin wires it" if r["wired_by"] == "plugin" else f"`office {r['cli']} install` wires it"
+        out(f"{r['cli']:<12} {r['label']}")
+        out(f"  installed: {found}")
+        out(f"  wired:     {r['wired']}{where} ({how})")
+        c = r["capabilities"]
+        flags = [f"session_end={c['session_end']}"] + [f"{k}={'yes' if v else 'no'}" for k, v in c.items() if k != "session_end"]
+        out(f"  reports:   {' '.join(flags)}")
+        out(f"  not shown: {', '.join(r['gaps']) or 'nothing (reports everything the office shows)'}")
+        if r["note"]:
+            out(f"  note:      {r['note']}")
+    return 0
+
+
 def cmd_key_rotate(root: Path, args, out) -> int:
     cfg = emitter.load_config(root)
     if cfg is None or cfg.get("mode") != "local":
@@ -726,6 +771,9 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("resume").set_defaults(fn=cmd_resume)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     sub.add_parser("clear").set_defaults(fn=cmd_clear)
+    cl = sub.add_parser("clis", help="every coding CLI the office can show: installed, wired, and what it cannot report")
+    cl.add_argument("--json", action="store_true")
+    cl.set_defaults(fn=cmd_clis)
     k = sub.add_parser("key").add_subparsers(dest="key_cmd", required=True)
     k.add_parser("rotate").set_defaults(fn=cmd_key_rotate)
     from . import adapters

@@ -193,6 +193,7 @@ def _ours(path: Path) -> bool:
 class OpenCode(Adapter):
     name = "opencode"
     label = "OpenCode"
+    binary = "opencode"
     caps = Capabilities(session_end="partial")
     hook_reply = ""   # the plugin file ignores the hook's output
     inline = True     # see the module docstring: the plugin's stamps are the order; detached only past DEADLINE_S

@@ -64,26 +64,45 @@ continues; sending happens in a detached process.
 ## Commands
 
 `/agents-office:office` prints the office address. Subcommands: `setup`, `login`, `status`, `disconnect`, `pause`, `resume`, `doctor`,
-`clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including which Python
+`clear` (end sessions whose figure is stuck), `key rotate`, and `clis` with `<cli> install|uninstall|status` for the
+other coding CLIs below. `doctor` names anything that is broken, including which Python
 the launcher chose and the two commands that turn sealing on.
+
+## Other coding CLIs
+
+The same plugin folder also sends sessions from other coding CLIs to the office, each as its own figure
+(`cc:<cli>.<project>`), with the same privacy rules, sealing and hub. Run `setup` first. Below, `office` is
+`/agents-office:office`, or `sh "<plugin folder>/hooks/office"` in a shell; `--config-dir DIR` points at a config folder
+other than the CLI's default.
+
+- `office clis` lists every CLI the office can show: its command on `PATH` or not, wired or not, its capability flags and what
+  the office will not show for it (`--json` for a machine-readable list). It changes nothing.
+- `office <cli> install` wires the CLI to the stable copy described below, `office <cli> uninstall` removes only what install
+  wrote, and `office <cli> status` lists what is wired and what the office will not show.
+
+### Claude Code
+
+This plugin wires its own hooks: nothing to install. Claude Code reports everything the office shows.
+
+### Antigravity CLI
+
+`office antigravity install` adds a named `agents-office` entry to `~/.gemini/config/hooks.json` (the file `agy`'s `/hooks`
+command writes), keeping your other named hooks; `uninstall` removes only that entry. Not shown: Antigravity has no hook for a
+session end, a permission prompt or a subagent, so there is no session end, no waiting state and no subagents for it.
 
 ### OpenCode
 
-`office opencode install [--config-dir DIR]` writes one plugin file, `plugins/agents-office.js`, into OpenCode's config folder
-(default `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`); OpenCode loads it on its next start.
-`office opencode status` and `office opencode uninstall` check and remove it (only a file that carries its marker line). The file
-passes only ids, the session's folder, tool names and a timestamp to the stable copy's `hooks/office opencode hook`, with the same
-privacy rules, sealing and hub, and the figure is `cc:opencode.<project>`. The office will not show a session end when OpenCode
-is killed rather than exiting cleanly. Run `setup` first.
+`office opencode install` writes one plugin file, `plugins/agents-office.js`, into OpenCode's config folder (default
+`$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`); OpenCode loads it on its next start, and
+`uninstall` removes it (only a file that carries its marker line). The file passes only ids, the session's folder, tool names
+and a timestamp. Not shown: the session end is sent only on a clean exit; an OpenCode killed by a signal sends none.
 
 ### Codex CLI
 
-The same plugin folder can also send Codex CLI sessions to the office, as their own figures. `hooks/office codex install
-[--config-dir DIR]` adds hooks to `$CODEX_HOME/hooks.json` (default `~/.codex`), keeping any hooks already there, and points
-them at the stable copy described below; `codex status` and `codex uninstall` check and remove them. Each Codex hook runs the
-same bundled emitter, with the same privacy rules, sealing and hub. Codex asks you to review new hooks before it runs them:
-approve them once in Codex. Run `setup` first. The office does not show a Codex tool or turn failure, and a refused Codex
-prompt clears only on the next prompt.
+`office codex install` adds hooks to `$CODEX_HOME/hooks.json` (default `~/.codex`), keeping any hooks already there;
+`uninstall` removes only ours. Codex asks you to review new hooks before it runs them: approve the agents-office hooks once
+in Codex, the plugin never does it for you. Not shown: a Codex tool or turn failure, and a refused Codex prompt clears only on
+the next prompt.
 
 ## What this plugin runs, sends and fetches
 

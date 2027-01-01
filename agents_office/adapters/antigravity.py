@@ -65,6 +65,7 @@ def _save(path: Path, doc: dict) -> None:
 class Antigravity(Adapter):
     name = "antigravity"
     label = "Antigravity CLI"
+    binary = "agy"
     caps = Capabilities(session_end="no", blocked=False, subagents=False)
     hook_reply = "{}"
 
