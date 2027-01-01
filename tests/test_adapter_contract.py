@@ -167,14 +167,21 @@ def test_the_office_command_has_the_four_verbs(name, home, isolated, monkeypatch
     assert isolated in home_dir.parents or home_dir == isolated, home_dir   # never the real config folder
 
 
+EXE = ".cmd" if sys.platform == "win32" else ""   # Windows finds a command on PATH by its PATHEXT extension only
+
+
 def _on_path(tmp_path, *names):
     d = tmp_path / "bin"
     d.mkdir(exist_ok=True)
     for n in names:
-        f = d / n
+        f = d / (n + EXE)
         f.write_text("#!/bin/sh\n")
         f.chmod(0o755)
     return str(d)
+
+
+def _same(a, b) -> bool:
+    return os.path.normcase(str(a)) == os.path.normcase(str(b))
 
 
 def test_office_clis_lists_every_registered_cli_with_path_wiring_and_gaps(home, isolated, tmp_path, monkeypatch):  # noqa: F811
@@ -192,7 +199,7 @@ def test_office_clis_lists_every_registered_cli_with_path_wiring_and_gaps(home, 
         assert r["capabilities"] == dataclasses.asdict(a.caps) and r["gaps"] == a.caps.gaps()
         assert r["wired_by"] == ("plugin" if a.self_wired else "office")
         assert r["config_dir"] == str(a.config_home(None))
-    assert by["codex"]["path"] == str(tmp_path / "bin" / codex.binary) and by["codex"]["wired"] == "yes"
+    assert _same(by["codex"]["path"], tmp_path / "bin" / (codex.binary + EXE)) and by["codex"]["wired"] == "yes"
     for name in ("antigravity", "opencode"):
         assert by[name]["path"] is None and by[name]["wired"] == "no"
     assert by["antigravity"]["gaps"] == ["no session end", "no waiting state", "no subagents"]
@@ -207,7 +214,8 @@ def test_office_clis_text_names_each_cli_its_state_and_what_it_will_not_show(hom
     text = "\n".join(lines)
     for name in adapters.NAMES:
         assert any(line.startswith(name + " ") for line in lines), name
-    assert f"installed: {tmp_path / 'bin' / 'agy'}" in text and "codex is not on PATH" in text
+    assert f"installed: {os.path.normcase(str(tmp_path / 'bin' / ('agy' + EXE)))}" in os.path.normcase(text)
+    assert "codex is not on PATH" in text
     assert "not shown: no session end, no waiting state, no subagents" in text
     assert "not shown: session end on a clean exit only" in text
     assert "note:      Codex asks you to review new hooks" in text
