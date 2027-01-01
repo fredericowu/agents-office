@@ -9,15 +9,20 @@ An adapter does three things and nothing else:
 
 Written once, here and in ``emitter.emit``: the config check, privacy (``events.to_wire``), sealing, delivery and the spool; the
 never-fail hook entry with its exact stdout (``hook``); and the ``office <name> install|uninstall|status|hook`` command
-(``add_parser``, ``command``).
+(``add_parser``, ``command``); and ``HooksFile``, the JSON hooks file edit that gives the user's bytes back on uninstall.
 
 Standard library only; the plugin ships this folder, so it must run on Python 3.9.
 """
 
 from __future__ import annotations
 
+import base64
 import contextlib
+import hashlib
 import io
+import json
+import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +67,116 @@ class Wiring:
     wired: tuple = ()
     missing: tuple = ()
     notes: tuple = ()
+
+
+class HooksFile:
+    """A CLI's JSON hooks file, edited so the user's own bytes come back on uninstall.
+
+    ``install`` writes the new document in the file's own formatting (indent or tabs, CRLF, trailing newline, separators, raw
+    non-ASCII; key order is kept by the dict) and keeps the bytes that were there before in a private sidecar next to it, with a hash
+    of what it wrote. ``uninstall`` puts those bytes back as they were (or removes a file that did not exist) when the file is still
+    exactly what the install wrote; after any other edit it writes the stripped document in the file's current formatting, so the
+    user's edit stays. Either way the sidecar goes.
+    """
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.sidecar = path.with_name(f".{path.name}.agents-office")
+        try:
+            self.raw: bytes | None = path.read_bytes()
+        except FileNotFoundError:
+            self.raw = None
+
+    @property
+    def text(self) -> str | None:
+        """The file as text (``None`` when absent); ``ValueError`` for bytes that are not UTF-8."""
+        if self.raw is None:
+            return None
+        try:
+            return self.raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ValueError(f"{self.path} is not valid JSON; nothing changed") from None
+
+    def _saved(self) -> dict | None:
+        """The sidecar, when it belongs to the file as it is now (the install wrote these exact bytes)."""
+        try:
+            side = json.loads(self.sidecar.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(side, dict) or self.raw is None or side.get("written") != hashlib.sha256(self.raw).hexdigest():
+            return None
+        orig = side.get("original")
+        if orig is not None and not isinstance(orig, str):
+            return None
+        return side
+
+    def install(self, doc: dict, pristine: bool = True) -> None:
+        """Write ``doc`` (the file with our entries added). ``pristine``: the file held nothing of ours, so its bytes are the ones
+        to give back; a file that already did (an older install) is not kept, and uninstall then only strips it."""
+        saved = self._saved()
+        data = dumps(doc, self.text).encode("utf-8")
+        if saved is not None:   # installed again over our own untouched write: the user's bytes are the ones saved the first time
+            side: dict | None = {"original": saved["original"], "mode": saved.get("mode")}
+        elif pristine:
+            side = {"original": None if self.raw is None else base64.b64encode(self.raw).decode("ascii"),
+                    "mode": None if self.raw is None else _mode(self.path)}
+        else:
+            side = None
+        emitter.write_private(self.path, data)
+        if side is None:
+            with contextlib.suppress(FileNotFoundError):
+                self.sidecar.unlink()
+        else:
+            side["written"] = hashlib.sha256(data).hexdigest()
+            emitter.write_private(self.sidecar, json.dumps(side) + "\n")
+        self.raw = data
+
+    def uninstall(self, doc: dict, changed: bool) -> None:
+        """Write ``doc`` (the file with our entries gone) back; ``changed`` says whether anything of ours was removed."""
+        saved = self._saved()
+        if saved is not None:
+            if saved["original"] is None:
+                self.path.unlink()
+            else:
+                emitter.write_private(self.path, base64.b64decode(saved["original"]))
+                if isinstance(saved.get("mode"), int):
+                    with contextlib.suppress(OSError):
+                        os.chmod(self.path, saved["mode"])
+        elif changed:
+            emitter.write_private(self.path, dumps(doc, self.text).encode("utf-8"))
+        with contextlib.suppress(FileNotFoundError):
+            self.sidecar.unlink()
+
+
+def _mode(path: Path) -> int | None:
+    try:
+        return path.stat().st_mode & 0o777
+    except OSError:
+        return None
+
+
+def dumps(doc: object, like: str | None) -> str:
+    """``doc`` as JSON text formatted like ``like`` (the file it replaces); indent 2 with a trailing newline when there is none."""
+    if not like or not like.strip():
+        return json.dumps(doc, indent=2) + "\n"
+    nl = "\r\n" if "\r\n" in like else "\n"
+    body = like.strip()
+    ascii_only = all(ord(c) < 128 for c in like)
+    colon = ": " if re.search(r'"\s*:[ \t]', body) else ":"
+    m = re.search(r"\n([ \t]+)\S", body.replace("\r\n", "\n"))
+    if m:   # multi-line: the first indented line carries one level of indent
+        ws = m.group(1)
+        indent: str | int | None = "\t" if ws.startswith("\t") else len(ws)
+        out = json.dumps(doc, indent=indent, separators=(",", colon), ensure_ascii=ascii_only)
+    elif "\n" in body:   # multi-line with no indent at all
+        out = json.dumps(doc, indent=0, separators=(",", colon), ensure_ascii=ascii_only)
+    else:
+        comma = ", " if re.search(r",[ \t]", body) else ","
+        out = json.dumps(doc, separators=(comma, colon), ensure_ascii=ascii_only)
+    out = out.replace("\n", nl)
+    lead = like[: len(like) - len(like.lstrip())]
+    trail = like[len(like.rstrip()):]
+    return lead + out + trail
 
 
 class Adapter:

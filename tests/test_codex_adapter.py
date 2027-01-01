@@ -166,7 +166,7 @@ def test_office_codex_install_wires_the_stable_copy_and_status_names_the_gaps(ho
     assert lines[-1] == ("Codex CLI: the office will not show: a refused prompt clears only on the next prompt, no tool failure, "
                          "no turn failure")
     assert plugin.main(["codex", "uninstall", "--config-dir", str(ch)], out=lines.append) == 0
-    assert json.loads((ch / "hooks.json").read_text()) == {"hooks": {}} and not (home / "bundle").exists()
+    assert not (ch / "hooks.json").exists() and list(ch.iterdir()) == [] and not (home / "bundle").exists()
 
 
 def test_the_wired_command_runs_silently_through_the_plugin_launcher(home):  # noqa: F811

@@ -34,7 +34,7 @@ from pathlib import Path
 
 from .. import emitter
 from ..events import Event
-from .base import Adapter, Capabilities, Wiring
+from .base import Adapter, Capabilities, HooksFile, Wiring
 
 HOOKS_FILE = "hooks.json"
 ENTRY = "agents-office"   # our named entry in hooks.json
@@ -47,19 +47,14 @@ def _s(v: object) -> str:
     return v if isinstance(v, str) else ""
 
 
-def _load(path: Path) -> dict:
-    try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+def _load(path: Path, f: HooksFile | None = None) -> dict:
+    text = (f or HooksFile(path)).text
+    if text is None:
         return {}
+    doc = json.loads(text)
     if not isinstance(doc, dict):
         raise ValueError(f"{path} is not a hooks file this command understands; nothing changed")
     return doc
-
-
-def _save(path: Path, doc: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    emitter.write_private(path, json.dumps(doc, indent=2) + "\n")
 
 
 class Antigravity(Adapter):
@@ -102,26 +97,26 @@ class Antigravity(Adapter):
 
     def install(self, home: Path, launcher: Path) -> list[str]:
         """Write our named entry (an earlier one is replaced); every other named hook in the file is kept."""
-        path = home / HOOKS_FILE
-        doc = _load(path)
+        f = HooksFile(home / HOOKS_FILE)
+        doc = _load(f.path, f)
         entry: dict = {}
         for event, timeout in EVENTS.items():
             h = {"type": "command", "command": self.hook_command(launcher, event), "timeout": timeout}
             entry[event] = [{"matcher": "*", "hooks": [h]}] if event in GROUPED else [h]
+        pristine = ENTRY not in doc
         doc[ENTRY] = entry
-        _save(path, doc)
+        f.install(doc, pristine=pristine)
         return list(EVENTS)
 
     def uninstall(self, home: Path) -> int:
-        path = home / HOOKS_FILE
-        if not path.exists():
+        f = HooksFile(home / HOOKS_FILE)
+        if f.raw is None:
             return 0
-        doc = _load(path)
-        if ENTRY not in doc:
-            return 0
-        del doc[ENTRY]
-        _save(path, doc)
-        return 1
+        doc = _load(f.path, f)
+        n = 1 if ENTRY in doc else 0
+        doc.pop(ENTRY, None)
+        f.uninstall(doc, bool(n))
+        return n
 
     def wired(self, home: Path) -> Wiring:
         path = home / HOOKS_FILE
