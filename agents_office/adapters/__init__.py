@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import importlib
 
-NAMES = ("claude", "antigravity")
+NAMES = ("claude", "antigravity", "opencode")
 
 
 def get(name: str):

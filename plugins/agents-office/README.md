@@ -67,6 +67,15 @@ continues; sending happens in a detached process.
 `clear` (end sessions whose figure is stuck) and `key rotate`. `doctor` names anything that is broken, including which Python
 the launcher chose and the two commands that turn sealing on.
 
+### OpenCode
+
+`office opencode install [--config-dir DIR]` writes one plugin file, `plugins/agents-office.js`, into OpenCode's config folder
+(default `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`); OpenCode loads it on its next start.
+`office opencode status` and `office opencode uninstall` check and remove it (only a file that carries its marker line). The file
+passes only ids, the session's folder, tool names and a timestamp to the stable copy's `hooks/office opencode hook`, with the same
+privacy rules, sealing and hub, and the figure is `cc:opencode.<project>`. The office will not show a session end when OpenCode
+is killed rather than exiting cleanly. Run `setup` first.
+
 ## What this plugin runs, sends and fetches
 
 - **Runs.** Twelve hook events each run `hooks/emit`, a short shell launcher that finds a Python 3.9 or newer and runs the
