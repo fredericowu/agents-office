@@ -17,17 +17,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "agents_office"
 DEST = ROOT / "plugins" / "agents-office" / "lib" / "agents_office"
-MODULES = ("emitter.py", "plugin.py", "login.py", "transcript.py", "tower.py")
+MODULES = ("emitter.py", "events.py", "plugin.py", "login.py", "transcript.py", "tower.py")
 SEAL = "seal"   # the whole sub-package: it is the part that needs the optional cryptography library
+PACKAGES = (SEAL, "adapters")   # copied whole (every .py), so adding a CLI adapter needs no change here
 
 
 def wanted(src: Path = SRC) -> dict[str, bytes]:
-    """Relative path (posix) -> the bytes the copy must hold. ``__init__.py`` is empty on purpose: the bundle is not the package."""
+    """Relative path (posix) -> the bytes the copy must hold. The top ``__init__.py`` is empty on purpose: the bundle is not the
+    package. A sub-package's ``__init__.py`` is copied as it is (``adapters/__init__.py`` holds the registry)."""
     out = {"__init__.py": b""}
     for name in MODULES:
         out[name] = (src / name).read_bytes()
-    for f in sorted((src / SEAL).glob("*.py")):
-        out[f"{SEAL}/{f.name}"] = f.read_bytes()
+    for pkg in PACKAGES:
+        for f in sorted((src / pkg).glob("*.py")):
+            out[f"{pkg}/{f.name}"] = f.read_bytes()
     return out
 
 

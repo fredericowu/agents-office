@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from agents_office import emitter, local, plugin
+from agents_office.adapters import claude
 from agents_office.seal import KeyStore, Receiver
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -163,7 +164,7 @@ def test_events_map_one_per_hook_and_ignore_what_is_not_an_event(home, monkeypat
     assert emitter.run("Notification", payload(notification_type="idle_prompt")) == "ok"
     ev = _opened(home, sent)[0]["events"][0]
     assert ev["kind"] == "notification" and ev["notification_type"] == "idle_prompt"
-    assert set(emitter.KIND_OF.values()) <= __import__("agents_office.push", fromlist=["KINDS"]).KINDS
+    assert set(claude.HOOK_KINDS.values()) <= __import__("agents_office.push", fromlist=["KINDS"]).KINDS
 
 
 def test_silent_without_setup_when_paused_and_when_off(tmp_path, monkeypatch, home):
@@ -569,11 +570,11 @@ def test_manifest_hooks_and_launchers():
     mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())
     assert mk["plugins"][0]["name"] == "agents-office" and mk["plugins"][0]["source"] == "./plugins/agents-office"
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
-    assert set(hooks) == set(emitter.KIND_OF)
+    assert set(hooks) == set(claude.HOOK_KINDS)
     for event, entries in hooks.items():
         (h,) = entries[0]["hooks"]
         assert h["command"] == f'sh "${{CLAUDE_PLUGIN_ROOT}}/hooks/emit" {event}' and "args" not in h   # shell form: runs under Git Bash on Windows
-        assert h.get("async", False) is (event not in emitter.TERMINAL), event
+        assert h.get("async", False) is (event not in claude.TERMINAL), event
         assert h["timeout"] <= (5 if event == "SessionStart" else 10)
     assert sorted(p.name for p in (PLUGIN / "hooks").iterdir()) == ["emit", "hooks.json", "office"]
     for name in ("emit", "office"):

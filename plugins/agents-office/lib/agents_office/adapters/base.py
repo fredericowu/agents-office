@@ -1,0 +1,185 @@
+"""What every CLI adapter is: the ``Adapter`` base class, its ``Capabilities`` and the code written once for all of them.
+
+An adapter does three things and nothing else:
+
+- translate: turn one native hook payload of its CLI into canonical ``events.Event`` objects (``translate``, pure);
+- wire: add and remove its CLI's hook wiring (``install``, ``uninstall``, ``wired``, ``config_home``);
+- declare gaps: say what its CLI cannot report (``caps``).
+
+Written once, here and in ``emitter.emit``: the config check, privacy (``events.to_wire``), sealing, delivery and the spool; the
+never-fail hook entry with its exact stdout (``hook``); and the ``office <name> install|uninstall|status|hook`` command
+(``add_parser``, ``command``).
+
+Standard library only; the plugin ships this folder, so it must run on Python 3.9.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from .. import emitter
+from ..events import Event
+
+# Canonical kinds whose hook waits for the send to be handed to a detached child: an async hook is killed when its CLI exits.
+DETACH_KINDS = frozenset({"stop", "stop_fail", "subagent_stop", "session_end", "session_start"})
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    """What a CLI can report. Emitter side only: never on the wire. ``office <name> status`` names the gaps to the user."""
+
+    session_end: str = "yes"     # "yes" | "partial" | "no"
+    blocked: bool = True         # it signals a turn waiting on its human
+    refusal: bool = True         # a refused prompt clears BLOCKED without waiting for the next turn
+    subagents: bool = True
+    tool_failure: bool = True
+    turn_failure: bool = True
+    interrupt: bool = True
+
+    def gaps(self) -> list[str]:
+        """What the office will not show for this CLI, in words, one item per gap."""
+        out = []
+        if self.session_end != "yes":
+            out.append("no session end" if self.session_end == "no" else "session end on a clean exit only")
+        for flag, words in (("blocked", "no waiting state"), ("refusal", "a refused prompt clears only on the next prompt"),
+                            ("subagents", "no subagents"), ("tool_failure", "no tool failure"),
+                            ("turn_failure", "no turn failure"), ("interrupt", "no interrupt")):
+            if not getattr(self, flag):
+                out.append(words)
+        return out
+
+
+@dataclass(frozen=True)
+class Wiring:
+    """What ``office <name> status`` reports: the native events wired, the ones that are not, and notes for the user."""
+
+    wired: tuple = ()
+    missing: tuple = ()
+    notes: tuple = ()
+
+
+class Adapter:
+    """One coding CLI. Subclass it, set the class attributes, implement the per-CLI methods, register it in ``adapters.NAMES``."""
+
+    name: str = ""                # the registry key and the ``office <name>`` subcommand
+    label: str = ""               # what a person calls it ("Claude Code")
+    caps: Capabilities = Capabilities()
+    hook_reply: str = ""          # what the hook prints on stdout, exactly ("" or "{}"); nothing the emitter prints leaks through
+    inline: bool = False          # deliver in the hook process, never detach (a CLI whose next hook may overtake a detached send)
+    self_wired: str = ""          # set when the CLI wires its hooks itself (a plugin manifest): install/uninstall only say this
+
+    # ------------------------------------------------------------------------------------------ per CLI
+
+    def translate(self, name: str, payload: dict) -> list[Event]:
+        """The canonical events one native hook becomes; empty for one the office does not use. Pure: builds fresh ``Event``
+        objects and copies nothing else of the payload."""
+        raise NotImplementedError
+
+    def config_home(self, arg: str | None = None, env: dict | None = None) -> Path:
+        """The CLI's config folder: ``--config-dir`` when given, else the CLI's own default (its environment variable first)."""
+        raise NotImplementedError
+
+    def install(self, home: Path) -> list[str]:
+        """Wire this CLI's hooks under ``home`` (idempotent, foreign entries kept). Returns the native events wired."""
+        raise NotImplementedError
+
+    def uninstall(self, home: Path) -> int:
+        """Remove only what ``install`` wrote. Returns how many entries went."""
+        raise NotImplementedError
+
+    def wired(self, home: Path) -> Wiring:
+        raise NotImplementedError
+
+    # ------------------------------------------------------------------------------------------ overridable defaults
+
+    def read_input(self, argv: list[str], stdin) -> list[tuple[str, dict]]:
+        """The (native event name, payload) pairs one hook process received: by default one JSON payload on stdin, the name from
+        ``argv`` or else the payload's ``hook_event_name``."""
+        payload = emitter.read_payload(stdin)
+        name = argv[0] if argv else payload.get("hook_event_name")
+        return [(name, payload)] if isinstance(name, str) and name else []
+
+    def detaches(self, name: str, events: list[Event]) -> bool:
+        """True when this hook's send goes to a detached child (the hook returns at once)."""
+        return not self.inline and any(e.kind in DETACH_KINDS for e in events)
+
+    def before_setup(self, name: str, payload: dict, root: Path, env: dict, now_us: int | None, inline: bool | None) -> str:
+        """A hook on a machine where setup never ran. Sends nothing."""
+        return "no_setup"
+
+    def observe(self, s: emitter.Settings, name: str, payload: dict, e: Event, ev: dict) -> None:
+        """Keep the local per-session state (open tool uses; ``emitter.track``) for one event of the local target."""
+        emitter.track(s, name, {"tool_use_id": e.tool_use}, ev)
+
+    def before_send(self, name: str, payload: dict, root: Path) -> None:
+        """Called once the events are built, before they are sent or handed to a child."""
+
+    # ------------------------------------------------------------------------------------------ written once
+
+    def run(self, name: str, payload: dict, env: dict | None = None, now_us: int | None = None, inline: bool | None = None) -> str:
+        """One native hook through the shared emitter. Returns what happened (``emitter.emit``)."""
+        return emitter.emit(self, name, payload, env, now_us, inline)
+
+    def hook(self, argv: list[str], stdin=None, stdout=None, env: dict | None = None) -> int:
+        """What the CLI runs for a hook: never raises, always exits 0, prints exactly ``hook_reply``."""
+        stdin = sys.stdin if stdin is None else stdin
+        stdout = sys.stdout if stdout is None else stdout
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                for name, payload in self.read_input(list(argv), stdin):
+                    self.run(name, payload, env)
+        except Exception:  # noqa: BLE001 - a hook never fails the session
+            pass
+        try:
+            stdout.write(self.hook_reply)
+            stdout.flush()
+        except Exception:  # noqa: BLE001
+            pass
+        return 0
+
+    def add_parser(self, sub) -> None:
+        """``office <name> install|uninstall|status [--config-dir DIR]`` and ``office <name> hook [<event>]``."""
+        p = sub.add_parser(self.name, help=f"{self.label}: wire its hooks to this office, remove them, or check them")
+        verbs = p.add_subparsers(dest="cli_cmd", required=True)
+        for verb in ("install", "uninstall", "status"):
+            verbs.add_parser(verb).add_argument("--config-dir", help=f"{self.label}'s config folder (default: its own)")
+        verbs.add_parser("hook", help=f"run by {self.label}: one hook payload on stdin").add_argument("event", nargs="?", default="")
+        p.set_defaults(fn=self.command)
+
+    def command(self, root: Path, args, out: Callable[[str], None]) -> int:
+        """The ``office <name> ...`` command: messages for a person, exit 0 on success, 1 when something is missing or refused."""
+        if args.cli_cmd == "hook":
+            return self.hook([args.event] if args.event else [])
+        try:
+            home = self.config_home(getattr(args, "config_dir", None))
+            if args.cli_cmd in ("install", "uninstall") and self.self_wired:
+                out(f"{self.label}: {self.self_wired}.")
+                return 0
+            if args.cli_cmd == "install":
+                names = self.install(home)
+                out(f"{self.label}: agents-office hooks wired in {home} ({', '.join(names) or 'none'}).")
+                if emitter.load_config(root) is None:
+                    out("No office is set up on this machine yet: run `office setup` first, or the hooks send nothing.")
+                return 0
+            if args.cli_cmd == "uninstall":
+                n = self.uninstall(home)
+                out(f"{self.label}: {n} agents-office hook entr{'y' if n == 1 else 'ies'} removed from {home}.")
+                return 0
+            w = self.wired(home)
+            out(f"{self.label}: wired: {', '.join(w.wired) or 'none'}")
+            if w.missing:
+                out(f"{self.label}: not wired: {', '.join(w.missing)}")
+            for note in w.notes:
+                out(f"{self.label}: {note}")
+            gaps = self.caps.gaps()
+            if gaps:
+                out(f"{self.label}: the office will not show: {', '.join(gaps)}")
+            return 1 if w.missing or not w.wired else 0
+        except (OSError, ValueError) as exc:
+            out(f"{self.label}: {exc}")
+            return 1

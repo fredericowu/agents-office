@@ -19,6 +19,9 @@ plugin = importlib.import_module("agents_office.plugin")
 login = importlib.import_module("agents_office.login")
 transcript = importlib.import_module("agents_office.transcript")
 tower = importlib.import_module("agents_office.tower")
+events = importlib.import_module("agents_office.events")
+adapters = importlib.import_module("agents_office.adapters")
+registered = adapters.each()   # every registered CLI adapter imports on a bare Python
 
 
 class BundledCopy(unittest.TestCase):
@@ -30,7 +33,8 @@ class BundledCopy(unittest.TestCase):
         self.assertFalse(emitter.sealing_available())
 
     def test_every_module_came_from_the_copy(self):
-        for mod in (emitter, plugin, login, transcript, tower):
+        for mod in (emitter, plugin, login, transcript, tower, events, adapters,
+                    *(sys.modules[type(a).__module__] for a in registered)):
             self.assertTrue(str(Path(mod.__file__).resolve()).startswith(str(LIB.resolve())), mod.__file__)
 
     def test_status_before_setup_and_doctor_name_what_is_missing(self):

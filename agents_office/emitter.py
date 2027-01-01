@@ -2,7 +2,9 @@
 
     python -m agents_office.emitter <HookEvent>      # the hook payload (JSON) on stdin; always exits 0, prints nothing
 
-Each Claude Code hook runs this once. The payload is read, reduced to the ``push.normalize`` schema and sealed to the hub's public
+Each Claude Code hook runs this once. What is Claude-specific (its hook names, the first-run login, the SessionStart hint, the
+transcript watcher hookup) is in ``adapters/claude.py``; ``run`` is the Claude entry and ``emit`` the same path for any registered
+CLI adapter (``agents_office.adapters``). The payload is read, reduced to the ``push.normalize`` schema and sealed to the hub's public
 key (``seal.Sealer``). Delivery is one ``POST /ingest/v1/events``; when it fails the same sealed bytes go to the write-only spool
 (``seal.Spool``) and a detached drainer re-posts them, oldest first, once the hub answers again. The emitter holds no private key, so
 it can write the spool but never read what it wrote.
@@ -55,7 +57,9 @@ import urllib.request  # noqa: E402
 import uuid  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from pathlib import Path  # noqa: E402
-from typing import Any, Callable  # noqa: E402
+from typing import Callable  # noqa: E402
+
+from .events import _hash, project_label, to_wire, tool_label  # noqa: E402,F401 - project_label, tool_label: callers of the old names
 
 CONFIG_VERSION = 1
 DEFAULT_NAME = "AW's Office"
@@ -72,26 +76,6 @@ WATCH_MAX_S = 3600.0              # a transcript watcher never outlives this
 SESSION_STALE_S = 24 * 3600.0     # a session's local state with no hook for this long is pruned (its CLI died without SessionEnd)
 WATCH_GRACE_S = 1.0               # an errored result is a refusal only if no PostToolUse(Failure) removed the tool use meanwhile
 MAX_STDIN = 4 * 1024 * 1024       # a larger payload (huge tool output) is cut: only its first keys are needed, never its content
-TERMINAL = frozenset({"Stop", "StopFailure", "SubagentStop", "SessionEnd", "SessionStart"})
-
-# Hook event -> push kind (push.KINDS). Any other hook name emits nothing.
-KIND_OF = {
-    "SessionStart": "session_start",
-    "UserPromptSubmit": "prompt",
-    "PreToolUse": "tool_start",
-    "PostToolUse": "tool_end",
-    "PostToolUseFailure": "tool_fail",
-    "PermissionRequest": "permission",
-    "Notification": "notification",
-    "SubagentStart": "subagent_start",
-    "SubagentStop": "subagent_stop",
-    "Stop": "stop",
-    "StopFailure": "stop_fail",
-    "SessionEnd": "session_end",
-}
-NOTE_TYPES = frozenset({"permission_prompt", "elicitation_dialog", "idle_prompt"})
-_TOOL_RE = re.compile(r"[^A-Za-z0-9_.:-]")
-_LABEL_RE = re.compile(r"[^\w .,()&/+-]", re.UNICODE)
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
@@ -316,69 +300,7 @@ def _read_text(p: Path) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ the event
-
-
-def _hash(key: bytes, kind: str, value: str, n: int = 24) -> str:
-    return hashlib.sha256(key + b"\0" + kind.encode() + b"\0" + value.encode("utf-8", "replace")).hexdigest()[:n]
-
-
-def _str(payload: dict, key: str) -> str:
-    v = payload.get(key)
-    return v if isinstance(v, str) else ""
-
-
-def project_label(cwd: str, s: Settings, key: bytes) -> str | None:
-    """The project's display label (``None``: the project is excluded). Never the full path."""
-    base = re.split(r"[\\/]+", cwd.rstrip("/\\"))[-1] if cwd else ""   # either separator, on any OS (C:\\Users\\x\\proj, \\\\host\\share\\proj)
-    if base in s.exclude:
-        return None
-    if base in s.aliases:
-        base = s.aliases[base]
-    if s.privacy == "metadata" or not base:
-        return "project-" + _hash(key, "project", cwd or "-", 6)
-    return re.sub(r"\s+", " ", _LABEL_RE.sub("", base)).strip()[:48] or "project-" + _hash(key, "project", cwd, 6)
-
-
-def tool_label(name: str, s: Settings) -> str:
-    name = _TOOL_RE.sub("", name)[:200]
-    if s.privacy == "metadata" and name.startswith("mcp__"):
-        return "mcp"
-    return name
-
-
-def build_event(hook: str, payload: dict, s: Settings, key: bytes, seq: int, ts_ms: int) -> dict | None:
-    """The one event a hook sends, or ``None``. Default deny: a fresh dict naming each sent field."""
-    kind = KIND_OF.get(hook)
-    sid = _str(payload, "session_id")
-    if kind is None or not sid:
-        return None
-    label = project_label(_str(payload, "cwd"), s, key)
-    if label is None:
-        return None
-    ev: dict[str, Any] = {"kind": kind, "session": _hash(key, "session", sid, 32), "seq": seq, "ts": ts_ms,
-                          "agent": re.sub(r"[^A-Za-z0-9_.-]", "-", label)[:64], "name": label}
-    if kind in ("tool_start", "tool_end", "tool_fail", "permission"):
-        tool = tool_label(_str(payload, "tool_name"), s)
-        if tool:
-            ev["tool"] = tool
-    tu = _str(payload, "tool_use_id")
-    if tu and kind in ("tool_start", "tool_end", "tool_fail"):
-        ev["tool_use"] = _hash(key, "tool_use", tu)
-    sub = _str(payload, "agent_id")
-    if sub:
-        ev["subagent"] = _hash(key, "subagent", sub)
-    if kind in ("subagent_start", "subagent_stop"):
-        at = _str(payload, "agent_type")
-        if kind == "subagent_stop" and not at and not sub:
-            return None   # the ghost SubagentStop Claude sends after every Stop
-        if at:
-            ev["agent_type"] = "subagent" if s.privacy == "metadata" else re.sub(r"[^A-Za-z0-9_.:-]", "", at)[:64]
-    if kind == "notification":
-        nt = _str(payload, "notification_type")
-        if nt not in NOTE_TYPES:
-            return None
-        ev["notification_type"] = nt
-    return ev
+# The canonical event and its one default-deny privacy function are in events.py; each CLI's translation is in adapters/.
 
 
 def batch(events: list[dict]) -> bytes:
@@ -842,6 +764,11 @@ def ensure_hub(s: Settings) -> bool:
 # ------------------------------------------------------------------------------------------------ open tool uses, transcript watcher
 
 
+def _str(payload: dict, key: str) -> str:
+    v = payload.get(key)
+    return v if isinstance(v, str) else ""
+
+
 def _session_dir(s: Settings, session: str) -> Path:
     return s.root / "run" / "sessions" / session
 
@@ -971,16 +898,22 @@ def read_payload(stream) -> dict:
 
 
 def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = None, inline: bool | None = None) -> str:
-    """One hook. Returns what happened (for tests and ``doctor``); the process entry ignores it and exits 0. With several targets:
-    ``ok`` when every one was ok, else the first outcome that was not."""
+    """One Claude Code hook (``adapters.claude``): what ``hooks/emit <HookEvent>`` runs. Returns what happened (for tests and
+    ``doctor``); the process entry ignores it and exits 0."""
+    from .adapters import claude   # here, not at the top: this module must be the first a hook imports (T0_US)
+    return emit(claude.ADAPTER, hook, payload, env, now_us, inline)
+
+
+def emit(adapter, name: str, payload: dict, env: dict | None = None, now_us: int | None = None, inline: bool | None = None) -> str:
+    """One native hook of ``adapter``'s CLI (an ``adapters.base.Adapter``), written once for every CLI: the adapter translates the
+    payload into canonical events, this builds what is sent per target (``events.to_wire``), keeps the local session state, then
+    delivers here or hands the send to a detached child. With several targets: ``ok`` when every one was ok, else the first
+    outcome that was not."""
     env = os.environ if env is None else env
     root = home(env)
     cfg = load_config(root)
     if cfg is None:
-        if hook == "SessionStart" and payload.get("source") == "startup":
-            from . import login   # first run on this machine: offer the device login (no network in this process)
-            return login.session_start(root, payload, env, now_us, bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline)
-        return "no_setup"
+        return adapter.before_setup(name, payload, root, env, now_us, inline)
     base = settings(root, cfg, env)
     if base.mode == "off" or base.paused:
         return "off"
@@ -990,24 +923,25 @@ def run(hook: str, payload: dict, env: dict | None = None, now_us: int | None = 
     key = salt(root)
     seq = now_us if now_us is not None else T0_US
     if any(t.target == "cloud" and t.plain for t in tgs) and not sealing_available():
-        for t in tgs:   # unsealed events leave only at privacy metadata, whatever the config or plugin option says: BEFORE build_event
+        for t in tgs:   # unsealed events leave only at privacy metadata, whatever the config or plugin option says: BEFORE to_wire
             if t.target == "cloud" and t.plain:
                 t.privacy = "metadata"
-    evs = [(s, build_event(hook, payload, s, key, seq, seq // 1000)) for s in tgs]
-    evs = [(s, ev) for s, ev in evs if ev is not None]
-    if not evs:
+    raw = adapter.translate(name, payload)
+    built = [(s, e, to_wire(e, s, key, seq + i, (seq + i) // 1000)) for s in tgs for i, e in enumerate(raw)]
+    built = [(s, e, ev) for s, e, ev in built if ev is not None]
+    if not built:
         return "ignored"
-    for s, ev in evs:
-        if s.target == "local":
-            track(s, hook, payload, ev)
-            break
-    if hook == "SessionStart" and payload.get("source") in ("startup", "resume"):
-        _print_hint(root)   # before the child starts: this is the one line a hook prints, and the only one the user sees
+    local = next((s for s, _, _ in built if s.target == "local"), None)
+    for s, e, ev in built:
+        if s is local:
+            adapter.observe(s, name, payload, e, ev)
+    adapter.before_send(name, payload, root)
+    evs = [(s, ev) for s, _, ev in built]
     inline = bool(env.get("AGENTS_OFFICE_INLINE")) if inline is None else inline
-    if hook in TERMINAL and not inline:
-        if spawn_job({"kind": "send", "hook": hook, "legacy": base.mode, "events": [[s.target, ev] for s, ev in evs]}, env):
+    if not inline and adapter.detaches(name, raw):
+        if spawn_job({"kind": "send", "hook": name, "legacy": base.mode, "events": [[s.target, ev] for s, ev in evs]}, env):
             return "detached"   # the child delivers; this process returns at once
-    return _send_all(evs, hook, base.mode)
+    return _send_all(evs, name, base.mode)
 
 
 def _print_hint(root: Path) -> None:
@@ -1035,7 +969,7 @@ def _send_all(evs: list[tuple[Settings, dict]], hook: str, legacy: str = "") -> 
 
 
 def _send(s: Settings, hook: str, ev: dict) -> str:
-    if hook == "SessionStart" and s.target == "local":
+    if ev.get("kind") == "session_start" and s.target == "local":
         prune_sessions(s.root)
         if s.autostart:
             ensure_hub(s)
