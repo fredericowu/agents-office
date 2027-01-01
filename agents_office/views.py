@@ -191,7 +191,7 @@ class View:
         else:
             self.roster |= {o["slug"] for o in occs}
             slugs = sorted(s for s in self.roster if s in r.roster)
-        agents = [{k: r.roster[s][k] for k in ("slug", "name", "group", "color", "kind")} for s in slugs]
+        agents = [{k: r.roster[s][k] for k in ("slug", "name", "group", "color", "kind", "cli") if k in r.roster[s]} for s in slugs]
         used = {a["group"] for a in agents}
         groups = [g for g in sorted(r.groups.values(), key=lambda g: g["slug"]) if self.buildings is None or g["slug"] in used]
         snap = {

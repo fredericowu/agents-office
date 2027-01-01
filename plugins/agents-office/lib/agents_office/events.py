@@ -12,6 +12,9 @@ Privacy (default deny). ``session`` is hashed with this install's salt, never se
 ``metadata``); ``notification_type`` must be one the hub knows. Nothing else of a payload can reach the wire, because an ``Event``
 has no other field.
 
+``cli`` (multi-CLI S1): the adapter's name, sent only for a CLI other than Claude, so a Claude event is byte for byte what it
+was. The hub gives such a session its own figure (``cc:<cli>.<project>``); a hub that does not know the key ignores it.
+
 Pure standard library, no other module of the package: the plugin ships this file in its own copy, so it must run on Python 3.9.
 """
 
@@ -29,6 +32,9 @@ NOTE_TYPES = frozenset({"permission_prompt", "elicitation_dialog", "idle_prompt"
 TOOL_KINDS = frozenset({"tool_start", "tool_end", "tool_fail"})
 _TOOL_RE = re.compile(r"[^A-Za-z0-9_.:-]")
 _LABEL_RE = re.compile(r"[^\w .,()&/+-]", re.UNICODE)
+_CLI_RE = re.compile(r"[^a-z0-9_-]")
+CLI_MAX = 32
+DEFAULT_CLI = "claude"   # never named on the wire
 
 
 @dataclass(frozen=True)
@@ -68,9 +74,16 @@ def tool_label(name: str, s) -> str:
     return name
 
 
-def to_wire(e: Event, s, key: bytes, seq: int, ts_ms: int) -> dict | None:
+def cli_name(cli) -> str:
+    """The CLI as the wire names it: lower case, ``[a-z0-9_-]``, at most ``CLI_MAX``; "" for Claude (or nothing left)."""
+    name = _CLI_RE.sub("", cli.lower())[:CLI_MAX] if isinstance(cli, str) else ""
+    return "" if name == DEFAULT_CLI else name
+
+
+def to_wire(e: Event, s, key: bytes, seq: int, ts_ms: int, cli: str = "") -> dict | None:
     """The one event sent for ``e``, or ``None``. Default deny: a fresh dict naming each sent field. ``s`` is an
-    ``emitter.Settings`` (its privacy level, aliases and excluded projects)."""
+    ``emitter.Settings`` (its privacy level, aliases and excluded projects). ``cli`` is the adapter's name: sent as ``cli``
+    unless it is Claude."""
     kind = e.kind
     if kind not in KINDS or not e.session:
         return None
@@ -93,4 +106,7 @@ def to_wire(e: Event, s, key: bytes, seq: int, ts_ms: int) -> dict | None:
         if e.notification_type not in NOTE_TYPES:
             return None
         ev["notification_type"] = e.notification_type
+    name = cli_name(cli)
+    if name:
+        ev["cli"] = name
     return ev

@@ -927,7 +927,7 @@ def emit(adapter, name: str, payload: dict, env: dict | None = None, now_us: int
             if t.target == "cloud" and t.plain:
                 t.privacy = "metadata"
     raw = adapter.translate(name, payload)
-    built = [(s, e, to_wire(e, s, key, seq + i, (seq + i) // 1000)) for s in tgs for i, e in enumerate(raw)]
+    built = [(s, e, to_wire(e, s, key, seq + i, (seq + i) // 1000, adapter.name)) for s in tgs for i, e in enumerate(raw)]
     built = [(s, e, ev) for s, e, ev in built if ev is not None]
     if not built:
         return "ignored"

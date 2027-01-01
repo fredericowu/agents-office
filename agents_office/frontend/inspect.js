@@ -522,6 +522,8 @@ export function createDrawer(root, { read, send, dismiss, waitDismiss = sendWait
     }
     return out;
   }
+  // The CLI a push figure runs in (multi-CLI S1): only a CLI other than Claude names one. Text only; no nameplate tag yet.
+  const cliText = (cli) => (cli ? ` · CLI: ${cli}` : '');
   async function open(kind, id, notice = '', agentSlug = '') {
     endEdit(); endQ(); endR(); endT();
     const mine = current = { kind, id }; root.hidden = false; const nt = () => (notice ? [el('div', 'dsub dnotice', notice)] : []); body.replaceChildren(...nt(), el('div', 'dsub', 'Loading…'));
@@ -529,7 +531,7 @@ export function createDrawer(root, { read, send, dismiss, waitDismiss = sendWait
       if (kind === 'agent') {
         const d = await getJson(`api/inspect/agent/${encodeURIComponent(id)}`); if (current !== mine) return;
         title.textContent = d.name;
-        const kids = [el('div', 'dsub', `${d.kind === 'workflow' ? 'Workflow' : 'Agent'} · group: ${d.group ? d.group.name : 'none'} · ${d.state}`)];
+        const kids = [el('div', 'dsub', `${d.kind === 'workflow' ? 'Workflow' : 'Agent'} · group: ${d.group ? d.group.name : 'none'} · ${d.state}${cliText(d.cli)}`)];
         if (notice) kids.unshift(el('div', 'dsub dnotice', notice));
         kids.push(...lookBlock(id, kind, id));
         if (d.waiting_since) kids.push(el('div', 'dwait', `Waiting for a human ${waitAge(d.waiting_since)}`));
@@ -552,7 +554,7 @@ export function createDrawer(root, { read, send, dismiss, waitDismiss = sendWait
         const d = await getJson(`api/inspect/session/${encodeURIComponent(id)}`); if (current !== mine) return;
         title.textContent = `${d.agent.name} ·${d.stag}`;
         const gone = d.present === false;
-        const kids = [el('div', 'dsub', gone ? `Session · left the office${d.left_at ? ' ' + since(new Date(d.left_at * 1000).toISOString()) : ''}` : `Session · ${d.state}`)];
+        const kids = [el('div', 'dsub', (gone ? `Session · left the office${d.left_at ? ' ' + since(new Date(d.left_at * 1000).toISOString()) : ''}` : `Session · ${d.state}`) + cliText(d.agent.cli))];
         if (notice) kids.unshift(el('div', 'dsub dnotice', notice));
         const ab = el('button', 'dchip', `Agent: ${d.agent.name}`); ab.addEventListener('click', () => open('agent', d.agent.slug)); kids.push(ab);
         kids.push(...lookBlock(d.agent.slug, kind, id));
