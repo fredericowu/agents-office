@@ -1,6 +1,7 @@
 """``/agents-office:office``: the plugin's command, also the ``agents-office-plugin`` console script of this package.
 
-The Claude plugin (``plugins/agents-office``) installs nothing and needs no package for a cloud-hosted office: it runs its own copy of
+The Claude plugin (``plugins/agents-office``) downloads and installs no code and needs no package for a cloud-hosted office (``office
+<cli> install`` only copies the plugin's own files to ``$AGENTS_OFFICE_HOME/bundle``, see ``bundle.py``): it runs its own copy of
 this module (``plugins/agents-office/lib``, written by ``scripts/sync_plugin_lib.py``) through ``hooks/office``. Only a self-hosted hub
 needs the package (the install guide, docs/INSTALL.md, has the command). The lines below use the
 console script's name; the plugin command is the same words after ``/agents-office:office``.
@@ -739,6 +740,9 @@ def main(argv: list[str] | None = None, out: Callable[[str], None] = print, env:
     args = parser().parse_args(argv)
     if getattr(args, "fn", None) is None:
         args = parser().parse_args(["open", *([] if argv is None else argv)])
+    if getattr(args, "cli_cmd", None) != "hook":   # never on a hook: an installed CLI's stable copy follows a plugin update
+        from . import bundle
+        bundle.refresh(emitter.home(env))
     if args.cmd == "setup":   # user-facing names map onto the stored config values
         args.mode = {"self-hosted": "local", "cloud-hosted": "cloud"}.get(args.mode, args.mode)
     if args.cmd == "setup" and args.port is not None and not 1 <= args.port <= 65535:

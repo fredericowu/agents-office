@@ -225,7 +225,7 @@ def test_the_copy_has_an_empty_init_and_no_hub_side_modules():
     names = {p.relative_to(LIB / "agents_office").as_posix() for p in (LIB / "agents_office").rglob("*.py")}
     from agents_office import adapters
     assert (LIB / "agents_office" / "adapters" / "__init__.py").read_bytes() == (ROOT / "agents_office" / "adapters" / "__init__.py").read_bytes()
-    assert names == {"__init__.py", "emitter.py", "events.py", "plugin.py", "login.py", "transcript.py", "tower.py",
+    assert names == {"__init__.py", "emitter.py", "events.py", "plugin.py", "login.py", "transcript.py", "tower.py", "bundle.py",
                      "seal/__init__.py", "seal/envelope.py", "seal/keys.py", "seal/spool.py", "seal/xwing.py",
                      "adapters/__init__.py", "adapters/base.py", *(f"adapters/{n}.py" for n in adapters.NAMES)}
 

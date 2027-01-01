@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "agents_office"
 DEST = ROOT / "plugins" / "agents-office" / "lib" / "agents_office"
-MODULES = ("emitter.py", "events.py", "plugin.py", "login.py", "transcript.py", "tower.py")
+MODULES = ("emitter.py", "events.py", "plugin.py", "login.py", "transcript.py", "tower.py", "bundle.py")
 SEAL = "seal"   # the whole sub-package: it is the part that needs the optional cryptography library
 PACKAGES = (SEAL, "adapters")   # copied whole (every .py), so adding a CLI adapter needs no change here
 

@@ -3,7 +3,8 @@
 An adapter does three things and nothing else:
 
 - translate: turn one native hook payload of its CLI into canonical ``events.Event`` objects (``translate``, pure);
-- wire: add and remove its CLI's hook wiring (``install``, ``uninstall``, ``wired``, ``config_home``);
+- wire: add and remove its CLI's hook wiring (``install``, ``uninstall``, ``wired``, ``config_home``), pointing at the launcher it is
+  handed: the stable copy of the plugin (``bundle.launcher``), never the folder the command ran from;
 - declare gaps: say what its CLI cannot report (``caps``).
 
 Written once, here and in ``emitter.emit``: the config check, privacy (``events.to_wire``), sealing, delivery and the spool; the
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from .. import emitter
+from .. import bundle, emitter
 from ..events import Event
 
 # Canonical kinds whose hook waits for the send to be handed to a detached child: an async hook is killed when its CLI exits.
@@ -84,8 +85,9 @@ class Adapter:
         """The CLI's config folder: ``--config-dir`` when given, else the CLI's own default (its environment variable first)."""
         raise NotImplementedError
 
-    def install(self, home: Path) -> list[str]:
-        """Wire this CLI's hooks under ``home`` (idempotent, foreign entries kept). Returns the native events wired."""
+    def install(self, home: Path, launcher: Path) -> list[str]:
+        """Wire this CLI's hooks under ``home`` to ``launcher`` (the stable copy's ``hooks/office``; build each command with
+        ``hook_command``). Idempotent, foreign entries kept. Returns the native events wired."""
         raise NotImplementedError
 
     def uninstall(self, home: Path) -> int:
@@ -120,6 +122,10 @@ class Adapter:
         """Called once the events are built, before they are sent or handed to a child."""
 
     # ------------------------------------------------------------------------------------------ written once
+
+    def hook_command(self, launcher: Path, event: str = "") -> str:
+        """The command this CLI runs for one hook: ``sh "<launcher>" <name> hook [<event>]`` (``bundle.command``)."""
+        return bundle.command(launcher, self.name, "hook", *([event] if event else []))
 
     def run(self, name: str, payload: dict, env: dict | None = None, now_us: int | None = None, inline: bool | None = None) -> str:
         """One native hook through the shared emitter. Returns what happened (``emitter.emit``)."""
@@ -161,14 +167,28 @@ class Adapter:
                 out(f"{self.label}: {self.self_wired}.")
                 return 0
             if args.cli_cmd == "install":
-                names = self.install(home)
-                out(f"{self.label}: agents-office hooks wired in {home} ({', '.join(names) or 'none'}).")
+                office = bundle.ensure(root)   # copied before anything is wired: a failed copy wires nothing
+                try:
+                    names = self.install(home, office)
+                except BaseException:
+                    if not bundle.users(root):
+                        bundle.remove(root)   # a copy no CLI is wired to
+                    raise
+                bundle.add_user(root, self.name, home)
+                out(f"{self.label}: agents-office hooks wired in {home} ({', '.join(names) or 'none'}), "
+                    f"running the stable copy {office}.")
                 if emitter.load_config(root) is None:
                     out("No office is set up on this machine yet: run `office setup` first, or the hooks send nothing.")
                 return 0
             if args.cli_cmd == "uninstall":
                 n = self.uninstall(home)
                 out(f"{self.label}: {n} agents-office hook entr{'y' if n == 1 else 'ies'} removed from {home}.")
+                left = bundle.remove_user(root, self.name, home)
+                if left:
+                    out(f"{self.label}: the stable copy {bundle.dest(root)} stays: "
+                        f"{', '.join(sorted({u['cli'] for u in left}))} still run{'s' if len(left) == 1 else ''} it.")
+                elif bundle.remove(root):
+                    out(f"{self.label}: the stable copy {bundle.dest(root)} was removed: no CLI runs it any more.")
                 return 0
             w = self.wired(home)
             out(f"{self.label}: wired: {', '.join(w.wired) or 'none'}")
@@ -176,10 +196,20 @@ class Adapter:
                 out(f"{self.label}: not wired: {', '.join(w.missing)}")
             for note in w.notes:
                 out(f"{self.label}: {note}")
+            broken = False
+            if not self.self_wired and w.wired:
+                st = bundle.state(root)
+                if st == "missing":
+                    broken = True
+                    out(f"{self.label}: the stable copy {bundle.dest(root)} is missing, so these hooks run nothing: "
+                        f"run `office {self.name} install` again")
+                elif st == "stale":
+                    out(f"{self.label}: the stable copy {bundle.dest(root)} differs from this plugin: "
+                        f"run `office {self.name} install` to refresh it")
             gaps = self.caps.gaps()
             if gaps:
                 out(f"{self.label}: the office will not show: {', '.join(gaps)}")
-            return 1 if w.missing or not w.wired else 0
+            return 1 if w.missing or not w.wired or broken else 0
         except (OSError, ValueError) as exc:
             out(f"{self.label}: {exc}")
             return 1

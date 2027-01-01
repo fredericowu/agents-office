@@ -74,6 +74,11 @@ the launcher chose and the two commands that turn sealing on.
   exception) and always exits 0, so it never blocks or alters a session. The command runs the same code through `hooks/office`.
 - **Fetches.** Nothing. The plugin downloads and installs no code and runs no `pip`, `uv` or `venv` command; it only prints
   commands for you to run.
+- **Copies.** Only when you wire another coding CLI to the office (`office <cli> install`): the plugin copies its own two
+  launchers, its bundled code (`lib/`) and its `LICENSE` to `~/.agents-office/bundle` and points that CLI there, because Claude
+  Code deletes a plugin's folder on every update. The copy is the same files, refreshed the next time `/agents-office:office`
+  runs after a plugin update, and deleted when the last such CLI is uninstalled (`office <cli> uninstall`). Claude Code's own
+  hooks never use it.
 - **Hosts.** The plugin talks only to `https://office.aw.tekflox.com` and `https://agents-office.aw.tekflox.com` (the default hosted office) and to
   `127.0.0.1` and `localhost` (a self-hosted hub). An address you set yourself with the `cloud_url` option, or a self-hosted hub on
   another machine, is your own choice and is not on that list.
