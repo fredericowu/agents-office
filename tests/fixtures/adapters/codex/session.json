@@ -1,0 +1,203 @@
+{
+ "about": "A Codex CLI session in the shape Codex 0.162 sends its hooks (recorded by PoC PR #38 from a scripted session against a fake model; every value replaced by a canary). tests/test_adapter_contract.py runs it through the adapter; kinds is what it must produce, in order. PreCompact has no canonical kind and produces nothing.",
+ "canaries": [
+  "PROMPT-CANARY",
+  "INPUT-CANARY",
+  "OUTPUT-CANARY",
+  "ASSISTANT-CANARY",
+  "TRANSCRIPT-CANARY",
+  "SECRETDIR-CANARY",
+  "SESSION-CANARY",
+  "AGENTID-CANARY",
+  "TOOLUSE-CANARY",
+  "TURN-CANARY"
+ ],
+ "events": [
+  [
+   "SessionStart",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "SessionStart",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "source": "startup"
+   }
+  ],
+  [
+   "UserPromptSubmit",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "UserPromptSubmit",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "prompt": "PROMPT-CANARY"
+   }
+  ],
+  [
+   "PreToolUse",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "PreToolUse",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "tool_name": "Bash",
+    "tool_use_id": "call_TOOLUSE-CANARY",
+    "tool_input": {
+     "command": "INPUT-CANARY"
+    }
+   }
+  ],
+  [
+   "PermissionRequest",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "PermissionRequest",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "tool_name": "Bash",
+    "tool_input": {
+     "command": "INPUT-CANARY",
+     "description": "INPUT-CANARY"
+    }
+   }
+  ],
+  [
+   "PostToolUse",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "PostToolUse",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "tool_name": "Bash",
+    "tool_use_id": "call_TOOLUSE-CANARY",
+    "tool_input": {
+     "command": "INPUT-CANARY"
+    },
+    "tool_response": "OUTPUT-CANARY"
+   }
+  ],
+  [
+   "SubagentStart",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "SubagentStart",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "agent_id": "AGENTID-CANARY",
+    "agent_type": "worker"
+   }
+  ],
+  [
+   "SubagentStop",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "SubagentStop",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "agent_id": "AGENTID-CANARY",
+    "agent_type": "worker",
+    "last_assistant_message": "ASSISTANT-CANARY"
+   }
+  ],
+  [
+   "Stop",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "Stop",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "stop_hook_active": false,
+    "last_assistant_message": "ASSISTANT-CANARY"
+   }
+  ],
+  [
+   "UserPromptSubmit",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "UserPromptSubmit",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "prompt": "PROMPT-CANARY"
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "Interrupt",
+    "model": "gpt-x",
+    "permission_mode": "default"
+   }
+  ],
+  [
+   "PreCompact",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "PreCompact",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "trigger": "auto"
+   }
+  ],
+  [
+   "SessionEnd",
+   {
+    "session_id": "SESSION-CANARY-01a2cd52",
+    "turn_id": "TURN-CANARY",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "transcript_path": "/home/u/.codex/sessions/TRANSCRIPT-CANARY.jsonl",
+    "hook_event_name": "SessionEnd",
+    "model": "gpt-x",
+    "permission_mode": "default",
+    "reason": "other"
+   }
+  ]
+ ],
+ "kinds": [
+  "session_start",
+  "prompt",
+  "tool_start",
+  "permission",
+  "notification",
+  "tool_end",
+  "subagent_start",
+  "subagent_stop",
+  "stop",
+  "prompt",
+  "stop",
+  "session_end"
+ ]
+}
