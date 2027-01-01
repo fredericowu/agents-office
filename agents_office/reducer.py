@@ -181,6 +181,7 @@ class Reducer:
                 "group": a["group"],
                 "color": a["color"],
                 "kind": "agent",
+                **({"cli": a["cli"]} if a.get("cli") else {}),   # a push session of a CLI other than Claude (multi-CLI S1)
             }
         for w in workflows:
             roster.setdefault(
@@ -1423,6 +1424,7 @@ class Reducer:
                     "group": rec["group"],
                     "color": rec["color"],
                     "kind": rec["kind"],
+                    **({"cli": rec["cli"]} if rec.get("cli") else {}),
                 }
             )
         occupants = [self._occupant_view(o) for o in sorted(self.occupants.values(), key=lambda o: o["arrival"])
@@ -1442,7 +1444,7 @@ class Reducer:
 
     def _who(self, slug: str) -> dict:
         rec = self.roster.get(slug) or {}
-        return {"slug": slug, "name": rec.get("name") or slug}
+        return {"slug": slug, "name": rec.get("name") or slug, **({"cli": rec["cli"]} if rec.get("cli") else {})}
 
     def _run_view(self, r: dict) -> dict:
         start, end = parse_ts(r["started_at"]), parse_ts(r["ended_at"])
@@ -1560,6 +1562,7 @@ class Reducer:
         best = max((s["state"] for s in sessions), key=lambda s: STATE_RANK[s], default="idle")
         return {
             "slug": slug, "name": rec["name"], "kind": rec["kind"],
+            **({"cli": rec["cli"]} if rec.get("cli") else {}),
             "group": ({"slug": gslug, "name": group["name"]} if group else None),
             "state": best,
             "sessions": sessions,

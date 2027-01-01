@@ -43,6 +43,11 @@ the source names it in ``answered`` or ``dismissed`` and a capped list elsewhere
 with no open tool to bind to (an emitter that missed the ``tool_start``) stays what it was before waits: a pending question of
 the running turn, closed by the next event of the session.
 
+CLIs (multi-CLI S1). An event may name its CLI (``cli``, free text kept to ``[a-z0-9_-]``, so a new CLI needs no hub release;
+not part of the event id; no schema bump). Claude names none, or ``claude``: its slugs stay ``cc:<project>``. Any other CLI's
+session is its own figure, ``cc:<cli>.<project>`` (``cc:<cli>`` when it names no project), its subagents ``cc:<cli>.<type>``,
+and its roster row carries ``cli`` for the inspect panel.
+
 Pure engine: standard library only.
 """
 
@@ -50,6 +55,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -71,6 +77,8 @@ WAIT_TTL_S = 24 * 3600           # a session waiting on its human with no event 
 MAX_RUNS_PER_SESSION = 32        # finished runs of a session kept for the reducer (the newest)
 FUTURE_SKEW_S = 60               # an event time further ahead of the hub clock than this is taken as the hub clock
 DEFAULT_AGENT = "claude"
+CLI_MAX = 32
+_CLI_RE = re.compile(r"[^a-z0-9_-]")
 
 # Hook events, by the name the emitter sends. Anything else is rejected.
 KINDS = frozenset({
@@ -108,6 +116,19 @@ def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def cli_name(value: Any) -> str:
+    """The CLI an event names, kept to ``[a-z0-9_-]`` (a ``.`` or ``:`` would split the slug); "" for Claude or none."""
+    name = _CLI_RE.sub("", value.lower())[:CLI_MAX] if isinstance(value, str) else ""
+    return "" if name == DEFAULT_AGENT else name
+
+
+def cli_slug(cli: str, name: str) -> str:
+    """The push slug of ``name`` (a project, a subagent type) in ``cli``: ``cc:<name>`` for Claude, else ``cc:<cli>.<name>``."""
+    if not cli:
+        return push_id(name)
+    return push_id(f"{cli}.{name}" if name else cli)
+
+
 def normalize(raw: Any, now: float) -> dict | None:
     """One posted event reduced to the fields the office uses, or ``None`` when it is not a valid event. Default deny: a fresh
     dict naming each kept field; every other key of ``raw`` is never read."""
@@ -122,12 +143,14 @@ def normalize(raw: Any, now: float) -> dict | None:
         return None
     # Compared before dividing: an int too large for a float (json allows thousands of digits) is clamped, never divided.
     t = now + FUTURE_SKEW_S if ts > (now + FUTURE_SKEW_S) * 1000.0 else ts / 1000.0
+    cli = cli_name(raw.get("cli"))
+    agent = sanitize.ident(raw.get("agent"))
     ev = {
         "session": PUSH_PREFIX + _h("session", handle),   # hashed here as well: a raw session id is never held
         "seq": seq,
         "t": t,
         "kind": kind,
-        "agent": push_id(sanitize.ident(raw.get("agent"))),   # "" when the event names none
+        "agent": cli_slug(cli, agent) if agent else "",   # "" when the event names none
         "name": sanitize.name(raw.get("name")),
         "tool": sanitize.tool_name(raw.get("tool")) if kind in ("tool_start", "tool_end", "tool_fail", "permission") else "",
         "tool_use": _h("tool", raw["tool_use"]) if isinstance(raw.get("tool_use"), str) and raw["tool_use"] else "",
@@ -135,6 +158,7 @@ def normalize(raw: Any, now: float) -> dict | None:
         "agent_type": sanitize.ident(raw.get("agent_type")),
         # A fixed set, never the notification's text.
         "note": raw.get("notification_type") if kind == "notification" and raw.get("notification_type") in NOTE_TYPES else "",
+        "cli": cli,   # not part of the id
     }
     # Deterministic id: the same event, posted twice or from the spool, has the same id. The time is not part of it.
     ev["id"] = _h(ev["session"], str(seq), kind, ev["tool_use"], ev["subagent"], ev["tool"], n=24)
@@ -277,7 +301,7 @@ def _fold(base: dict, sid: str, agent: str, events: list[dict], tools: dict | No
             if ev["subagent"] and ev["subagent"] not in f["children"]:
                 key = PUSH_PREFIX + _h(sid, "sub", ev["subagent"])
                 rid = push_id(f"{key[len(PUSH_PREFIX):]}.{ev['seq']}")
-                slug = push_id(ev["agent_type"] or "subagent")
+                slug = cli_slug(ev["cli"], ev["agent_type"] or "subagent")
                 f["runs"][rid] = _row(rid, slug, key, t, "agent_run", parent=cur)
                 f["children"][ev["subagent"]] = rid
         elif kind == "subagent_stop":
@@ -299,6 +323,7 @@ class PushSession:
     sid: str
     agent: str
     name: str = ""
+    cli: str = ""           # the CLI this session runs in ("" for Claude): the first event (by seq) that names one
     events: dict = field(default_factory=dict)   # id -> event, not yet folded into ``base``
     base: dict = field(default_factory=_new_base)
     floor: int = 0          # every seq below this is folded into ``base``: a later one is stale
@@ -314,8 +339,10 @@ class PushSession:
     def refold(self) -> None:
         evs = self.ordered()
         # Who the session is: the first event (by seq) that names an agent, the latest that names a display name. From the
-        # sorted events, so the order they arrived in never decides it.
-        self.agent = self.base.get("agent") or next((e["agent"] for e in evs if e["agent"]), "") or push_id(DEFAULT_AGENT)
+        # sorted events, so the order they arrived in never decides it. The CLI the same way, as the first that names one.
+        self.cli = self.base.get("cli") or next((e["cli"] for e in evs if e["cli"]), "")
+        self.agent = (self.base.get("agent") or next((e["agent"] for e in evs if e["agent"]), "")
+                      or (cli_slug(self.cli, "") if self.cli else push_id(DEFAULT_AGENT)))
         self.name = next((e["name"] for e in reversed(evs) if e["name"]), "") or self.base.get("name", "")
         tools: dict = {}
         f = _fold(self.base, self.sid, self.agent, evs, tools)
@@ -337,7 +364,7 @@ class PushSession:
         evs = self.ordered()
         cut = evs[: len(evs) // 2]
         self.base = _fold(self.base, self.sid, self.agent, cut, None)
-        self.base["agent"], self.base["name"] = self.agent, self.name
+        self.base["agent"], self.base["name"], self.base["cli"] = self.agent, self.name, self.cli
         for e in cut:
             del self.events[e["id"]]
         self.floor = cut[-1]["seq"] + 1
@@ -463,6 +490,7 @@ class PushState:
         id -> "answered" or "dismissed", for the waits that closed."""
         with self._lock:
             agents: dict[str, str] = {}
+            clis: dict[str, str] = {}   # slug -> the CLI it runs in, for a CLI other than Claude
             runs: list[dict] = []
             tools: dict[str, list[dict]] = {}
             questions: list[dict] = []
@@ -470,8 +498,13 @@ class PushState:
             for s in self.sessions.values():   # every session in the map was folded when its first event was applied
                 agents.setdefault(s.agent, s.name or s.agent[len(PUSH_PREFIX):])
                 for r in s.fold["runs"].values():
-                    agents.setdefault(r["agent"], r["agent"][len(PUSH_PREFIX):])
+                    bare = r["agent"][len(PUSH_PREFIX):]
+                    agents.setdefault(r["agent"], bare[len(s.cli) + 1:] if s.cli and bare.startswith(s.cli + ".") else bare)
+                    if s.cli:
+                        clis.setdefault(r["agent"], s.cli)
                     runs.append(_run_row(r))
+                if s.cli:
+                    clis.setdefault(s.agent, s.cli)
                 for rid, evs in s.tools.items():
                     tools[rid] = list(evs)
                 for p in (s.fold["perm"], s.fold.get("wait")):
@@ -480,7 +513,8 @@ class PushState:
                                           "workspace": "", "kind": "ask", "stalled": False, "status": "pending",
                                           "created_at": _iso(p["t"])})
                 closed.update(s.fold.get("closed") or {})
-            roster = [{"slug": slug, "name": sanitize.name(name) or slug, "group": "", "color": ""}
+            roster = [{"slug": slug, "name": sanitize.name(name) or slug, "group": "", "color": "",
+                       **({"cli": clis[slug]} if slug in clis else {})}
                       for slug, name in sorted(agents.items())]
             return {"agents": roster, "runs": runs, "tools": tools, "questions": questions, "closed": closed}
 

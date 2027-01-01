@@ -23,7 +23,8 @@ from test_plugin_emitter import _capture, _opened, home  # noqa: F401 - home is 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "adapters"
 ROOT = Path(__file__).resolve().parent.parent
-ALLOWED = {"kind", "session", "seq", "ts", "agent", "name", "tool", "tool_use", "subagent", "agent_type", "notification_type"}
+ALLOWED = {"kind", "session", "seq", "ts", "agent", "name", "tool", "tool_use", "subagent", "agent_type", "notification_type",
+           "cli"}
 
 
 def fixture(name: str) -> dict:
@@ -117,6 +118,8 @@ def test_privacy_canary_over_the_whole_session(name, level, home, monkeypatch): 
         assert set(b) == {"v", "events"} and b["v"] == emitter.SCHEMA_VERSION
         for ev in b["events"]:
             assert set(ev) <= ALLOWED, set(ev) - ALLOWED
+            # S1: a non-Claude adapter names its CLI on every event; Claude never does (its bytes are the S0 golden output)
+            assert ev.get("cli") == (None if name == "claude" else name), ev
 
 
 @pytest.mark.parametrize("name", adapters.NAMES)
@@ -205,6 +208,7 @@ def test_the_base_delivers_a_fake_clis_events_through_the_shared_path(home, monk
     assert plain[1]["events"][0]["tool"] == "Bash" and "tool_use" in plain[1]["events"][0]
     assert "CANARY" not in json.dumps(plain)
     assert (home / "run" / "sessions").is_dir()   # the local session state is kept for every CLI, not only Claude
+    assert [b["events"][0]["cli"] for b in plain] == ["fake", "fake"]   # the shared path names the adapter's CLI (S1)
 
 
 def test_the_base_detaches_terminal_kinds_unless_the_adapter_is_inline(home, monkeypatch):  # noqa: F811
@@ -240,3 +244,29 @@ def test_the_base_command_reports_wiring_gaps_and_exit_codes(home, monkeypatch, 
     assert run("fake", "status", "--config-dir", str(tmp_path / "c")) == 1
     assert lines[0] == "Fake CLI: wired: begin" and lines[1] == "Fake CLI: not wired: done"
     assert lines[-1] == "Fake CLI: the office will not show: no session end, no waiting state, no subagents"
+
+
+# ------------------------------------------------------------------------------------------------ the optional ``cli`` field (S1)
+
+
+def _wire(cli=None):
+    s = emitter.Settings(root=Path("."), mode="local", privacy="labels", paused=False, url="", token="", public_key=None, port=0)
+    e = events.Event(kind="tool_start", session="sid", cwd="/home/u/proj", tool="Read", tool_use="t1")
+    return events.to_wire(e, s, b"k" * 32, 7, 1) if cli is None else events.to_wire(e, s, b"k" * 32, 7, 1, cli=cli)
+
+
+def test_to_wire_omits_cli_for_claude_and_by_default():
+    assert "cli" not in _wire()
+    assert _wire("claude") == _wire() == _wire("")
+
+
+def test_to_wire_adds_only_the_cli_key_for_another_cli():
+    other = _wire("codex")
+    assert other.pop("cli") == "codex"
+    assert other == _wire()   # nothing else of the event changes: the hub builds the slug, not the emitter
+
+
+def test_to_wire_keeps_the_cli_name_to_a_safe_charset():
+    assert _wire("Open Code.<b>:x")["cli"] == "opencodebx"
+    assert len(_wire("x" * 200)["cli"]) == 32
+    assert "cli" not in _wire("..::")

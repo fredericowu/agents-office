@@ -7,7 +7,8 @@ it goes, how long it is kept and who is responsible for it. The technical detail
 ## What is collected
 
 For each Claude Code hook event the plugin builds one small record: the event kind (prompt, tool start, stop and so
-on), a salted hash of the session id, a timestamp, a project label, the tool name and, for subagents, their type.
+on), a salted hash of the session id, a timestamp, a project label, the tool name and, for subagents, their type. An
+event from a CLI other than Claude Code also names that CLI (`codex`, for example); a Claude Code event does not.
 
 **Never collected, at any privacy level:** prompts, tool input or output, errors, assistant text, the transcript path,
 the full working directory, notification text, and the raw session id. A test (`tests/test_plugin_emitter.py`) fails

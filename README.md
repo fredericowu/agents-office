@@ -262,7 +262,8 @@ tracking, no other destination. See `PRIVACY.md`.
 ## Privacy: what is sent
 
 Each event carries only: a kind (prompt, tool start, stop, and so on), a salted hash of the session id, a timestamp, a
-project label, the tool name, and for subagents their type.
+project label, the tool name, for subagents their type, and for a CLI other than Claude Code the CLI's name (`codex`, for
+example; a Claude Code event names none).
 
 **Never sent, at any privacy level:** prompts, tool input or output, errors, assistant text, the transcript path, the full
 working directory, notification text, and the raw session id.
