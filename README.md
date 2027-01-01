@@ -218,6 +218,16 @@ two commands to turn it on), the config, the hub. The hub log is `~/.agents-offi
 or the one named by `AGENTS_OFFICE_PYTHON`. After changing the office name, stop the hub
 (`pkill -f "agents_office hub"`) and run any command again to restart it.
 
+### Antigravity CLI
+
+`/agents-office:office antigravity install` adds a named `agents-office` entry to `~/.gemini/config/hooks.json` (the file
+`agy`'s `/hooks` command writes; `--config-dir DIR` for another folder) and wires it to the stable copy in
+`~/.agents-office/bundle`. Your other named hooks are kept; `antigravity uninstall` removes only that entry, and
+`antigravity status` lists what is wired. An `agy` session gets its own figure (`cc:antigravity.<project>`), next to a
+Claude Code session in the same folder. The hooks send the same privacy-minimal events; the prompt, tool arguments, tool output and
+errors in an Antigravity payload are never read. Antigravity has no hook for a session end, a permission prompt or a
+subagent, so the office shows no waiting state, session end or subagents for it. See `agents_office/adapters/antigravity.py`.
+
 ## Use cases and reviewer quick-start
 
 Typical uses:

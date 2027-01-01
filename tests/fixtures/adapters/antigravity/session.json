@@ -1,0 +1,236 @@
+{
+ "about": "A recorded Antigravity CLI (agy 1.6.4) headless session: the payload shapes a logging hook in ~/.gemini/config/hooks.json received on 2026-12-31 (PoC PR #39), every value replaced by a canary. tests/test_adapter_contract.py runs it through the adapter; kinds is what it must produce, in order.",
+ "canaries": [
+  "PROMPT-CANARY",
+  "INPUT-CANARY",
+  "OUTPUT-CANARY",
+  "ERROR-CANARY",
+  "TRANSCRIPT-CANARY",
+  "SECRETDIR-CANARY",
+  "SESSION-CANARY",
+  "TOOLUSE-CANARY",
+  "MODEL-CANARY"
+ ],
+ "events": [
+  [
+   "SessionStart",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "SessionStart",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ]
+   }
+  ],
+  [
+   "PreInvocation",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PreInvocation",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "invocationNum": 0,
+    "initialNumSteps": 1
+   }
+  ],
+  [
+   "PreToolUse",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "stepIdx": 2,
+    "toolCall": {
+     "args": {
+      "CommandLine": "INPUT-CANARY",
+      "toolSummary": "INPUT-CANARY"
+     },
+     "id": "call_TOOLUSE-CANARY-1",
+     "name": "run_command"
+    }
+   }
+  ],
+  [
+   "PostToolUse",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "stepIdx": 2,
+    "toolCall": {
+     "args": {
+      "CommandLine": "INPUT-CANARY",
+      "toolSummary": "INPUT-CANARY"
+     },
+     "id": "call_TOOLUSE-CANARY-1",
+     "name": "run_command"
+    },
+    "error": "",
+    "result": "OUTPUT-CANARY"
+   }
+  ],
+  [
+   "PostInvocation",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PostInvocation",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "invocationNum": 0,
+    "initialNumSteps": 1
+   }
+  ],
+  [
+   "PreInvocation",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PreInvocation",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "invocationNum": 1,
+    "initialNumSteps": 3
+   }
+  ],
+  [
+   "PreToolUse",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "stepIdx": 4,
+    "toolCall": {
+     "args": {
+      "AbsolutePath": "/home/u/SECRETDIR-CANARY/INPUT-CANARY"
+     },
+     "id": "call_TOOLUSE-CANARY-2",
+     "name": "view_file"
+    }
+   }
+  ],
+  [
+   "PostToolUse",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "stepIdx": 4,
+    "toolCall": {
+     "args": {
+      "AbsolutePath": "/home/u/SECRETDIR-CANARY/INPUT-CANARY"
+     },
+     "id": "call_TOOLUSE-CANARY-2",
+     "name": "view_file"
+    },
+    "error": "ERROR-CANARY",
+    "result": "OUTPUT-CANARY"
+   }
+  ],
+  [
+   "PostInvocation",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "PostInvocation",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "invocationNum": 1,
+    "initialNumSteps": 3
+   }
+  ],
+  [
+   "Stop",
+   {
+    "artifactDirectoryPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc",
+    "conversationId": "SESSION-CANARY-ee9b5bfc",
+    "rootConversationId": "SESSION-CANARY-ee9b5bfc",
+    "cwd": "/home/u/SECRETDIR-CANARY/myproj",
+    "hookEventName": "Stop",
+    "lastUserInput": "PROMPT-CANARY",
+    "modelName": "MODEL-CANARY",
+    "transcriptPath": "/home/u/.gemini/antigravity-cli/brain/SESSION-CANARY-ee9b5bfc/TRANSCRIPT-CANARY.jsonl",
+    "workspacePaths": [
+     "/home/u/SECRETDIR-CANARY/myproj"
+    ],
+    "executionNum": 0,
+    "terminationReason": "NO_TOOL_CALL",
+    "error": "",
+    "fullyIdle": true,
+    "continuationActive": false
+   }
+  ]
+ ],
+ "kinds": [
+  "session_start",
+  "prompt",
+  "tool_start",
+  "tool_end",
+  "tool_start",
+  "tool_fail",
+  "stop"
+ ]
+}
