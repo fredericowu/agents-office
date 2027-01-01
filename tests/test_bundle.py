@@ -163,13 +163,15 @@ def test_leftovers_of_a_crashed_swap_are_swept(sandbox):
     root = sandbox["data"]
     root.mkdir(parents=True)
     (root / ".bundle.1.old" / "lib").mkdir(parents=True)
+    os.utime(root / ".bundle.1.old", (0, 0))
     stale = root / ".bundle.2.new"
     stale.mkdir()
     os.utime(stale, (0, 0))
-    running = root / ".bundle.3.new"
-    running.mkdir()   # another process is writing this one right now
+    running, rollback = root / ".bundle.3.new", root / ".bundle.3.old"
+    running.mkdir()   # another process is swapping right now: its new copy, and its old one it may still put back
+    rollback.mkdir()
     bundle.ensure(root, sandbox["cache"])
-    assert sorted(p.name for p in root.glob(".bundle.*")) == [".bundle.3.new"]
+    assert sorted(p.name for p in root.glob(".bundle.*")) == [".bundle.3.new", ".bundle.3.old"]
 
 
 # ------------------------------------------------------------------------------------------------ users and the office command
@@ -218,6 +220,14 @@ def test_the_stable_copy_goes_with_the_last_cli_uninstalled(sandbox, monkeypatch
     cmd = json.loads((sandbox["home"] / ".one" / "hooks.json").read_text())["command"]
     assert cmd == f'sh "{bundle.launcher(root).as_posix()}" one hook Stop'
     assert [u["cli"] for u in bundle.users(root)] == ["one", "two"]
+    link = sandbox["home"] / "link-to-one"
+    if hasattr(os, "symlink"):
+        try:
+            link.symlink_to(sandbox["home"] / ".one", target_is_directory=True)
+        except OSError:   # Windows without the symlink privilege
+            link = sandbox["home"] / ".one"
+    bundle.add_user(root, "one", link)
+    assert [u["cli"] for u in bundle.users(root)] == ["one", "two"]   # the same folder by another name is the same user
     out.clear()
     assert one.command(root, _Args("uninstall", sandbox["home"] / ".one"), out.append) == 0
     assert "stays: two still runs it" in out[-1] and bundle.launcher(root).is_file()

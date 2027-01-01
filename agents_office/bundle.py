@@ -11,8 +11,9 @@ wires the CLI to ``bundle/hooks/office``. Nothing is downloaded and nothing is b
   the other CLIs the next time the office command runs. A hook never refreshes: hooks stay as fast as before. The last plugin copy
   that ran wins, including an older one.
 - Swap. A new copy is written next to the old one and renamed into place; the old one is renamed away first, then deleted. A hook
-  that is running keeps the files it already opened. On Windows a rename can fail while a file is open: the command says so, and
-  nothing changed.
+  that is running keeps the files it already opened. It is two renames, not one: a hook that starts between them finds no launcher
+  and that one event is lost (milliseconds; longer on Windows, where a rename waits while a file is open). When the second rename
+  fails the old copy is put back and the command says so.
 - Users. ``bundle-users.json`` lists the (CLI, config folder) pairs wired to it. ``uninstall`` drops its pair and deletes the copy
   when no pair is left.
 
@@ -115,11 +116,11 @@ def _rename(a: Path, b: Path, tries: int = 8) -> None:
 
 
 def _sweep(root: Path) -> None:
-    """Delete the old copies a Windows-blocked swap left behind, and a half-written one a crashed swap left (after ten minutes, so
-    a swap still running in another process keeps its own)."""
+    """Delete the old or half-written copies a Windows-blocked or crashed swap left behind, after ten minutes, so a swap still
+    running in another process keeps its own (its old copy is its rollback)."""
     for p in root.glob(f".{NAME}.*"):
         try:
-            if p.is_dir() and (p.name.endswith(".old") or time.time() - p.stat().st_mtime > 600):
+            if p.is_dir() and time.time() - p.stat().st_mtime > 600:
                 shutil.rmtree(p, ignore_errors=True)
         except OSError:
             pass
@@ -190,7 +191,7 @@ def command(path: Path, *words: str) -> str:
 
 
 def _key(home: Path) -> str:
-    return str(Path(home).expanduser().absolute())
+    return str(Path(home).expanduser().resolve())
 
 
 def users(root: Path) -> list[dict]:
