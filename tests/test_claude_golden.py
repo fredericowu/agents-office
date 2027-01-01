@@ -80,7 +80,7 @@ def _config(scenario: str) -> dict | None:
     if scenario == "aliases":
         cfg["privacy"]["aliases"] = {"aliased": "My Alias"}
         cfg["privacy"]["exclude_projects"] = ["hidden"]
-    if scenario in ("local-and-cloud", "refused-hint"):
+    if scenario in ("local-and-cloud", "refused-hint", "refused-hint-resume"):
         cfg["cloud"] = {"url": "https://office.example.test", "hub_key": HUB_KEY, "enabled": True}
         cfg["local"]["enabled"] = True
     if scenario == "cloud-only":
@@ -93,8 +93,8 @@ def _config(scenario: str) -> dict | None:
     return cfg
 
 
-SCENARIOS = ["labels", "metadata", "aliases", "local-and-cloud", "cloud-only", "refused-hint", "paused", "off", "no-setup",
-             "detached"]
+SCENARIOS = ["labels", "metadata", "aliases", "local-and-cloud", "cloud-only", "refused-hint", "refused-hint-resume", "paused",
+             "off", "no-setup", "detached"]
 
 
 def record(scenario: str, tmp_path: Path, monkeypatch, capsys) -> list[str]:
@@ -113,7 +113,7 @@ def record(scenario: str, tmp_path: Path, monkeypatch, capsys) -> list[str]:
         emitter.write_private(h / "ingest_token", "tok")
         emitter.write_private(h / "cloud_token", "ctok")
         emitter.write_private(h / "hub_public.key", b"local-public-key")
-    if scenario == "refused-hint":
+    if scenario in ("refused-hint", "refused-hint-resume"):
         emitter.write_private(emitter.status_path(h), json.dumps({"targets": {
             "cloud": {"state": "unauthorized", "origin": "https://office.example.test", "last_attempt": 0, "since": 0}}}))
     log: list[str] = []
@@ -132,7 +132,8 @@ def record(scenario: str, tmp_path: Path, monkeypatch, capsys) -> list[str]:
     monkeypatch.setattr(emitter, "spawn_watch", lambda s, session: log.append(f"  watch {session}"))
     monkeypatch.setattr(emitter, "sealing_available", lambda: True)
     inline = scenario != "detached" and scenario != "no-setup"
-    for i, (hook, p) in enumerate(SESSION):
+    session = SESSION if scenario != "refused-hint-resume" else [("SessionStart", payload(source="resume"))] + SESSION[1:]
+    for i, (hook, p) in enumerate(session):
         got = emitter.run(hook, json.loads(json.dumps(p)), now_us=T0 + i, inline=inline)
         log.append(f"{hook} -> {got}")
         out = capsys.readouterr().out
