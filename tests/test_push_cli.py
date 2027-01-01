@@ -192,3 +192,21 @@ def test_a_claude_and_another_cli_session_through_the_real_local_hub(home, monke
         assert "cli" not in rows["cc:proj"] and rows["cc:codexish.proj"]["cli"] == "codexish"
         assert {o["slug"] for o in r.occupants.values()} >= {"cc:proj", "cc:codexish.proj"}
         assert r.inspect_agent("cc:codexish.proj")["cli"] == "codexish"
+
+
+def test_a_session_of_another_cli_that_names_no_display_name_drops_the_cli_prefix():
+    """Review-1 follow-up: the session's own figure is named like its subagents (``proj``, not ``codex.proj``); the CLI shows apart."""
+    hub, store, clock = make()
+    store.ingest([ev(0, "session_start", "s", agent="proj", cli="codex"), ev(1, "prompt", "s", agent="proj", cli="codex")])
+    settle(hub, clock)
+    row = agents(hub.reducer.snapshot())["cc:codex.proj"]
+    assert row["name"] == "proj" and row["cli"] == "codex"
+
+
+def test_the_emitter_and_the_hub_name_a_cli_the_same_way():
+    """The two copies of ``cli_name`` (the stdlib-only emitter's and the hub's) must agree, or the two sides disagree on slugs."""
+    from agents_office import events
+    for raw in ("codex", "Codex", "claude", "CLAUDE", "Open.Code:<script>", "a_b-c9", "x" * 500, "", "..::", "<>", " gemini ",
+                None, 7, ["codex"], {"x": 1}):
+        assert events.cli_name(raw) == push.cli_name(raw), raw
+    assert events.CLI_MAX == push.CLI_MAX and events._CLI_RE.pattern == push._CLI_RE.pattern
