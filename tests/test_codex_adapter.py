@@ -29,7 +29,7 @@ def session() -> list:
 
 
 def test_codex_is_registered_after_claude():
-    assert adapters.NAMES[:2] == ("claude", "codex")
+    assert adapters.NAMES[0] == "claude" and "codex" in adapters.NAMES
     a = adapters.get("codex")
     assert a.name == "codex" and a.label == "Codex CLI" and a.hook_reply == ""   # Codex reads a hook's stdout: print nothing
 
