@@ -15,9 +15,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "agents_office/adapters/**"
-      - "agents_office/bundle.py"
-      - "agents_office/emitter.py"
+      - "agents_office/**"   # the smoke runs the hub, sealed ingest, the reducer snapshot and the setup/serve commands too
+      - "pyproject.toml"
       - "plugins/agents-office/**"
       - "tests/fixtures/adapters/**"
       - "scripts/cli_smoke.py"

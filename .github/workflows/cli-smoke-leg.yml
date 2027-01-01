@@ -30,7 +30,7 @@ jobs:
       - name: Install (the package with the local office, and a headless browser for the screenshot)
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --only-binary=:all: -e ".[local]" playwright
+          python -m pip install --only-binary=:all: -e ".[local]" "playwright==1.62.0"   # pinned: a new release must not turn the daily smoke red
           python -m playwright install --with-deps chromium
       - name: Smoke ${{ inputs.cli }} (install, recorded session, sealed delivery, figure, status, uninstall, screenshot)
         env:

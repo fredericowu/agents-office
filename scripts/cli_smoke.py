@@ -166,8 +166,9 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
         r = office("setup", "--mode", "self-hosted", "--name", f"Smoke {cli}", "--port", str(port), "--no-start")
         if not leg.check("office setup --mode self-hosted", r.returncode == 0, r.stdout.strip().splitlines()[-1] if r.stdout else r.stderr[-300:]):
             return leg
+        hub_log = open(out / f"{cli}-hub.log", "wb")   # uploaded with the artefacts: why a hub did not start (it never logs a token)
         hub = subprocess.Popen([sys.executable, "-m", "agents_office", "hub", "--data-dir", str(data), "--port", str(port), "serve"],
-                               env={**env, "PYTHONPATH": str(ROOT)}, cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                               env={**env, "PYTHONPATH": str(ROOT)}, cwd=str(ROOT), stdout=hub_log, stderr=subprocess.STDOUT)
         try:
             for _ in range(150):
                 try:
@@ -176,7 +177,7 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
                 except OSError:
                     time.sleep(0.2)
             else:
-                leg.check("local office answers", False, f"nothing on 127.0.0.1:{port}")
+                leg.check("local office answers", False, f"nothing on 127.0.0.1:{port}; see {cli}-hub.log")
                 return leg
 
             r = office(cli, "install")
@@ -214,7 +215,11 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
             occ = agent = None
             deadline = time.time() + 15
             while time.time() < deadline and occ is None:
-                snap = read_snapshot(port)
+                try:
+                    snap = read_snapshot(port)
+                except (OSError, RuntimeError, ValueError) as exc:   # a dead stream is a failed check, the report is still written
+                    leg.check("the office live stream answers", False, f"{type(exc).__name__}: {exc}")
+                    break
                 occ = next((o for o in snap.get("occupants", []) if o.get("slug") == slug), None)
                 agent = next((g for g in snap.get("agents", []) if g.get("slug") == slug), None)
                 if occ is None:
@@ -224,7 +229,10 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
                       f"figure {'present, ' + str(occ.get('state')) if occ else 'absent'}; roster cli={(agent or {}).get('cli')}")
 
             if screenshot:
-                shoot(leg, port, data, out / f"{cli}-office.png")
+                try:
+                    shoot(leg, port, data, out / f"{cli}-office.png")
+                except Exception as exc:  # noqa: BLE001 - a browser that cannot start is a failed check, not a lost report
+                    leg.check("screenshot", False, f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"[:200])
 
             r = office(cli, "status")
             leg.check(f"office {cli} status exits 0", r.returncode == 0, " | ".join(r.stdout.strip().splitlines()))
@@ -234,6 +242,7 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
                 hub.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 hub.kill()
+            hub_log.close()
 
         r = office(cli, "uninstall")
         leg.check(f"office {cli} uninstall", r.returncode == 0, " | ".join(r.stdout.strip().splitlines()))
@@ -244,6 +253,16 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
     return leg
 
 
+def secret_files(data: Path) -> list:
+    """Every secret the office holds on disk: each file of the key store (``keys/``, its ``meta.json`` index aside), the ingest token,
+    and any other file named like a token, seed, salt or secret. The hub's public key is not one."""
+    keys = data / "keys"
+    out = [p for p in keys.rglob("*") if p.is_file() and p.name != "meta.json"] if keys.is_dir() else []
+    out += [p for p in data.rglob("*") if p.is_file() and keys not in p.parents and p.name != "hub_public.key"
+            and re.search(r"token|seed|salt|secret", p.name, re.I)]
+    return sorted(set(out))
+
+
 def shoot(leg: Leg, port: int, data: Path, png: Path) -> None:
     """The office page with the figure in it. The page must show neither the ingest token nor a seed (checked on its text and HTML)."""
     try:
@@ -251,8 +270,7 @@ def shoot(leg: Leg, port: int, data: Path, png: Path) -> None:
     except ImportError:
         leg.check("screenshot", False, "playwright is not installed")
         return
-    secrets = [p.read_text(encoding="utf-8", errors="replace").strip() for p in data.rglob("*")
-               if p.is_file() and re.search(r"token|seed|secret", p.name, re.I)]
+    secrets = [p.read_text(encoding="utf-8", errors="replace").strip() for p in secret_files(data)]
     secrets = [s for s in secrets if len(s) >= 16]
     png.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
@@ -264,7 +282,7 @@ def shoot(leg: Leg, port: int, data: Path, png: Path) -> None:
             page.wait_for_timeout(8000)   # the first frames and the walk to the desk
             shown = page.content() + page.inner_text("body")
             leaked = [s[:4] + "..." for s in secrets if s in shown]
-            if not leg.check("no token or seed on the office page", not leaked, f"{len(secrets)} secret value(s) looked for"):
+            if not leg.check("no token or seed on the office page", not leaked, f"{len(secrets)} secret value(s) looked for: every key-store file and the ingest token"):
                 return
             page.screenshot(path=str(png))
         finally:
