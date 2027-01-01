@@ -253,7 +253,13 @@ It always exits 0, never prints (one line at session start is the exception) and
 runs the same bundled code through `hooks/office`. A self-hosted hub is started by the installed package's `agents-office` command.
 
 **Fetches.** Nothing. The plugin folder (`plugins/agents-office/`) downloads and installs no code and runs no `pip`, `uv` or
-`venv` command; it prints commands for you to run. The hub's frontend is bundled in the package and loads no remote scripts.
+`venv` command; it prints commands for you to run.
+
+**Copies.** Only for another coding CLI (`office <cli> install`): the plugin copies its two launchers, `lib/` and `LICENSE` to
+`~/.agents-office/bundle` (`$AGENTS_OFFICE_HOME/bundle`) and wires that CLI to `bundle/hooks/office`, so a Claude plugin update,
+which deletes the old version's folder, does not leave the other CLI running a script that is gone. Any later office command run
+from an updated plugin refreshes the copy (a hook never does); `office <cli> status` names a missing or out-of-date copy, and the
+last `office <cli> uninstall` deletes it. See `agents_office/bundle.py`. The hub's frontend is bundled in the package and loads no remote scripts.
 
 **Sends.** Only the sealed, privacy-minimal events described in [Privacy: what is sent](#privacy-what-is-sent), and only
 to the hub you configured: `127.0.0.1` when self-hosted, your `https://` URL when cloud-hosted. No analytics, no

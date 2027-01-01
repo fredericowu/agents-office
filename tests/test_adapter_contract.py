@@ -184,7 +184,7 @@ class Fake(Adapter):
     def config_home(self, arg=None, env=None):
         return Path(arg or Path.home() / ".fake")
 
-    def install(self, home):
+    def install(self, home, launcher):
         return ["begin", "ask"]
 
     def uninstall(self, home):
@@ -229,13 +229,16 @@ def test_the_base_hook_prints_only_its_reply_even_when_the_emitter_prints(home, 
 
 def test_the_base_command_reports_wiring_gaps_and_exit_codes(home, monkeypatch, tmp_path):  # noqa: F811
     import argparse
+    from agents_office import bundle
+    monkeypatch.setattr(bundle, "source", lambda start=None: ROOT / "plugins" / "agents-office")   # run as the plugin's copy
     f = Fake()
     ap = argparse.ArgumentParser()
     f.add_parser(ap.add_subparsers(dest="cmd"))
     lines: list[str] = []
     run = lambda *argv: f.command(home, ap.parse_args(list(argv)), lines.append)  # noqa: E731
     assert run("fake", "install", "--config-dir", str(tmp_path / "c")) == 0 and "begin, ask" in lines[0]
-    assert run("fake", "uninstall", "--config-dir", str(tmp_path / "c")) == 0 and "1 agents-office hook entry" in lines[-1]
+    assert run("fake", "uninstall", "--config-dir", str(tmp_path / "c")) == 0 and "1 agents-office hook entry" in lines[-2]
+    assert "was removed: no CLI runs it" in lines[-1]
     lines.clear()
     assert run("fake", "status", "--config-dir", str(tmp_path / "c")) == 1
     assert lines[0] == "Fake CLI: wired: begin" and lines[1] == "Fake CLI: not wired: done"
