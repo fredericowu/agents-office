@@ -158,7 +158,7 @@ def test_office_antigravity_install_wires_the_stable_copy(home, tmp_path, monkey
     assert lines[0].startswith("Antigravity CLI: wired: SessionStart")
     assert lines[-1] == "Antigravity CLI: the office will not show: no session end, no waiting state, no subagents"
     assert run("uninstall") == 0 and not bundle.dest(home).exists()
-    assert json.loads((cd / "hooks.json").read_text()) == {}
+    assert not (cd / "hooks.json").exists() and list(cd.iterdir()) == []   # there was no hooks file before the install
 
 
 def test_the_launcher_answers_an_empty_object_and_exits_0(home):  # noqa: F811

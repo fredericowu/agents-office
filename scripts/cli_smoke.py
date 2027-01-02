@@ -55,17 +55,19 @@ PASS, FAIL, SKIP = 0, 1, 3
 
 # Per CLI: the real binary, how the CLI hands a hook its payload ("argv": one process per event, the event name in argv, the payload on
 # stdin; "batch": one process, {"events": [{"type": <name>, ...}]} on stdin), and a config file of the user's own, written before the
-# install (relative to HOME), in the formatting the adapter itself writes: the uninstall must give it back byte for byte.
+# install (relative to HOME), in a formatting the adapter would not write itself (tabs and CRLF; indent 4, no trailing newline, raw
+# non-ASCII): the uninstall must give it back byte for byte.
 CLIS = {
     "codex": {
         "binary": "codex", "feed": "argv",
         "seed": (".codex/hooks.json", json.dumps({"hooks": {"PostToolUse": [
-            {"matcher": "shell", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}}, indent=2) + "\n"),
+            {"matcher": "shell", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}, "zz": 1},
+            indent="\t").replace("\n", "\r\n") + "\r\n"),
     },
     "antigravity": {
         "binary": "agy", "feed": "argv",
         "seed": (".gemini/config/hooks.json", json.dumps({"lint-checker": {"PostToolUse": [
-            {"matcher": "run_command", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}}, indent=2) + "\n"),
+            {"matcher": "run_command", "hooks": [{"type": "command", "command": "./lint-é.sh"}]}]}}, indent=4, ensure_ascii=False)),
     },
     "opencode": {
         "binary": "opencode", "feed": "batch",
@@ -156,7 +158,7 @@ def run_leg(cli: str, out: Path, screenshot: bool) -> Leg:
         env.update({var: str(home / sub) if sub else str(home) for var, sub in HOME_VARS})
         rel, text = spec["seed"]
         (home / rel).parent.mkdir(parents=True, exist_ok=True)
-        (home / rel).write_text(text, encoding="utf-8")
+        (home / rel).write_bytes(text.encode("utf-8"))   # as it is: no newline translation
         before = snapshot_files(home, data)
 
         def office(*argv: str) -> subprocess.CompletedProcess:

@@ -27,7 +27,7 @@ from pathlib import Path
 
 from .. import emitter
 from ..events import Event
-from .base import Adapter, Capabilities, Wiring
+from .base import Adapter, Capabilities, HooksFile, Wiring
 
 HOOKS_FILE = "hooks.json"
 # Codex hook -> the canonical kinds it becomes (events.KINDS). Any other hook name emits nothing.
@@ -65,12 +65,13 @@ def _ours(group: object) -> bool:
     return isinstance(hooks, list) and any(_is_ours(h) for h in hooks)
 
 
-def _load(path: Path) -> dict:
+def _load(path: Path, f: HooksFile | None = None) -> dict:
     """The hooks file as a dict with a ``hooks`` dict; ``ValueError`` for one this module does not understand (left untouched)."""
-    try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+    text = (f or HooksFile(path)).text
+    if text is None:
         return {"hooks": {}}
+    try:
+        doc = json.loads(text)
     except ValueError:
         raise ValueError(f"{path} is not valid JSON; nothing changed") from None
     if not isinstance(doc, dict) or not isinstance(doc.get("hooks", {}), dict):
@@ -130,24 +131,23 @@ class Codex(Adapter):
         return Path(arg or env.get("CODEX_HOME") or (Path.home() / ".codex")).expanduser()
 
     def install(self, home: Path, launcher: Path) -> list[str]:
-        path = home / HOOKS_FILE
-        doc = _load(path)
+        f = HooksFile(home / HOOKS_FILE)
+        doc = _load(f.path, f)
         cmds = {name: self.hook_command(launcher, name) for name in HOOKS}   # a path no shell can quote raises before any write
-        _strip(doc)
+        had = _strip(doc)
         for name in HOOKS:
             entry = {"type": "command", "command": cmds[name], "timeout": TIMEOUTS.get(name, 10)}
             doc["hooks"].setdefault(name, []).append({"hooks": [entry]})
-        emitter.write_private(path, json.dumps(doc, indent=2) + "\n")
+        f.install(doc, pristine=not had)
         return list(HOOKS)
 
     def uninstall(self, home: Path) -> int:
-        path = home / HOOKS_FILE
-        if not path.exists():
+        f = HooksFile(home / HOOKS_FILE)
+        if f.raw is None:
             return 0
-        doc = _load(path)
+        doc = _load(f.path, f)
         n = _strip(doc)
-        if n:
-            emitter.write_private(path, json.dumps(doc, indent=2) + "\n")
+        f.uninstall(doc, bool(n))
         return n
 
     def wired(self, home: Path) -> Wiring:
