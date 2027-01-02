@@ -76,7 +76,8 @@ The same plugin folder also sends sessions from other coding CLIs to the office,
 other than the CLI's default.
 
 - `office clis` lists every CLI the office can show: its command on `PATH` or not, wired or not, its capability flags and what
-  the office will not show for it (`--json` for a machine-readable list). It changes nothing.
+  the office will not show for it (`--json` for a machine-readable list). It changes nothing. For Claude Code, `wired` only
+  says whether this copy carries the plugin's hook manifest, not whether the plugin is enabled (`claude plugin list`).
 - `office <cli> install` wires the CLI to the stable copy described below, `office <cli> uninstall` removes only what install
   wrote, and `office <cli> status` lists what is wired and what the office will not show.
 
