@@ -65,7 +65,8 @@ MOCK_KEY = "mock-model-accepts-any-key"   # not a secret: the mock model takes a
 # Per CLI: the real binary, how the CLI hands a hook its payload ("argv": one process per event, the event name in argv, the payload on
 # stdin; "batch": one process, {"events": [{"type": <name>, ...}]} on stdin), and a config file of the user's own, written before the
 # install (relative to HOME), in a formatting the adapter would not write itself (tabs and CRLF; indent 4, no trailing newline, raw
-# non-ASCII): the uninstall must give it back byte for byte.
+# non-ASCII): the uninstall must give it back byte for byte. Only keys the CLI itself accepts: Codex 0.180 drops a hooks.json with
+# an unknown top-level key as a whole, so the real session would fire nothing (key order is covered by test_hooks_file_format).
 CLIS = {
     "codex": {
         "binary": "codex", "feed": "argv",
@@ -77,7 +78,7 @@ CLIS = {
                  "--dangerously-bypass-hook-trust", "{prompt}"],
         "env": {"AGENTS_OFFICE_MOCK_KEY": MOCK_KEY},
         "seed": (".codex/hooks.json", json.dumps({"hooks": {"PostToolUse": [
-            {"matcher": "shell", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}, "zz": 1},
+            {"matcher": "shell", "hooks": [{"type": "command", "command": "./lint.sh"}]}]}},
             indent="\t").replace("\n", "\r\n") + "\r\n"),
     },
     "antigravity": {
