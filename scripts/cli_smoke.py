@@ -341,7 +341,7 @@ def real_run(leg: Leg, cli: str, a, spec: dict, binary: str, env: dict, tmp: Pat
             pass
     answers = [s.get("answer", "") for s in served]
     leg.check("the mock model served the tool call and the final reply",
-              any(x.startswith("tool:") for x in answers) and "text" in answers,
+              any(x.startswith("tool:") for x in answers) and "reply" in answers,
               f"{len(served)} request(s): {', '.join(sorted(set(answers)))}")
     fired: list = []
     try:
