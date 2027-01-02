@@ -31,6 +31,9 @@ from typing import Callable
 from .. import bundle, emitter
 from ..events import Event
 
+# Opt-in: a file each hook process appends ``<cli> <native event name>`` to, one line per event it received (the name only, never
+# the payload). The real-binary smoke (scripts/cli_smoke.py --real-session) sets it to record which hooks a real CLI fired.
+TRACE_ENV = "AGENTS_OFFICE_HOOK_TRACE"
 # Canonical kinds whose hook waits for the send to be handed to a detached child: an async hook is killed when its CLI exits.
 DETACH_KINDS = frozenset({"stop", "stop_fail", "subagent_stop", "session_end", "session_start"})
 
@@ -257,6 +260,7 @@ class Adapter:
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 for name, payload in self.read_input(list(argv), stdin):
+                    self.trace(name, env)
                     self.run(name, payload, env)
         except Exception:  # noqa: BLE001 - a hook never fails the session
             pass
@@ -266,6 +270,17 @@ class Adapter:
         except Exception:  # noqa: BLE001
             pass
         return 0
+
+    def trace(self, name: str, env: dict | None = None) -> None:
+        """Append ``<cli> <name>`` to the ``AGENTS_OFFICE_HOOK_TRACE`` file when that is set. Never raises."""
+        path = (os.environ if env is None else env).get(TRACE_ENV)
+        if not path:
+            return
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(f"{self.name} {str(name)[:64]}\n")
+        except Exception:  # noqa: BLE001 - a hook never fails the session
+            pass
 
     def add_parser(self, sub) -> None:
         """``office <name> install|uninstall|status [--config-dir DIR]`` and ``office <name> hook [<event>]``."""
