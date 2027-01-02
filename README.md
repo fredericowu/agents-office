@@ -240,7 +240,8 @@ office <cli> status      which hooks are wired, and what the office will not sho
 
 `office clis` (`--json` for a machine-readable list) reads, and changes nothing: for every registered CLI it shows whether its
 command is on `PATH`, whether its hooks are wired in its default config folder, its capability flags and what the office will
-not show for it.
+not show for it. For Claude Code, `wired` only says whether the copy you ran carries the plugin's hook manifest; it cannot
+tell whether the plugin is installed and enabled in Claude Code (`claude plugin list` shows that).
 
 `install` copies the plugin's own launchers and bundled code to `~/.agents-office/bundle` and points the CLI there, because
 Claude Code deletes a plugin's folder on every update; the copy is refreshed the next time `office` runs after a plugin update.

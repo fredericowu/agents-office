@@ -704,7 +704,8 @@ def cmd_clis(root: Path, args, out) -> int:
     for r in rows:
         found = r["path"] or f"not found ({r['binary']} is not on PATH)"
         where = f" in {r['config_dir']}" if r["wired_by"] == "office" and r["config_dir"] else ""
-        how = "the Claude Code plugin wires it" if r["wired_by"] == "plugin" else f"`office {r['cli']} install` wires it"
+        how = ("the running copy's plugin manifest; Claude Code runs it only when the plugin is installed and enabled"
+               if r["wired_by"] == "plugin" else f"`office {r['cli']} install` wires it")
         out(f"{r['cli']:<12} {r['label']}")
         out(f"  installed: {found}")
         out(f"  wired:     {r['wired']}{where} ({how})")
