@@ -112,6 +112,12 @@ def gemini_done(body: dict) -> bool:
                for c in body.get("contents") or [] if isinstance(c, dict) for p in c.get("parts") or [])
 
 
+def answered(tool, done: bool) -> str:
+    """What the log records: ``tool:<name>`` for the tool call, ``reply`` for the text answer to a tool result (the final reply),
+    ``text`` for any other text answer (a side request with no shell tool, such as a session title)."""
+    return f"tool:{tool[0]}" if tool else ("reply" if done else "text")
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "agents-office-mock-model/1"
     protocol_version = "HTTP/1.1"
@@ -193,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             item = {"type": "message", "id": f"msg_mock_{i}", "role": "assistant", "status": "completed",
                     "content": [{"type": "output_text", "text": REPLY, "annotations": []}]}
-        self._log("responses", offered, f"tool:{tool[0]}" if tool else "text")
+        self._log("responses", offered, answered(tool, responses_done(body)))
         usage = {"input_tokens": 1, "input_tokens_details": {"cached_tokens": 0}, "output_tokens": 1,
                  "output_tokens_details": {"reasoning_tokens": 0}, "total_tokens": 2}
         resp = {"id": rid, "object": "response", "created_at": int(time.time()), "model": model, "status": "completed",
@@ -216,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
         tool = None if chat_done(body) else pick_tool(offered)
         i = self._next_id()
         cid, model, created = f"chatcmpl-mock-{i}", body.get("model") or MODEL, int(time.time())
-        self._log("chat", offered, f"tool:{tool[0]}" if tool else "text")
+        self._log("chat", offered, answered(tool, chat_done(body)))
         call = {"index": 0, "id": f"call_mock_{i}", "type": "function",
                 "function": {"name": tool[0], "arguments": json.dumps(shell_args(tool[1]))}} if tool else None
         finish = "tool_calls" if tool else "stop"
@@ -237,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
     def answer_gemini(self, body: dict, stream: bool) -> None:
         offered = gemini_tools(body)
         tool = None if gemini_done(body) else pick_tool(offered)
-        self._log("gemini", offered, f"tool:{tool[0]}" if tool else "text")
+        self._log("gemini", offered, answered(tool, gemini_done(body)))
         part = {"functionCall": {"name": tool[0], "args": shell_args(tool[1])}} if tool else {"text": REPLY}
         resp = {"candidates": [{"content": {"role": "model", "parts": [part]}, "finishReason": "STOP", "index": 0}],
                 "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1, "totalTokenCount": 2},

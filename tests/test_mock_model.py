@@ -56,7 +56,15 @@ def test_responses_stream_a_tool_call_then_the_reply(server):
     item = next(f["item"] for f in sse(post(f"{url}/v1/responses", done)[1]) if f["type"] == "response.output_item.done")
     assert item["type"] == "message" and item["content"][0]["text"] == mock_model.REPLY
     logged = log.read_text()
-    assert "canary-not-a-key" not in logged and [json.loads(x)["answer"] for x in logged.splitlines()] == ["tool:exec_command", "text"]
+    assert "canary-not-a-key" not in logged and [json.loads(x)["answer"] for x in logged.splitlines()] == ["tool:exec_command", "reply"]
+
+
+def test_only_the_answer_to_a_tool_result_is_logged_as_the_reply(server):
+    # a side request (a session title: no tools, no tool result) gets text too, but is not the final reply
+    url, log = server
+    post(f"{url}/v1/chat/completions", {"messages": [{"role": "user"}]})
+    post(f"{url}/v1/chat/completions", {"messages": [{"role": "user"}, {"role": "tool"}]})
+    assert [json.loads(x)["answer"] for x in log.read_text().splitlines()] == ["text", "reply"]
 
 
 def test_chat_completions_streamed_and_not(server):
