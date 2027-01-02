@@ -68,6 +68,7 @@ class LocalConfig:
     port: int = DEFAULT_PORT
     name: str = DEFAULT_NAME      # the office name: sign (uppercased), header, document.title
     dj: bool = False              # the rooftop DJ: off by default, no DJ route, dj.js never imported, booth hidden
+    cinematic: bool = False       # the GFX > Cinematic tier: off by default, no option, cinematic.js and vendor/ postprocessing 404
     use_keyring: bool = True
 
     def __post_init__(self) -> None:
@@ -90,13 +91,15 @@ def _plugin_config(data: Path) -> dict:
     if not isinstance(doc, dict):
         return {}
     out: dict[str, Any] = {}
-    office, loc, dj = (doc.get(k) if isinstance(doc.get(k), dict) else {} for k in ("office", "local", "dj"))
+    office, loc, dj, cin = (doc.get(k) if isinstance(doc.get(k), dict) else {} for k in ("office", "local", "dj", "cinematic"))
     if isinstance(office.get("name"), str):
         out["name"] = office["name"]
     if isinstance(loc.get("port"), int) and not isinstance(loc.get("port"), bool):
         out["port"] = loc["port"]
     if isinstance(dj.get("enabled"), bool):
         out["dj"] = dj["enabled"]
+    if isinstance(cin.get("enabled"), bool):
+        out["cinematic"] = cin["enabled"]
     return out
 
 
@@ -108,6 +111,7 @@ def config_from_env(env=None, **over: Any) -> LocalConfig:
     kw = {"port": int(env.get("AGENTS_OFFICE_PORT") or file.get("port") or DEFAULT_PORT),
           "name": env.get("AGENTS_OFFICE_NAME") or file.get("name") or DEFAULT_NAME,
           "dj": env.get("AGENTS_OFFICE_DJ", "") in ("1", "true", "yes") or file.get("dj") is True,
+          "cinematic": env.get("AGENTS_OFFICE_CINEMATIC", "") in ("1", "true", "yes") or file.get("cinematic") is True,
           "use_keyring": env.get("AGENTS_OFFICE_KEYRING", "1") not in ("0", "false", "no")}
     kw.update({k: v for k, v in over.items() if v is not None})
     return LocalConfig(Path(data), **kw)
@@ -265,7 +269,7 @@ def build_local_hub(cfg: LocalConfig, state: push_mod.PushState | None = None) -
 def build_local_app(cfg: LocalConfig) -> FastAPI:
     """The local office as an ASGI app. The only caller of a ``ViewAuth``."""
     view_auth = LocalViewAuth()
-    features = Features(dj=cfg.dj)
+    features = Features(dj=cfg.dj, cinematic=cfg.cinematic)
     hub, state = build_local_hub(cfg)
     chain = static.static_chain([static.bundled_dir()])
     receiver = Receiver(key_store(cfg))

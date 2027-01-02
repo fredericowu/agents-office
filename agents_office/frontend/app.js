@@ -46,7 +46,7 @@ export let broadcastHooks = null;
 const ME = { canWrite: false };
 if (!BROADCAST) fetch('api/me', { cache: 'no-store', headers: { 'x-office-request': '1' } }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.can_write === true) { ME.canWrite = true; const w = document.getElementById('roErrWrap'); if (w) { w.classList.add('can'); w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0'); w.title = 'Retry what can be retried, hide the rest'; } } }).catch(() => {});
 // Feature flags sent by the server. A server that has no such route (older, or the broadcast process) keeps every feature on.
-const FEATURES = BROADCAST ? Promise.resolve({ dj: true }) : fetch('api/features', { cache: 'no-store', headers: { 'x-office-request': '1' } }).then((r) => (r.ok ? r.json() : null)).then((d) => ({ dj: !(d && d.dj === false) })).catch(() => ({ dj: true }));
+const FEATURES = BROADCAST ? Promise.resolve({ dj: true, cinematic: false }) : fetch('api/features', { cache: 'no-store', headers: { 'x-office-request': '1' } }).then((r) => (r.ok ? r.json() : null)).then((d) => ({ dj: !(d && d.dj === false), cinematic: !!(d && d.cinematic === true) })).catch(() => ({ dj: true, cinematic: false }));
 // Controls hidden for now (card 4445bf3b): WALK, CINEMA and the SOURCE picker. Set a flag to true (and drop the matching rule in style.css) to bring one back.
 // The /broadcast/ page is never gated: it keeps the cinematic view.
 const OFFER = { walk: BROADCAST, cinema: BROADCAST };
@@ -2694,6 +2694,7 @@ function pick(cx, cy) {
 }
 function onResize() {
   renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (CIN) CIN.resize(innerWidth, innerHeight, renderer.getPixelRatio());
   // a camera still where the arrival put it follows the screen: the free rectangle changed
   const A = OPS_AT; if (A && OPS_MOD && A.rt.opsRect && opsUntouched(A)) opsFly(A.B, A.rt); else OPS_AT = null;
 }
@@ -3238,7 +3239,35 @@ function applyQuality(level) {
   onResize();
   const q = $('#roQ'); if (q) q.textContent = perf.pref === 'auto' ? 'Auto · ' + QNAME[level][0] + QNAME[level].slice(1).toLowerCase() : 'Auto';
 }
-function setQuality(pref) { perf.pref = pref; fpsAcc = 0; fpsN = 0; applyQuality(pref === 'low' ? 2 : pref === 'auto' && RENDER.lite ? 1 : 0); }
+function setQuality(pref) {
+  perf.pref = pref; fpsAcc = 0; fpsN = 0; cinSeq++;
+  leaveCinematic();
+  applyQuality(pref === 'low' ? 2 : pref === 'auto' && RENDER.lite ? 1 : 0);
+  if (pref === 'cinematic') enterCinematic(cinSeq);
+}
+// Cinematic GFX tier (cinematic.js, loaded on the first explicit pick). Auto never picks it. Any failure falls back to High with a notice.
+let CIN = null, cinSeq = 0;
+function leaveCinematic() { if (CIN) { const c = CIN; CIN = null; try { c.exit(); } catch (e) { console.warn('cinematic exit', e); } } }
+function cinematicFailed(why) {
+  console.warn('cinematic unavailable:', why);
+  leaveCinematic(); perf.pref = 'high'; applyQuality(0);
+  const sel = $('#qualSel'); if (sel) sel.value = 'high';
+  toast('Cinematic is not available on this device. Using High.', 5000);
+}
+async function enterCinematic(seq) {
+  try {
+    if (RENDER.lite) { cinematicFailed('lite render'); return; }
+    const mod = await import('./cinematic.js');
+    if (seq !== cinSeq) return;   // the pick changed while the module loaded
+    if (!mod.supported(renderer)) { cinematicFailed('unsupported'); return; }
+    CIN = mod.enter({ THREE, renderer, scene, camera, sun: W.sunL, hemi: W.hemi, fill: W.fill, skyTex: W.skyTex, center: () => { const o = bld(viewIx).org; return [o.x, 0, o.z]; } });
+    CIN.resize(innerWidth, innerHeight, renderer.getPixelRatio());
+  } catch (e) { if (seq === cinSeq) cinematicFailed(e && e.message); }
+}
+function drawScene(dt) {
+  if (CIN) { try { CIN.render(dt); return; } catch (e) { cinematicFailed(e && e.message); } }
+  renderer.render(scene, camera);
+}
 function degrade() {
   applyQuality(perf.level + 1);
   toast(`Slow GPU (${Math.round(fps)} fps): quality lowered to ${QNAME[perf.level]}`);
@@ -3267,7 +3296,7 @@ function frame(now) {
   if (MODE !== 'demo') liveTick();
   statT -= dt; if (statT <= 0) { computeStats(); statT = 0.25; }
   renderAgents(dt); renderWaiters(); renderWalker(dt); renderOthers(dt); updateBuilding(dt); updateFx(dt); renderCalls();
-  const tr0 = performance.now(); renderer.render(scene, camera); const trMs = performance.now() - tr0;
+  const tr0 = performance.now(); drawScene(dt); const trMs = performance.now() - tr0;
   updateLabels(); updateClusters();
   mmT -= dt; if (mmT <= 0) { drawMinimap(); mmT = 1 / 20; }
   hudT -= dt; if (hudT <= 0) { updateHUD(); hudT = 0.1; }
@@ -3350,7 +3379,7 @@ function captureView(id) {
   const cv = renderer.domElement, W = cv.width, H = cv.height;
   if (!W || !H) return false;
   toast('An administrator asked for a picture of your 3D view', 5000);
-  renderer.render(scene, camera);
+  drawScene(0);
   const k = Math.min(1, VIEW_MAX_PX / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
   const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
   c2.getContext('2d').drawImage(cv, 0, 0, w, h);
@@ -3440,6 +3469,8 @@ async function boot() {
   };
   // the rooftop DJ is optional: a module that fails to load leaves the roof and the chip exactly as before. It is also a server-sent flag
   // (api/features): with `dj` off the module is never imported and the chip is hidden.
+  // GFX > Cinematic is offered only while the server's `cinematic` flag is on (default off); cinematic.js is a 404 otherwise.
+  FEATURES.then((fl) => { if (fl.cinematic) { const qs = $('#qualSel'); if (qs && !qs.querySelector('option[value="cinematic"]')) { const o = document.createElement('option'); o.value = 'cinematic'; o.textContent = 'Cinematic'; qs.appendChild(o); } } });
   FEATURES.then((fl) => {
     if (!fl.dj) { for (const id of ['djChip', 'djCtl']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } return null; }
     return import('./dj.js').then((m) => { W.djBase = levelY(TOP); W.djGroup.position.y = 0; djApi = m.init({ THREE, group: W.djGroup, top: W.djBase, makeChar, blk, mat, broadcast: BROADCAST, at: djSpot() }); if (djPending) djApi.setBroadcast(djPending); });

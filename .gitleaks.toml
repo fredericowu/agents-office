@@ -85,3 +85,9 @@ regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
   regexTarget = "match"
   paths = ['''^plugins/agents-office/\.claude-plugin/plugin\.json$''', '''^PRIVACY\.md$''', '''^SECURITY\.md$''', '''^README\.md$''', '''^docs/INSTALL\.md$''', '''^plugins/agents-office/README\.md$''']
   regexes = ['''^info@te[k]flox\.com$''']
+  [[rules.allowlists]]
+  description = "Vendored three.js FXAAShader.js credits the author of its NVIDIA FXAA 3.11 port in a licence comment; the file is kept byte for byte"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^agents_office/frontend/vendor/FXAAShader\.js$''']
+  regexes = ['''(ported to WebGL by Agost Biro|Email:\s)''']
