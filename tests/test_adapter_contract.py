@@ -73,7 +73,7 @@ def test_importing_the_registry_or_the_emitter_loads_no_adapter():
 @pytest.mark.parametrize("name", adapters.NAMES)
 def test_the_adapter_declares_itself(name):
     a = adapters.get(name)
-    assert isinstance(a, Adapter) and a.name == name and a.label
+    assert isinstance(a, Adapter) and a.name == name and a.label and a.binary and "/" not in a.binary
     assert isinstance(a.caps, Capabilities) and a.caps.session_end in ("yes", "partial", "no")
     assert a.hook_reply in ("", "{}")
     assert isinstance(a.caps.gaps(), list)
@@ -165,6 +165,67 @@ def test_the_office_command_has_the_four_verbs(name, home, isolated, monkeypatch
         assert plugin.main([name, verb], out=lines.append) in (0, 1) and lines
     home_dir = a.config_home(None)
     assert isolated in home_dir.parents or home_dir == isolated, home_dir   # never the real config folder
+
+
+EXE = ".cmd" if sys.platform == "win32" else ""   # Windows finds a command on PATH by its PATHEXT extension only
+
+
+def _on_path(tmp_path, *names):
+    d = tmp_path / "bin"
+    d.mkdir(exist_ok=True)
+    for n in names:
+        f = d / (n + EXE)
+        f.write_text("#!/bin/sh\n")
+        f.chmod(0o755)
+    return str(d)
+
+
+def _same(a, b) -> bool:
+    return os.path.normcase(str(a)) == os.path.normcase(str(b))
+
+
+def test_office_clis_lists_every_registered_cli_with_path_wiring_and_gaps(home, isolated, tmp_path, monkeypatch):  # noqa: F811
+    codex = adapters.get("codex")
+    monkeypatch.setenv("PATH", _on_path(tmp_path, codex.binary))
+    codex.install(codex.config_home(None), tmp_path / "bundle" / "hooks" / "office")   # wired in its default config folder
+    lines: list[str] = []
+    assert plugin.main(["clis", "--json"], out=lines.append) == 0
+    rows = json.loads("\n".join(lines))
+    assert [r["cli"] for r in rows] == list(adapters.NAMES)
+    by = {r["cli"]: r for r in rows}
+    for name in adapters.NAMES:
+        a, r = adapters.get(name), by[name]
+        assert r["label"] == a.label and r["binary"] == a.binary and r["note"] == a.note
+        assert r["capabilities"] == dataclasses.asdict(a.caps) and r["gaps"] == a.caps.gaps()
+        assert r["wired_by"] == ("plugin" if a.self_wired else "office")
+        assert r["config_dir"] == str(a.config_home(None))
+    assert _same(by["codex"]["path"], tmp_path / "bin" / (codex.binary + EXE)) and by["codex"]["wired"] == "yes"
+    for name in ("antigravity", "opencode"):
+        assert by[name]["path"] is None and by[name]["wired"] == "no"
+    assert by["antigravity"]["gaps"] == ["no session end", "no waiting state", "no subagents"]
+    assert by["opencode"]["gaps"] == ["session end on a clean exit only"]
+    assert "review new hooks" in by["codex"]["note"]
+
+
+def test_office_clis_text_names_each_cli_its_state_and_what_it_will_not_show(home, isolated, tmp_path, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("PATH", _on_path(tmp_path, "agy"))
+    lines: list[str] = []
+    assert plugin.main(["clis"], out=lines.append) == 0
+    text = "\n".join(lines)
+    for name in adapters.NAMES:
+        assert any(line.startswith(name + " ") for line in lines), name
+    assert f"installed: {os.path.normcase(str(tmp_path / 'bin' / ('agy' + EXE)))}" in os.path.normcase(text)
+    assert "codex is not on PATH" in text
+    assert "not shown: no session end, no waiting state, no subagents" in text
+    assert "not shown: session end on a clean exit only" in text
+    assert "note:      Codex asks you to review new hooks" in text
+    assert "wired:     no in " in text and "`office codex install` wires it" in text
+
+
+def test_office_clis_wires_nothing_and_writes_no_file(home, isolated, monkeypatch):  # noqa: F811
+    before = sorted(p for p in isolated.rglob("*"))
+    assert plugin.main(["clis"], out=lambda _: None) == 0
+    assert sorted(p for p in isolated.rglob("*")) == before
 
 
 # ------------------------------------------------------------------------------------------------ the shared base, with a fake CLI

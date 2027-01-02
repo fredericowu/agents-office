@@ -37,7 +37,8 @@ DETACH_KINDS = frozenset({"stop", "stop_fail", "subagent_stop", "session_end", "
 
 @dataclass(frozen=True)
 class Capabilities:
-    """What a CLI can report. Emitter side only: never on the wire. ``office <name> status`` names the gaps to the user."""
+    """What a CLI can report. Emitter side only: never on the wire. ``office <name> status`` and ``office clis`` name the gaps to
+    the user."""
 
     session_end: str = "yes"     # "yes" | "partial" | "no"
     blocked: bool = True         # it signals a turn waiting on its human
@@ -185,9 +186,11 @@ class Adapter:
 
     name: str = ""                # the registry key and the ``office <name>`` subcommand
     label: str = ""               # what a person calls it ("Claude Code")
+    binary: str = ""              # the command that starts the CLI, looked up on PATH by ``office clis`` ("claude", "agy")
     caps: Capabilities = Capabilities()
     hook_reply: str = ""          # what the hook prints on stdout, exactly ("" or "{}"); nothing the emitter prints leaks through
     inline: bool = False          # deliver in the hook process, never detach (a CLI whose next hook may overtake a detached send)
+    note: str = ""                # one line ``office clis`` adds: a step the user takes in the CLI itself, not a gap
     self_wired: str = ""          # set when the CLI wires its hooks itself (a plugin manifest): install/uninstall only say this
 
     # ------------------------------------------------------------------------------------------ per CLI

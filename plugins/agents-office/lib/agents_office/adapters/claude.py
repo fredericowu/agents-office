@@ -48,6 +48,7 @@ def _str(payload: dict, key: str) -> str:
 class Claude(Adapter):
     name = "claude"
     label = "Claude Code"
+    binary = "claude"
     caps = Capabilities()   # reports everything the office shows
     self_wired = "the Claude Code plugin wires its own hooks (`claude plugin install agents-office`); nothing to write here"
 

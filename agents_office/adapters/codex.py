@@ -107,6 +107,8 @@ def _strip(doc: dict) -> int:
 class Codex(Adapter):
     name = "codex"
     label = "Codex CLI"
+    binary = "codex"
+    note = "Codex asks you to review new hooks before it runs them: approve the agents-office hooks once in Codex"
     caps = Capabilities(refusal=False, tool_failure=False, turn_failure=False)
     hook_reply = ""
     HOOKS = HOOKS
@@ -160,7 +162,7 @@ class Codex(Adapter):
         names = tuple(n for n in HOOKS if isinstance(hooks.get(n), list) and any(_ours(g) for g in hooks[n]))
         return Wiring(wired=names, missing=tuple(n for n in HOOKS if n not in names),
                       notes=(f"hooks file {path}",
-                             "Codex asks you to review new hooks before it runs them: approve the agents-office hooks once in Codex"))
+                             self.note))
 
 
 ADAPTER = Codex()

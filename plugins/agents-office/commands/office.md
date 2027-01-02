@@ -1,6 +1,6 @@
 ---
 description: Open, set up or check the agents-office view of your Claude sessions
-argument-hint: "[setup|login [url] [--name N]|connect <url> <code>|status|disconnect|pause|resume|doctor|clear|key rotate]"
+argument-hint: "[setup|login [url] [--name N]|connect <url> <code>|status|disconnect|pause|resume|doctor|clear|key rotate|clis|<cli> install|uninstall|status]"
 ---
 
 You run the agents-office plugin's command for the user. The command is `${CLAUDE_PLUGIN_ROOT}/hooks/office`, a launcher inside this
@@ -43,4 +43,5 @@ What to run:
 - `connect <url> <code>`: only when the user's arguments are exactly an `https://` address and a connect code, run `office connect '<url>' '<code>'` (single quotes) and show its output as it is. If the arguments are missing or look otherwise, do not run anything: tell the user to open the office's connect page and paste the command it shows.
 - `disconnect`: ask which one (self-hosted or cloud-hosted), then run `office disconnect self-hosted` or `office disconnect cloud-hosted`. The other target keeps working.
 - `status`, `pause`, `resume`, `doctor`, `clear`, `key rotate`: run `office <the same words>`.
+- `clis`, and `<cli> install`, `<cli> uninstall` or `<cli> status` for a CLI that `clis` lists (antigravity, opencode, codex, claude; `--config-dir '<dir>'` only when the user gave one): run `office <the same words>`.
 - Anything else: show the list above and stop.

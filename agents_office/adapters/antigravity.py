@@ -60,6 +60,7 @@ def _load(path: Path, f: HooksFile | None = None) -> dict:
 class Antigravity(Adapter):
     name = "antigravity"
     label = "Antigravity CLI"
+    binary = "agy"
     caps = Capabilities(session_end="no", blocked=False, subagents=False)
     hook_reply = "{}"
 

@@ -19,6 +19,7 @@ frontend) and a Claude Code plugin that feeds it. Licensed under Apache-2.0.
 - [What you see](#what-you-see)
 - [Run the self-hosted office](#run-the-self-hosted-office)
 - [Install the Claude Code plugin](#install-the-claude-code-plugin)
+- [Other coding CLIs](#other-coding-clis)
 - [Use cases and reviewer quick-start](#use-cases-and-reviewer-quick-start)
 - [What the plugin runs, sends and fetches](#what-the-plugin-runs-sends-and-fetches)
 - [Privacy: what is sent](#privacy-what-is-sent)
@@ -205,7 +206,8 @@ returns at once and a detached process does the sending, so a launch is never sl
 ### Everyday commands
 
 `/agents-office:office` with no argument prints the address; subcommands are `setup`, `login`, `status`, `pause`, `resume`,
-`doctor`, `clear` (end sessions whose figure is stuck), `disconnect` and `key rotate`.
+`doctor`, `clear` (end sessions whose figure is stuck), `disconnect`, `key rotate`, and `clis` with `<cli> install|uninstall|status`
+for the other coding CLIs (see [Other coding CLIs](#other-coding-clis)).
 
 When the hub is down, events are kept in `~/.agents-office/spool/` (sealed: the hooks can write but not read it) and
 sent when it answers again. Hooks never print (one line at session start when a cloud token was refused, see Auto-connect) and never fail a session; the terminal ones (`Stop`, `SessionEnd`) return in
@@ -218,15 +220,65 @@ two commands to turn it on), the config, the hub. The hub log is `~/.agents-offi
 or the one named by `AGENTS_OFFICE_PYTHON`. After changing the office name, stop the hub
 (`pkill -f "agents_office hub"`) and run any command again to restart it.
 
+## Other coding CLIs
+
+The office shows sessions from four coding CLIs, each through its own adapter in `agents_office/adapters/` (one module per
+CLI, registered in `agents_office/adapters/__init__.py`). Every adapter goes through the same emitter, privacy rules,
+sealing, spool and hub as Claude Code; it only translates its CLI's hooks, wires them and declares what its CLI cannot
+report. A session of a CLI other than Claude Code gets its own figure, `cc:<cli>.<project>`, next to a Claude Code session in
+the same folder, and the inspect panel names the CLI. Run `setup` first: before it, the hooks of every CLI send nothing.
+
+Below, `office` is `/agents-office:office` inside Claude Code, or `sh "<plugin folder>/hooks/office"` in a shell. Each CLI
+other than Claude Code has the same three commands (`--config-dir DIR` points at a config folder other than the CLI's
+default):
+
+```text
+office <cli> install     wire the CLI's hooks to the stable copy in ~/.agents-office/bundle
+office <cli> uninstall   remove only what install wrote; the copy goes when no CLI uses it any more
+office <cli> status      which hooks are wired, and what the office will not show for this CLI
+```
+
+`office clis` (`--json` for a machine-readable list) reads, and changes nothing: for every registered CLI it shows whether its
+command is on `PATH`, whether its hooks are wired in its default config folder, its capability flags and what the office will
+not show for it.
+
+`install` copies the plugin's own launchers and bundled code to `~/.agents-office/bundle` and points the CLI there, because
+Claude Code deletes a plugin's folder on every update; the copy is refreshed the next time `office` runs after a plugin update.
+
+### Claude Code
+
+Wired by the plugin itself (its `hooks/hooks.json`), so there is nothing to install, uninstall or point at: `office claude
+install` says so, and `office claude status` lists the hooks the plugin wires. Claude Code reports everything the office shows.
+
 ### Antigravity CLI
 
-`/agents-office:office antigravity install` adds a named `agents-office` entry to `~/.gemini/config/hooks.json` (the file
-`agy`'s `/hooks` command writes; `--config-dir DIR` for another folder) and wires it to the stable copy in
-`~/.agents-office/bundle`. Your other named hooks are kept; `antigravity uninstall` removes only that entry, and
-`antigravity status` lists what is wired. An `agy` session gets its own figure (`cc:antigravity.<project>`), next to a
-Claude Code session in the same folder. The hooks send the same privacy-minimal events; the prompt, tool arguments, tool output and
-errors in an Antigravity payload are never read. Antigravity has no hook for a session end, a permission prompt or a
-subagent, so the office shows no waiting state, session end or subagents for it. See `agents_office/adapters/antigravity.py`.
+`office antigravity install` adds a named `agents-office` entry to `~/.gemini/config/hooks.json` (the file `agy`'s `/hooks`
+command writes). Your other named hooks are kept; `antigravity uninstall` removes only that entry, and `antigravity status`
+lists what is wired and says when the entry is disabled in `/hooks`. The prompt, tool arguments, tool output and errors in an
+Antigravity payload are never read.
+
+Not shown: Antigravity has no hook for a session end, a permission prompt or a subagent, so the office shows no session end, no
+waiting state and no subagents for it. A figure leaves when the hub times the session out, or on `office clear`.
+
+### OpenCode
+
+OpenCode has no command hooks. `office opencode install` writes one plugin file, `plugins/agents-office.js`, into OpenCode's
+config folder (`$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`); OpenCode loads it on its
+next start. The file passes only ids, the session's folder, tool names and a timestamp. `opencode uninstall` removes it (only a
+file that carries its marker line), and `opencode status` says whether it is there and which launcher it runs.
+
+Not shown: the session end is sent only on a clean exit. An OpenCode server or TUI killed by a signal sends none, and its figure
+stays until the hub times the session out, or `office clear`.
+
+### Codex CLI
+
+`office codex install` adds hooks to `$CODEX_HOME/hooks.json` (default `~/.codex`), keeping any hooks already there; `codex
+uninstall` removes only ours and `codex status` lists what is wired. The hooks print nothing, because Codex reads a hook's
+output as a decision.
+
+Codex asks you to review new hooks before it runs them, and agents-office never writes that approval for you: after `install`,
+approve the agents-office hooks once in Codex, or they run nothing. Not shown: a Codex tool failure or turn failure, and a
+refused Codex prompt clears only on the next prompt.
 
 ## Use cases and reviewer quick-start
 
